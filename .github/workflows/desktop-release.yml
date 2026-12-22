@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       dettatura:
-        description: anche l'installer con la dettatura (raddoppia circa i minuti Windows)
+        description: also build the installer with dictation (roughly doubles the Windows minutes)
         type: boolean
         default: false
 

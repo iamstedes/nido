@@ -75,7 +75,7 @@ fn args() -> Args {
                 std::process::exit(0);
             }
             other => {
-                eprintln!("argomento sconosciuto: {other}");
+                eprintln!("unknown argument: {other}");
                 std::process::exit(2);
             }
         }
@@ -152,18 +152,18 @@ fn main() {
                 .and_then(|p| p.synth("Pronto.").map(|_| p))
             {
                 Ok(p) => {
-                    println!("{} voce: {}", ts(), p.name());
+                    println!("{} voice: {}", ts(), p.name());
                     speaking_for_real = true;
                     Box::new(p)
                 }
                 Err(e) => {
-                    println!("{} Piper non disponibile ({e}): stampo le frasi", ts());
+                    println!("{} Piper not available ({e}): printing the sentences", ts());
                     Box::new(SilentTts::default())
                 }
             }
         }
         _ => {
-            println!("{} nessuna voce Piper (--voice): stampo le frasi con i tempi", ts());
+            println!("{} no Piper voice (--voice): printing the sentences with timings", ts());
             Box::new(SilentTts::default())
         }
     };
@@ -171,7 +171,7 @@ fn main() {
 
     let mut cfg = QueueConfig { auto_announce: args.announce, ..QueueConfig::default() };
     if !args.announce {
-        println!("{} annunci automatici spenti (--annunci per attivarli)", ts());
+        println!("{} automatic announcements off (--annunci to turn them on)", ts());
     }
     if args.announce_started {
         cfg.announce.push(JournalKind::SubagentStarted);
@@ -188,7 +188,7 @@ fn main() {
                 .filter(|_| a.priority != Priority::Reply)
                 .filter_map(|q| s.arrived.get(q))
                 .min()
-                .map(|t| format!(" (dopo {} ms)", t.elapsed().as_millis()))
+                .map(|t| format!(" (after {} ms)", t.elapsed().as_millis()))
                 .unwrap_or_default();
             println!("{} >> \"{}\"{lat}", ts2(), a.text);
         }
@@ -196,7 +196,7 @@ fn main() {
             let st = if s.state == SpeakingState::Start { "start" } else { "end  " };
             println!("{}    voice://speaking {st} {}", ts2(), s.node_id);
         }
-        VoiceEvent::Done { interrupted: true, .. } => println!("{}    (interrotto)", ts2()),
+        VoiceEvent::Done { interrupted: true, .. } => println!("{}    (interrupted)", ts2()),
         VoiceEvent::Done { .. } => {}
         VoiceEvent::Error(e) => println!("{} !! {e}", ts2()),
     });
@@ -215,13 +215,13 @@ fn main() {
         });
     }
 
-    println!("{} scrivi un comando (a che punto siamo, leggi l'ultima risposta, stop, testo da dettare e poi invia, annulla, silenzio, ripeti, primo piano, :sel <nodeId>)", ts());
+    println!("{} type an Italian voice command (a che punto siamo, leggi l'ultima risposta, stop, text to dictate then invia, annulla, silenzio, ripeti, primo piano, :sel <nodeId>)", ts());
     let mut backoff = Duration::from_secs(1);
     let mut last_id: Option<String> = None;
     loop {
         match listen(&args.target, &mut last_id, &voice, &shared, &ts) {
-            Ok(()) => println!("{} connessione chiusa", ts()),
-            Err(e) => println!("{} daemon non raggiungibile: {e}", ts()),
+            Ok(()) => println!("{} connection closed", ts()),
+            Err(e) => println!("{} daemon not reachable: {e}", ts()),
         }
         std::thread::sleep(backoff);
         backoff = (backoff * 2).min(Duration::from_secs(10));
@@ -233,7 +233,7 @@ fn make_sink(real: bool, ts: &dyn Fn() -> String) -> Box<dyn AudioSink> {
     if real {
         match deck_voice::audio::RodioSink::new() {
             Ok(s) => return Box::new(s),
-            Err(e) => println!("{} nessuna uscita audio ({e}): solo tempi", ts()),
+            Err(e) => println!("{} no audio output ({e}): timings only", ts()),
         }
     }
     Box::new(TimedSink::default())
@@ -242,7 +242,7 @@ fn make_sink(real: bool, ts: &dyn Fn() -> String) -> Box<dyn AudioSink> {
 #[cfg(not(feature = "playback"))]
 fn make_sink(real: bool, ts: &dyn Fn() -> String) -> Box<dyn AudioSink> {
     if real {
-        println!("{} compilato senza la feature playback: sintetizzo ma non riproduco", ts());
+        println!("{} built without the playback feature: synthesizing but not playing", ts());
     }
     Box::new(TimedSink::default())
 }
@@ -257,7 +257,7 @@ fn listen(
     let mut c = connect(target)?;
     let resume = last_id.as_ref().map(|id| format!("Last-Event-ID: {id}\r\n")).unwrap_or_default();
     write!(c, "GET /desk/v1/events HTTP/1.0\r\nHost: localhost\r\nAccept: text/event-stream\r\n{resume}\r\n")?;
-    println!("{} collegato", ts());
+    println!("{} connected", ts());
     let mut parser = sse::Parser::new();
     let mut in_body = false;
     let mut head = Vec::new();
@@ -316,7 +316,7 @@ fn dispatch(m: &sse::Message, voice: &VoiceHandle, shared: &Arc<Mutex<Shared>>, 
             voice.permission(p);
         }
         Ok(DeskEvent::Other(_)) => {}
-        Err(e) => println!("{} !! evento {} non conforme al contratto: {e}", ts(), m.event),
+        Err(e) => println!("{} !! event {} does not follow the contract: {e}", ts(), m.event),
     }
 }
 
@@ -331,14 +331,14 @@ fn handle_transcript(
     if let Some(id) = line.trim().strip_prefix(":sel") {
         let id = id.trim();
         shared.lock().unwrap().selected = (!id.is_empty()).then(|| id.to_string());
-        println!("{} selezionato: {id:?}", ts());
+        println!("{} selected: {id:?}", ts());
         return;
     }
     let Some(cmd) = commands::parse(line) else {
-        println!("{} (niente da fare con {line:?})", ts());
+        println!("{} (nothing to do with {line:?})", ts());
         return;
     };
-    println!("{} comando: {cmd:?}", ts());
+    println!("{} command: {cmd:?}", ts());
     let (perms, nodes, selected) = {
         let s = shared.lock().unwrap();
         (s.permissions.clone(), s.nodes.clone(), s.selected.clone())
@@ -364,11 +364,11 @@ fn handle_transcript(
                 match request(target, "POST", &format!("/desk/v1/nodes/{node_id}/text"), Some(&body)) {
                     Ok((code, body)) => {
                         let how = if body.contains("\"fallback\"") {
-                            "copia negli appunti (ripiego dichiarato: NON è una consegna)"
+                            "copy to clipboard (declared fallback: NOT a delivery)"
                         } else {
-                            "inviato dal daemon"
+                            "sent by the daemon"
                         };
-                        println!("{} testo a {node_id} -> {code} {how}: {}", ts(), body.trim());
+                        println!("{} text to {node_id} -> {code} {how}: {}", ts(), body.trim());
                     }
                     Err(e) => println!("{} !! {e}", ts()),
                 }
@@ -386,18 +386,18 @@ fn handle_transcript(
                 voice.reply(text);
             }
             Action::Draft(d) => {
-                let to = d.node_id.as_deref().unwrap_or("(nessun destinatario)");
+                let to = d.node_id.as_deref().unwrap_or("(no recipient)");
                 println!(
-                    "{} BOZZA per {to}: {:?}  (di' \"invia\" per mandarla, \"annulla\" per scartarla)",
+                    "{} DRAFT for {to}: {:?}  (say \"invia\" to send it, \"annulla\" to discard it)",
                     ts(),
                     d.text
                 );
             }
-            Action::DraftDiscarded => println!("{} bozza scartata", ts()),
+            Action::DraftDiscarded => println!("{} draft discarded", ts()),
             Action::Status { text, node_ids } => {
                 voice.send(Input::Reply { text, node_id: node_ids.into_iter().next() });
             }
-            Action::ChooseSession { node_ids } => println!("{} scegli tra: {}", ts(), node_ids.join(", ")),
+            Action::ChooseSession { node_ids } => println!("{} choose among: {}", ts(), node_ids.join(", ")),
             Action::ReadAnswer { node_id } => {
                 // GET …/answer (contract 1.1); without it, the tree's preview.
                 let answer = match request(target, "GET", &format!("/desk/v1/nodes/{node_id}/answer"), None) {

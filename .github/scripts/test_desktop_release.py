@@ -67,7 +67,7 @@ class DesktopRelease(unittest.TestCase):
         (self.root / "Nido_1.2.3-prova.1_x64-setup.exe").touch()
         text = dr.notes(self.root, tag, commit, "example/nido", self.root)
         self.assertIn(commit, text)
-        self.assertIn("Non provato", text)
+        self.assertIn("Not tested", text)
         self.assertNotIn("dettatura-setup", text)
         (self.root / "Nido_1.2.3-prova.1_x64-dettatura-setup.exe").touch()
         self.assertIn("dettatura-setup", dr.notes(self.root, tag, commit, "example/nido", self.root))

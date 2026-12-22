@@ -268,8 +268,8 @@ export function capabilities(tree: Pick<Tree, 'server'> | null, s: SessionTree, 
  * for the settings and the first start. Built only from what the daemon says
  * (`server.agents`, the hooks) and from what this app can do itself. It never says
  * «yes» for Codex: no real Codex has been tried yet (docs/PRODUCT.md), so what would
- * be a yes is «da verificare». A tool the daemon did not find is «non trovato», not
- * «non installato»: it may be somewhere the daemon does not look.
+ * be a yes is “to be verified”. A tool the daemon did not find is “not found”, not
+ * “not installed”: it may be somewhere the daemon does not look.
  */
 export function agentCapabilities(
   tree: Pick<Tree, 'server'> | null,
