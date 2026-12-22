@@ -85,7 +85,7 @@ func (d *Desk) openPerm(s *session, n *node, ev Event, now time.Time) *Wait {
 	wait := d.cfg.permissionWait()
 	pr := &perm{PermissionRequest: api.PermissionRequest{ID: newPermID(), NodeID: n.ID, SessionKey: s.Key,
 		Harness: s.Harness, Tool: ev.ToolName, Title: title, Detail: detail, Context: ctx,
-		CreatedAt: now, ExpiresAt: now.Add(wait), State: api.PermOpen}, node: n, ch: make(chan []byte, 1), wait: wait, call: call, with: n.besides(call)}
+		CreatedAt: now, ExpiresAt: now.Add(wait), State: api.PermOpen, Change: ev.change}, node: n, ch: make(chan []byte, 1), wait: wait, call: call, with: n.besides(call)}
 	d.perms[pr.ID] = pr
 	n.asks = append(n.asks, pr)
 	if len(n.asks) > 1 { // told now, shown when its turn comes

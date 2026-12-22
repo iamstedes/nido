@@ -32,9 +32,22 @@ the same tests and build and leaves the installer in the run for 7 days, without
   repository variable `DESKTOP_DETTATURA` to `si` before tagging, or tick the box in **Run workflow**. If only
   that build fails, the release goes out without it. Voice models are not in the installer: the app
   downloads them and keeps only a file whose hash is the one in the code.
-- **Signing** is optional, with the two secrets named in the workflow.
+- **Signing** is optional, with the two secrets named in the workflow (`packaging/windows/sign.ps1`). Never run: there is no certificate.
 - **Minutes, estimated and not measured:** about 10–15 on Linux and 15–25 on Windows per run, about 0.20–0.35 USD
   at 0.006 and 0.010 USD a minute; dictation adds about 15–25 Windows minutes. If the Linux tests fail, Windows
   doesn't start.
 
-The workflow has not run on GitHub yet.
+On 22 December 2026 the workflow was started on `main` for the first time and stopped before its first step: GitHub
+refused the job because of the account's billing (failed payment or spending limit). None of its steps has run yet.
+
+### Building the installer on Linux, without GitHub
+
+Tried on 22 December 2026 on Ubuntu 24.04, without dictation: the installer builds and holds the app and `agentctl`
+from the commit. It was not run on Windows. Needs `nsis`, `clang`, `lld`, `llvm`, about 1.5 GB for Microsoft's
+libraries, and accepting their licence (`XWIN_ACCEPT_LICENSE`).
+
+```bash
+rustup target add x86_64-pc-windows-msvc && cargo install cargo-xwin --locked
+cd desktop && npm ci && npm run sidecar -- --target x86_64-pc-windows-msvc
+XWIN_ACCEPT_LICENSE=1 npm run tauri build -- --ci --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+```

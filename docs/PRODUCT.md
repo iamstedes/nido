@@ -73,6 +73,7 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Sessions and state | Real | Real | Real (VM), also after a daemon restart |
 | Subagents | Real | Real | Daemon only |
 | Permissions: approve or deny from Nidō | Real | Real | Real (VM, terminal and plugin in RSCode) |
+| Permissions: read the lines a file edit would change (1.14) | Fake (Go tests, vitest, Chromium with `desk-mock --edit`); never with a real Claude nor in the native window | — | — |
 | Questions: read them in Nidō | Real | Real | Real (VM) |
 | Questions: pick an option (`agentctl run`) | Real | Real (with the confirmation, removed on 19 December) | Real (VM) |
 | Accidental clicks on the pill that opened by itself | Fake (vitest, Chromium) | — | Real (VM, simulated pointer) |

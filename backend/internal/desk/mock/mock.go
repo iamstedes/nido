@@ -22,6 +22,7 @@ import (
 
 	"github.com/iamstedes/nido/backend/internal/desk"
 	"github.com/iamstedes/nido/backend/internal/desk/api"
+	"github.com/iamstedes/nido/backend/internal/desk/change"
 	"github.com/iamstedes/nido/backend/internal/desk/rates"
 )
 
@@ -54,7 +55,7 @@ type Mock struct {
 	// ClaudeVersion is the installed Claude Code the mock reports (""/default: a tried one).
 	ClaudeVersion string
 	answered      map[string]*api.Attention // the question each node was answered for: one answer each
-	extra         []string                  // the keys of AddQuestion's and AddLoop's sessions, kept out of the scenario
+	extra         []string                  // the keys of AddQuestion's, AddEdit's and AddLoop's sessions, kept out of the scenario
 	loopFrom      time.Time                 // when AddLoop's session started going in circles (zero: none)
 	// HooksMissing starts with no hooks installed, so no session shows (as with the
 	// real daemon): POST /hooks/v1/install then flips the state. It writes nothing
@@ -167,6 +168,46 @@ func (m *Mock) AddQuestion() {
 	m.sumSession(st)
 	m.sessions[key], m.extra, m.dirty = st, append([]string{key}, m.extra...), true
 }
+
+// AddEdit adds a terminal Claude session that asks to edit a file, with the
+// change to read (PermissionRequest.Change). The request stays open an hour.
+func (m *Mock) AddEdit() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key, now := "claude:mock-edit", m.simNow
+	input, _ := json.Marshal(map[string]string{"old_string": mockOld, "new_string": mockNew})
+	p := &api.PermissionRequest{ID: m.newID("pr_"), NodeID: key, SessionKey: key, Harness: api.HarnessClaude, Tool: "Edit",
+		Title: "edit this file?", Detail: "src/cart.ts", Context: "edit · ~/dev/cart-test", CreatedAt: now, ExpiresAt: now.Add(time.Hour),
+		State: api.PermOpen, Change: change.Of("Edit", input)}
+	root := api.Node{ID: key, SessionKey: key, AgentType: "main", Role: api.RoleMain,
+		Title: lang.Pick("correggi il totale del carrello", "fix the cart total"), State: api.NeedsAttention, StateSince: now,
+		Model: modelID, CostExact: true, StartedAt: now.Add(-3 * time.Minute),
+		Attention: &api.Attention{Kind: "permission", Title: p.Title, Detail: p.Detail, Context: p.Context, RequestID: p.ID}}
+	st := &api.SessionTree{Session: api.Session{Key: key, Harness: api.HarnessClaude, Surface: api.SurfaceCLI,
+		Cwd: "/home/user/dev/cart-test", Folder: "cart-test", Title: lang.Pick("Totale del carrello", "Cart total"), RootID: key,
+		StartedAt: root.StartedAt, LastActive: now, AgentVersion: TestedVersion, VersionTested: desk.VersionTested(TestedVersion)}, Nodes: []api.Node{root}}
+	m.sumSession(st)
+	m.perms[p.ID] = p
+	m.sessions[key], m.extra, m.dirty = st, append([]string{key}, m.extra...), true
+}
+
+const (
+	mockOld = `export function total(items: Item[]): number {
+  let sum = 0;
+  for (const item of items) {
+    sum += item.price;
+  }
+  return sum;
+}`
+	mockNew = `export function total(items: Item[]): number {
+  let sum = 0;
+  for (const item of items) {
+    if (item.quantity <= 0) continue;
+    sum += item.price * item.quantity;
+  }
+  return Math.round(sum * 100) / 100;
+}`
+)
 
 // AddLoop adds a terminal Claude session that goes in circles: the same
 // command fails every loopStep, up to loopMax times (Node.Repeat shows from

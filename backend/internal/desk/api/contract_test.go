@@ -24,6 +24,7 @@ var goTypes = map[string]reflect.Type{
 	"SessionTree": reflect.TypeOf(SessionTree{}), "Node": reflect.TypeOf(Node{}), "Activity": reflect.TypeOf(Activity{}), "Repeat": reflect.TypeOf(Repeat{}),
 	"Attention": reflect.TypeOf(Attention{}), "Tokens": reflect.TypeOf(Tokens{}),
 	"PermissionRequest": reflect.TypeOf(PermissionRequest{}), "Decision": reflect.TypeOf(Decision{}),
+	"Change": reflect.TypeOf(Change{}), "ChangeLine": reflect.TypeOf(ChangeLine{}),
 	"JournalEvent": reflect.TypeOf(JournalEvent{}), "FocusTarget": reflect.TypeOf(FocusTarget{}),
 	"Process": reflect.TypeOf(Process{}), "TextRequest": reflect.TypeOf(TextRequest{}),
 	"TextResult": reflect.TypeOf(TextResult{}), "ApiError": reflect.TypeOf(Error{}),

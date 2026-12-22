@@ -197,6 +197,21 @@
     "terminal": "terminal",
     "unknown": "unknown window"
   },
+  "change": {
+    "label": "Proposed change",
+    "all": "everywhere in the file",
+    "create": "New file",
+    "overwrite": "Replaces the whole file",
+    "write": "Rewrites the file: this is only the new text, not compared with the current one",
+    "cell": "New content of the cell",
+    "none": "No line changes, at most the line ends",
+    "empty": "The file will be empty",
+    "added": "added",
+    "removed": "removed",
+    "hiddenOne": "1 changed line isn't shown in full: check it in the tool before approving",
+    "hiddenMany": "{n} changed lines aren't shown in full: check them in the tool before approving",
+    "counts": "{added} added, {removed} removed"
+  },
   "permission": {
     "approve": "Approve",
     "deny": "Deny",

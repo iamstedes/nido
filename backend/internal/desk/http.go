@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/iamstedes/nido/backend/internal/desk/api"
+	"github.com/iamstedes/nido/backend/internal/desk/change"
 	"github.com/iamstedes/nido/backend/internal/desk/webio"
 )
 
@@ -173,6 +174,7 @@ func (d *Desk) serveHook(w http.ResponseWriter, r *http.Request, harness string,
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
+	ev.change = change.Of(ev.ToolName, ev.ToolInput) // here, before any lock: it may read the file
 	answer := d.Await(r.Context(), d.SubmitWait(ev))
 	if answer == nil {
 		w.WriteHeader(http.StatusNoContent)

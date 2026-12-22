@@ -55,20 +55,27 @@ var rules = []rule{
 var variable = regexp.MustCompile(`^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*)$`)
 
 // String is s with what looks like a secret replaced by "[redacted:<kind>]".
-func String(s string) string {
+func String(s string) string { return hide(s, false) }
+
+// Lines is String line by line of a text: a secret over several lines (a
+// private key) leaves as many lines as it had, so line i of the answer is
+// line i of s.
+func Lines(s string) []string { return strings.Split(hide(s, true), "\n") }
+
+func hide(s string, keepLines bool) string {
 	if len(s) < 5 {
 		return s
 	}
 	low := strings.ToLower(s)
 	for _, r := range rules {
 		if r.hint == "" || strings.Contains(low, r.hint) {
-			s = r.apply(s)
+			s = r.apply(s, keepLines)
 		}
 	}
 	return s
 }
 
-func (r rule) apply(s string) string {
+func (r rule) apply(s string, keepLines bool) string {
 	group := max(r.re.SubexpIndex("s"), 0)
 	var b strings.Builder
 	last := 0
@@ -80,6 +87,9 @@ func (r rule) apply(s string) string {
 		}
 		b.WriteString(s[last:from])
 		b.WriteString("[redacted:" + r.kind + "]")
+		if keepLines {
+			b.WriteString(strings.Repeat("\n", strings.Count(s[from:to], "\n")))
+		}
 		last = to
 	}
 	if last == 0 {

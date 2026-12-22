@@ -5,6 +5,7 @@
   import { expiryFraction } from '$lib/desk/expiry';
   import { t } from '$lib/i18n';
   import { permissionTitle } from '$lib/desk/titles';
+  import ChangeView from './ChangeView.svelte';
   import { guarded, sourceOf, IGNORED_SIGN_MS, type OpenGuard } from '$lib/desk/open-guard';
 
   interface Props {
@@ -57,6 +58,7 @@
 {#if request && left > 0}
   {#each [request] as shownRequest (shownRequest.id)}
   <div class="perm" class:compact role="group" aria-label={permissionTitle(shownRequest.tool)} data-request={shownRequest.id}>
+    {#if shownRequest.change}<ChangeView change={shownRequest.change} {compact} />{/if}
     <div class="buttons">
       <button type="button" data-once class="allow" class:ignored={ignoredBtn === 'allow'} disabled={!!sending} onclick={(e) => decide(shownRequest, 'allow', e)}>
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">

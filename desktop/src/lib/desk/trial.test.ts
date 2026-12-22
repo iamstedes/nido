@@ -16,7 +16,7 @@ const secretSession = (n: number, over: Partial<SessionTree> = {}) => {
 };
 const A = secretSession(1);
 const B = secretSession(2);
-const server = { version: `0.3.0-${SECRET}`, apiVersion: '1.13', time: '2026-12-10T14:34:34Z', hooksClaude: 'installed', hooksCodex: 'missing', agentctl: `/home/${SECRET}/agentctl`, agents: [] } as Tree['server'];
+const server = { version: `0.3.0-${SECRET}`, apiVersion: '1.14', time: '2026-12-10T14:34:34Z', hooksClaude: 'installed', hooksCodex: 'missing', agentctl: `/home/${SECRET}/agentctl`, agents: [] } as Tree['server'];
 const treeOf = (...s: SessionTree[]) => tree(s, { server });
 const asking = (s: SessionTree, choose = true): SessionTree => ({
   ...s, capabilities: { ...caps, choose },

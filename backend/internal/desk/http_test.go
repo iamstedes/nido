@@ -100,6 +100,21 @@ func TestHookEndpoints(t *testing.T) {
 		t.Errorf("second decision: %d", resp.StatusCode)
 	}
 
+	// An edit comes with what it would change (1.14); a command has none.
+	pr = string(hookJSON(t, "s1", "PermissionRequest", "tool_name", "Edit", "tool_input",
+		map[string]any{"file_path": "/x/a.go", "old_string": "a", "new_string": "b"}))
+	go func() {
+		resp, b := post(t, hook.URL+"/desk/v1/hooks/claude", pr, TokenHeader, "tok-123")
+		got <- result{resp.StatusCode, b}
+	}()
+	waitFor(t, func() bool { return len(d.Tree().Permissions) == 1 })
+	p := d.Tree().Permissions[0]
+	if p.Change == nil || p.Change.Kind != api.ChangeEdit || p.Change.Added != 1 || p.Change.Removed != 1 {
+		t.Errorf("change: %+v", p.Change)
+	}
+	post(t, unix.URL+"/desk/v1/permissions/"+p.ID, `{"decision":"deny"}`)
+	<-got
+
 	// Node actions: the id holds "/", the action is the last segment.
 	if resp, b := post(t, unix.URL+"/desk/v1/nodes/claude:s1/focus-target", ""); resp.StatusCode != http.StatusOK ||
 		!strings.Contains(string(b), `"kind":"unknown"`) {
