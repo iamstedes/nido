@@ -1,15 +1,15 @@
-# Prova della memoria sul Mac
+# Memory test on the Mac
 
-Procedura per misurare quanta RAM usa Nidō su un Mac vero e per confrontare la qualità della
-dettatura tra il modello whisper completo (`small`) e quello quantizzato (`small-q5_1`), oggi
-predefinito. Su Linux (PR #64): modello caricato 478 MB (`small`) e 195 MB (`small-q5_1`), daemon a
-riposo 20 MB. Su un Mac Intel la sezione 2 è stata eseguita il 19 dicembre 2026: l'esito è in fondo.
+Procedure to measure how much RAM Nidō uses on a real Mac and to compare the quality of
+dictation between the full whisper model (`small`) and the quantized one (`small-q5_1`), today's
+default. On Linux (PR #64): loaded model 478 MB (`small`) and 195 MB (`small-q5_1`), daemon at
+rest 20 MB. On an Intel Mac section 2 was run on 19 December 2026: the result is at the bottom.
 
-Annotare: modello del Mac, processore (Intel o Apple), versione di macOS, commit della build.
+Note: Mac model, processor (Intel or Apple), macOS version, build commit.
 
 ## 1. Build
 
-Dal ramo della PR, con whisper.cpp dentro l'app e il download del modello:
+From the PR branch, with whisper.cpp inside the app and the model download:
 
 ```sh
 cd desktop
@@ -17,108 +17,109 @@ npm ci && npm run sidecar
 npm run tauri build -- --bundles app --features voice-audio,voice-whisper-rs,voice-download
 ```
 
-È una build **release**: la RAM di una build `--debug` non è quella che avranno le persone. Servono
-`cmake` e i Command Line Tools di Xcode (vedi `docs/voice-mic-test.md`). L'app è in
+It is a **release** build: the RAM of a `--debug` build isn't what people will have. You need
+`cmake` and the Xcode Command Line Tools (see `docs/voice-mic-test.md`). The app is in
 `src-tauri/target/release/bundle/macos/`.
 
-Prima di avviarla:
+Before starting it:
 
-- nelle impostazioni (`~/Library/Application Support/dev.nido.desktop/settings.json`, ad app
-  chiusa) `"daemonMode": "serve"`, così gira il daemon vero e non quello finto della demo; in
-  alternativa «Usa i miei agenti» dalla scheda di primo avvio;
-- `"whisperSize"` assente o `""`: l'app scarica `ggml-small-q5_1.bin` (190 MB) al primo avvio;
-- due sessioni Claude Code aperte, come nella prova della dettatura.
+- in the settings (`~/Library/Application Support/dev.nido.desktop/settings.json`, with the app
+  closed) `"daemonMode": "serve"`, so the real daemon runs and not the demo's mock one; or
+  "Use my agents" from the first-run screen;
+- `"whisperSize"` absent or `""`: the app downloads `ggml-small-q5_1.bin` (190 MB) at first launch;
+- two Claude Code sessions open, as in the dictation test.
 
-## 2. Memoria in cinque momenti
+## 2. Memory at five moments
 
-Lo script `desktop/scripts/mem-mac.sh` stampa la memoria di ogni processo di Nidō: l'app, il daemon
-(`agentctl`), i processi WebKit della finestra ed eventualmente `whisper-cli`. Riporta due numeri:
-RSS e «footprint», che è il valore della colonna «Memoria» di Monitoraggio Attività. Ogni misura si
-aggiunge a `mem-mac.log` nella cartella da cui lo si lancia.
+The script `desktop/scripts/mem-mac.sh` prints the memory of every Nidō process: the app, the daemon
+(`agentctl`), the window's WebKit processes and possibly `whisper-cli`. It reports two numbers:
+RSS and "footprint", which is the value of the "Memory" column of Activity Monitor. Each measurement is
+appended to `mem-mac.log` in the folder you run it from.
 
-I processi WebKit di Nidō non portano il suo nome: lo script li riconosce perché nascono dopo la
-baseline. Per questo, **prima della baseline, chiudere Safari, Mail e le altre app che mostrano
-pagine web**, e non aprirle durante la prova.
+Nidō's WebKit processes don't carry its name: the script recognizes them because they are born after the
+baseline. So, **before the baseline, close Safari, Mail and the other apps that show
+web pages**, and don't open them during the test.
 
-| Passo | Cosa fare | Comando |
+| Step | What to do | Command |
 |---|---|---|
-| 0 | Nidō chiuso, altre app web chiuse | `scripts/mem-mac.sh baseline` |
-| 1 | Avviare Nidō, aspettare che il modello sia scaricato e la voce pronta (circa 1 minuto dopo) | `scripts/mem-mac.sh avvio` |
-| 2 | Aprire l'elenco delle sessioni e l'ispettore di una, poi tornare alla pillola | `scripts/mem-mac.sh pannelli` |
-| 3 | Dettare una frase (tenere premuto ⌘⇧Spazio, parlare, rilasciare), attendere la bozza, scartarla | `scripts/mem-mac.sh dopo-dettatura` |
-| 4 | Non dettare per 6 minuti | `scripts/mem-mac.sh dopo-pausa` |
-| 5 | Lasciare Nidō aperto un'ora di lavoro normale con le sessioni vere | `scripts/mem-mac.sh dopo-un-ora` |
+| 0 | Nidō closed, other web apps closed | `scripts/mem-mac.sh baseline` |
+| 1 | Start Nidō, wait for the model to be downloaded and voice ready (about 1 minute later) | `scripts/mem-mac.sh start` |
+| 2 | Open the session list and one inspector, then go back to the pill | `scripts/mem-mac.sh panels` |
+| 3 | Dictate a sentence (hold ⌘⇧Space, speak, release), wait for the draft, discard it | `scripts/mem-mac.sh after-dictation` |
+| 4 | Don't dictate for 6 minutes | `scripts/mem-mac.sh after-pause` |
+| 5 | Leave Nidō open for an hour of normal work with real sessions | `scripts/mem-mac.sh after-one-hour` |
 
-Cosa ci si aspetta:
+What to expect:
 
-- al passo 1 l'app **non** contiene il modello: la sua memoria è quella della sola interfaccia;
-- al passo 3 l'app cresce di circa 200 MB (modello `small-q5_1` caricato) più quello che resta dello
-  stato di calcolo;
-- al passo 4 torna vicino al passo 1;
-- il daemon resta intorno a 20–30 MB in tutti i passi; se cresce molto dopo un'ora, annotarlo.
+- at step 1 the app **doesn't** contain the model: its memory is that of the interface alone;
+- at step 3 the app grows by about 200 MB (model `small-q5_1` loaded) plus what remains of the
+  computation state;
+- at step 4 it returns close to step 1;
+- the daemon stays around 20–30 MB at every step; if it grows a lot after an hour, note it.
 
-Il log dell'app è in `~/Library/Logs/dev.nido.desktop/`; la riga utile è
-`voice: speech model loaded in … ms`. Il rilascio dopo la pausa (`deck-voice: speech model released
-after 300s unused`) va su stderr e non nel file: si vede solo avviando l'app dal Terminale. Il
-passo 4 lo verifica comunque, perché la memoria deve scendere.
+The app log is in `~/Library/Logs/dev.nido.desktop/`; the useful line is
+`voice: speech model loaded in … ms`. The release after the pause (`deck-voice: speech model released
+after 300s unused`) goes to stderr and not to the file: you only see it starting the app from Terminal.
+Step 4 verifies it anyway, because memory must drop.
 
-Lo script non è stato provato su un Mac, ma solo su Linux con processi finti. In particolare non è
-verificato il formato di `footprint`: se la colonna mostra `-`, leggere la colonna «Memoria» di
-Monitoraggio Attività per gli stessi PID e annotarla a mano.
+The script hasn't been tried on a Mac, only on Linux with fake processes. In particular the format of
+`footprint` isn't verified: if the column shows `-`, read the "Memory" column of
+Activity Monitor for the same PIDs and write it down by hand.
 
-## 3. Qualità: `small-q5_1` contro `small`
+## 3. Quality: `small-q5_1` against `small`
 
-Le stesse frasi con i due modelli, dette dalla stessa persona nello stesso posto. Per ogni frase,
-annotare il testo della bozza così com'è e il tempo dal rilascio del tasto alla bozza.
+The same sentences with the two models, said by the same person in the same place. For each sentence,
+note the draft text as it is and the time from releasing the key to the draft. Say them in the language
+the app is set to; the ones below are Italian.
 
-1. «A che punto siamo?»
-2. «Scrivi: aggiungi il test del logout.»
-3. «Rinomina la funzione e aggiorna i test che la usano.»
-4. «Controlla che npm run build passi anche senza il refresh token.»
-5. «Apri la pull request su main e chiedi la revisione.»
+1. "A che punto siamo?"
+2. "Scrivi: aggiungi il test del logout."
+3. "Rinomina la funzione e aggiorna i test che la usano."
+4. "Controlla che npm run build passi anche senza il refresh token."
+5. "Apri la pull request su main e chiedi la revisione."
 
-Primo giro con il modello predefinito (`small-q5_1`). Poi chiudere Nidō, mettere `"whisperSize":
-"small"` nelle impostazioni, riavviare (scarica `ggml-small.bin`, 488 MB, se non c'è già) e ripetere
-le cinque frasi. Ripetere anche il passo 3 della sezione 2 con `small`, per avere la differenza di
-memoria sullo stesso Mac.
+First round with the default model (`small-q5_1`). Then close Nidō, put `"whisperSize":
+"small"` in the settings, restart (it downloads `ggml-small.bin`, 488 MB, if it isn't there already) and repeat
+the five sentences. Also repeat step 3 of section 2 with `small`, to get the memory
+difference on the same Mac.
 
-Esito da riportare: quante frasi sono identiche tra i due modelli, quali parole sbaglia solo
-`small-q5_1`, la differenza di tempo. Se `small-q5_1` sbaglia frasi che `small` riconosce, il
-modello predefinito va riportato a `small` (una riga in `default_size`,
+Result to report: how many sentences are identical between the two models, which words only
+`small-q5_1` gets wrong, the time difference. If `small-q5_1` gets wrong sentences that `small` recognizes, the
+default model must go back to `small` (one line in `default_size`,
 `desktop/src-tauri/src/voice/engines.rs`).
 
-## Esito del 19 dicembre 2026 (Mac Intel)
+## Result of 19 December 2026 (Intel Mac)
 
-MacBook Pro 16,1, Intel i7-9750H, 16 GB, macOS 26.7.4. Build release di `de09594`,
-`daemonMode: serve`, modello predefinito `small-q5_1`. Eseguita la sezione 2; la sezione 3 no.
-Footprint in MB (colonna «Memoria» di Monitoraggio Attività), dallo script:
+MacBook Pro 16,1, Intel i7-9750H, 16 GB, macOS 26.7.4. Release build of `de09594`,
+`daemonMode: serve`, default model `small-q5_1`. Section 2 run; section 3 not.
+Footprint in MB ("Memory" column of Activity Monitor), from the script:
 
-| Momento | App | Daemon | WebKit (GPU + Networking + WebContent) | Totale |
+| Moment | App | Daemon | WebKit (GPU + Networking + WebContent) | Total |
 |---|---|---|---|---|
-| Avvio | 34 | 12 | 46 | circa 92 |
-| Dopo i pannelli | 35 | 37 | 76 | circa 148 |
-| Dopo la dettatura | 232 | 36 | 100 | circa 368 |
-| Dopo 6 minuti di pausa | 46 | 34 | 84 | circa 165 |
-| Dopo un'ora | 51 | 35 | 78–85 | circa 165–172 |
+| Start | 34 | 12 | 46 | about 92 |
+| After the panels | 35 | 37 | 76 | about 148 |
+| After dictation | 232 | 36 | 100 | about 368 |
+| After 6 minutes of pause | 46 | 34 | 84 | about 165 |
+| After one hour | 51 | 35 | 78–85 | about 165–172 |
 
-- Il modello si carica alla dettatura (242–281 ms) e si libera dopo 300 s senza usi: tre
-  caricamenti e tre rilasci nella prova. L'app passa da 35 a 232 MB e torna a 46 MB.
-- Il daemon sale da 12 a 34–37 MB dopo l'uso dei pannelli e resta lì per un'ora.
-- Prima della misura «dopo la dettatura» sono state fatte altre azioni nell'interfaccia: la crescita
-  di WebKit non va attribuita solo alla dettatura.
-- «A che punto siamo?» è stata trascritta correttamente.
-- Lo script funziona su macOS, colonna footprint compresa.
+- The model loads at dictation (242–281 ms) and is freed after 300 s without use: three
+  loads and three releases in the test. The app goes from 35 to 232 MB and back to 46 MB.
+- The daemon rises from 12 to 34–37 MB after using the panels and stays there for an hour.
+- Before the "after dictation" measurement other actions were done in the interface: WebKit's growth
+  must not be attributed to dictation alone.
+- "A che punto siamo?" was transcribed correctly.
+- The script works on macOS, footprint column included.
 
-Non misurato o incerto: il confronto con `small` (qualità e memoria: i 478 contro 195 MB restano
-misure Linux); il picco durante la trascrizione (whisper.cpp dichiara circa 524 MB di buffer di lavoro
-oltre al modello; dal 20 dicembre l'encoder lavora solo sulla durata dell'audio più un margine e su Linux il
-picco scende da 680 a 394–562 MB, vedi [voice-mic-test.md](voice-mic-test.md)); Apple Silicon. Dopo un'ora compare un secondo processo WebKit Networking da 7 MB che
-potrebbe essere di un'altra app, da qui l'intervallo. In due misure c'è un processo in più sotto
-`Nidō.app` da meno di 1 MB, di origine non accertata (forse un comando di `agentctl` lanciato
-dall'app).
+Not measured or uncertain: the comparison with `small` (quality and memory: the 478 vs 195 MB remain
+Linux measurements); the peak during transcription (whisper.cpp declares about 524 MB of working buffers
+beyond the model; since 20 December the encoder works only on the length of the audio plus a margin and on Linux the
+peak drops from 680 to 394–562 MB, see [voice-mic-test.md](voice-mic-test.md)); Apple Silicon. After one hour a second WebKit Networking process of 7 MB appears that
+might belong to another app, hence the range. In two measurements there is an extra process under
+`Nidō.app` of less than 1 MB, of unverified origin (perhaps an `agentctl` command launched
+by the app).
 
-## 4. Dove riportare i risultati
+## 4. Where to report the results
 
-Le righe di `mem-mac.log` e le frasi della sezione 3 nella PR o nelle prove del
-`desktop/README.md`, tenendo separati Mac Intel e Apple Silicon. Togliere dal log percorsi e nomi
-personali prima di incollarlo.
+The lines of `mem-mac.log` and the sentences of section 3 in the PR or in the tests of
+`desktop/README.md`, keeping Intel Macs and Apple Silicon separate. Remove paths and personal
+names from the log before pasting it.
