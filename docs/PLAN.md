@@ -6,7 +6,7 @@ For product decisions, the 0.2–1.0 milestones and test status, start from
 
 The current work uses a single Tauri app for Linux, Windows 11 and macOS. On Linux
 the initial reference is Debian 13 with XFCE on X11. To reproduce the tests see
-[Linux build and testing](../desktop/README.md). Check the same revision on
+[Linux build and testing](../desktop/README.md#linux-debian-13-and-xfce). Check the same revision on
 each system before declaring feature parity.
 
 > Plan for Windows 11 and macOS 26: desktop overlay (Tauri) with a

@@ -89,7 +89,7 @@ choose **Use my agents**. Nidō shows you the hooks it wants to add to your
 Claude Code settings, makes a backup, and installs them only if you agree.
 
 Step-by-step guides: [Windows 11](docs/windows-prove.md) ·
-[Debian and XFCE](desktop/README.md#linux-debian-13-e-xfce) ·
+[Debian and XFCE](desktop/README.md#linux-debian-13-and-xfce) ·
 [the app in detail](desktop/README.md)
 
 ## What works today
