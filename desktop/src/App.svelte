@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { DeskStore } from '$lib/desk/store.svelte';
-  import { t } from '$lib/i18n';
+  import { localePref, t } from '$lib/i18n';
   import Pill from './components/Pill.svelte';
   import CompactView from './components/CompactView.svelte';
   import SessionCard from './components/SessionCard.svelte';
@@ -19,6 +19,13 @@
   import Trial from './components/Trial.svelte';
 
   let { store, select = '' }: { store: DeskStore; select?: string } = $props();
+
+  // The page and the core follow the language of the interface.
+  $effect(() => {
+    const lang = localePref.current;
+    if (typeof document !== 'undefined') document.documentElement.lang = lang;
+    void store.transport.setLanguage?.(lang).catch((e) => console.warn('language', e));
+  });
 
   // ?select=…: select a node once it shows up ("waiting": the first one that needs you).
   let pending = $state(untrack(() => select));

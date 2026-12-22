@@ -2,7 +2,7 @@
   import { untrack } from 'svelte';
   import type { DeskStore } from '$lib/desk/store.svelte';
   import type { Settings } from '$lib/desk/transport';
-  import { t } from '$lib/i18n';
+  import { asChoice, localePref, LOCALES, setLanguage, t } from '$lib/i18n';
   import { features } from '$lib/voice/features';
   import { showAccelerator } from '$lib/voice/shortcut';
   import { centerPref, setCentered } from '$lib/desk/center.svelte';
@@ -73,6 +73,9 @@
     ...(st && st.stt !== 'ready' && st.sttError ? [t('settings.sttWhy', { reason: st.sttError })] : []),
   ]);
 
+  // Each language is named in itself, so it can be found from the other one.
+  const LANGUAGE_NAMES = { en: 'English', it: 'Italiano' } as const;
+
   const trialNow = $derived(!store.trial.started ? '' : store.trial.step ? t('settings.trialAt', { i: STEPS.indexOf(store.trial.step) + 1, n: STEPS.length }) : t('settings.trialDone'));
 </script>
 
@@ -92,6 +95,11 @@
     {/each}
   </fieldset>
   <div class="now">
+    <label class="toggle"><span>{t('settings.language')}</span>
+      <select value={localePref.choice} onchange={(e) => setLanguage(asChoice(e.currentTarget.value))}>
+        <option value="system">{t('settings.languageSystem')}</option>
+        {#each LOCALES as name}<option value={name} lang={name}>{LANGUAGE_NAMES[name]}</option>{/each}
+      </select></label>
     <label class="toggle"><span>{t('app.center')}</span><input type="checkbox" checked={centerPref.on}
       onchange={(e) => setCentered(e.currentTarget.checked)} /></label>
     {#if store.settings}
@@ -163,6 +171,8 @@
   .toggle { display: flex; align-items: center; gap: 12px; font: 600 13px/1.3 var(--f-ui); cursor: pointer; }
   .toggle span { flex: 1; min-width: 0; }
   .toggle small { display: block; margin-top: 3px; font: 12px/1.35 var(--f-ui); color: var(--soft); }
+  .toggle select { font: 12px/1 var(--f-ui); padding: 5px 6px; background: var(--term); border: 1px solid var(--rule); color: var(--ink); border-radius: 4px; }
+  .toggle select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   .toggle input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
   .toggle input:focus-visible, button:focus-visible, .field input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   form { display: flex; flex-direction: column; gap: 10px; }

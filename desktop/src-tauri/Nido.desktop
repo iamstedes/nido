@@ -2,6 +2,7 @@
 Type=Application
 Name=Nidō
 Comment=Monitor Claude Code and Codex sessions
+Comment[it]=Segui le sessioni di Claude Code e Codex
 Exec=nido
 Icon=nido
 StartupWMClass=nido

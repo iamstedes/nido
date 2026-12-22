@@ -11,6 +11,8 @@ use deck_voice::stt::SttEngine;
 use deck_voice::tts::{SilentTts, TtsEngine};
 use serde::Serialize;
 
+use crate::i18n::t;
+
 /// `voice://status` `tts` / `stt`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -108,44 +110,38 @@ pub fn whisper_model_path(
         return if p.is_file() {
             Ok(p)
         } else {
-            Err(format!("modello whisper non trovato: {named}"))
+            Err(t("core.modelNotFound", &[("path", named.into())]))
         };
     }
     let dir = cfg
         .models_dir
         .as_ref()
-        .ok_or("nessun modello whisper: indica il file nelle impostazioni")?;
+        .ok_or_else(|| t("core.noModel", &[]))?;
     let size = match cfg.whisper_size.trim() {
         "" => default_size(deck_voice::stt::ModelSize::for_this_machine().as_str()),
         s @ ("base" | "small" | "medium" | "base-q5_1" | "small-q5_1") => s.to_string(),
-        other => return Err(format!("dimensione del modello whisper sconosciuta: {other}")),
+        other => return Err(t("core.badSize", &[("size", other.into())])),
     };
     let mut asset = assets::whisper_model(&size);
     let pin = cfg.whisper_sha256.trim().to_lowercase();
     if !pin.is_empty() {
         if pin.len() != 64 || !pin.chars().all(|c| c.is_ascii_hexdigit()) {
-            return Err("whisperSha256 non è uno SHA-256 (64 cifre esadecimali)".into());
+            return Err(t("core.badSha", &[]));
         }
         asset.sha256 = Some(pin);
     }
     let path = dir.join(&asset.file_name);
+    let file = format!("ggml-{size}.bin");
     let msg = |e: deck_voice::VoiceError| match e {
-        deck_voice::VoiceError::Unpinned { .. } => format!(
-            "ggml-{size}.bin: manca lo SHA-256 da verificare, quindi non lo scarico (impostazione whisperSha256)"
-        ),
-        deck_voice::VoiceError::Checksum { .. } => {
-            format!("ggml-{size}.bin: lo SHA-256 non corrisponde, file scartato")
-        }
-        other => format!("ggml-{size}.bin: {other}"),
+        deck_voice::VoiceError::Unpinned { .. } => t("core.noSha", &[("file", file.clone())]),
+        deck_voice::VoiceError::Checksum { .. } => t("core.shaMismatch", &[("file", file.clone())]),
+        other => format!("{file}: {other}"),
     };
     match fetcher {
         Some(f) => assets::ensure(&asset, dir, f, HashPolicy::RequirePinned).map_err(msg),
         None => match assets::verify(&asset, dir, HashPolicy::RequirePinned).map_err(msg)? {
             true => Ok(path),
-            false => Err(format!(
-                "ggml-{size}.bin non c'è in {} e questa build non scarica (feature voice-download)",
-                dir.display()
-            )),
+            false => Err(t("core.noDownload", &[("file", file.clone()), ("dir", dir.display().to_string())])),
         },
     }
 }
@@ -239,7 +235,7 @@ fn input(cfg: &EngineConfig) -> Input {
         Ok(r) => Some(Box::new(r)),
         Err(e) => {
             log::warn!("voice: microphone: {e}");
-            errors.push(format!("microfono: {e}"));
+            errors.push(format!("{}: {e}", t("core.noMic", &[])));
             None
         }
     };
@@ -272,7 +268,7 @@ fn input(_cfg: &EngineConfig) -> Input {
 }
 
 /// whisper.cpp on `model`: in the process with `voice-whisper-rs`, else the
-/// `whisper-cli` program. Language "it".
+/// `whisper-cli` program. It listens for the language of the interface.
 ///
 /// In the process the model is loaded on first use (or when the
 /// push-to-talk key goes down) and released after `LAZY_IDLE` unused: it
@@ -285,6 +281,7 @@ fn stt_engine(cfg: &EngineConfig, model: &std::path::Path) -> Result<Box<dyn Stt
     {
         use deck_voice::stt::{LazyStt, WhisperRs};
         let path = model.to_path_buf();
+        let language = crate::i18n::current();
         let fallback = cli.as_ref().ok().cloned();
         let name = format!(
             "whisper-rs {}",
@@ -292,7 +289,7 @@ fn stt_engine(cfg: &EngineConfig, model: &std::path::Path) -> Result<Box<dyn Stt
         );
         let loader: deck_voice::stt::SttLoader = Box::new(move || {
             let started = std::time::Instant::now();
-            match WhisperRs::new(&path, "it", None) {
+            match WhisperRs::new(&path, language, None) {
                 Ok(w) => {
                     log::info!("voice: speech model loaded in {} ms", started.elapsed().as_millis());
                     Ok(Box::new(w) as Box<dyn SttEngine>)
@@ -319,12 +316,12 @@ fn whisper_cli(
     model: &std::path::Path,
 ) -> Result<deck_voice::stt::WhisperCli, String> {
     let binary = program(&cfg.whisper_program, "whisper-cli")
-        .ok_or("whisper-cli non trovato (né accanto all'app né nel PATH)")?;
+        .ok_or_else(|| t("core.noWhisperCli", &[]))?;
     use deck_voice::stt::{WhisperCli, WhisperCliConfig};
     WhisperCli::new(WhisperCliConfig {
         binary,
         model: model.into(),
-        language: "it".into(),
+        language: crate::i18n::current().into(),
         ..WhisperCliConfig::default()
     })
     .map_err(|e| format!("whisper-cli: {e}"))
@@ -433,7 +430,7 @@ mod tests {
         // A wrong pin: fetched, checked, thrown away.
         let wrong = EngineConfig { whisper_sha256: "0".repeat(64), ..cfg(dir.path()) };
         let e = whisper_model_path(&wrong, Some(&net)).unwrap_err();
-        assert!(e.contains("non corrisponde"), "{e}");
+        assert!(e.contains("does not match"), "{e}");
         assert!(!dir.path().join("ggml-medium.bin").exists());
 
         // The right pin: kept, then found again without the network.
@@ -447,19 +444,19 @@ mod tests {
 
         // The file changed on disk: refused at the next start.
         std::fs::write(&p, b"altro").unwrap();
-        assert!(whisper_model_path(&pinned, None).unwrap_err().contains("non corrisponde"));
+        assert!(whisper_model_path(&pinned, None).unwrap_err().contains("does not match"));
     }
 
     #[test]
     fn named_models_sizes_and_builds_without_download() {
         let dir = tempfile::tempdir().unwrap();
         let named = EngineConfig { whisper_model: dir.path().join("mio.bin").display().to_string(), ..cfg(dir.path()) };
-        assert!(whisper_model_path(&named, None).unwrap_err().contains("non trovato"));
+        assert!(whisper_model_path(&named, None).unwrap_err().contains("not found"));
         std::fs::write(dir.path().join("mio.bin"), b"x").unwrap();
         assert_eq!(whisper_model_path(&named, None).unwrap(), dir.path().join("mio.bin"));
 
         let bad = EngineConfig { whisper_size: "huge".into(), ..cfg(dir.path()) };
-        assert!(whisper_model_path(&bad, None).unwrap_err().contains("sconosciuta"));
+        assert!(whisper_model_path(&bad, None).unwrap_err().contains("unknown"));
         let bad_pin = EngineConfig { whisper_sha256: "abc".into(), ..cfg(dir.path()) };
         assert!(whisper_model_path(&bad_pin, None).unwrap_err().contains("64"));
 
@@ -481,7 +478,7 @@ mod tests {
         for size in ["small-q5_1", "base-q5_1", ""] {
             let c = EngineConfig { whisper_size: size.into(), ..cfg(dir.path()) };
             let e = whisper_model_path(&c, Some(&net)).unwrap_err();
-            assert!(e.contains("q5_1.bin") && e.contains("non corrisponde"), "{size:?}: {e}");
+            assert!(e.contains("q5_1.bin") && e.contains("does not match"), "{size:?}: {e}");
         }
         assert_eq!(net.calls.get(), 3);
     }
@@ -492,7 +489,7 @@ mod tests {
         let net = FakeNet { body: b"non il vero ggml-small".to_vec(), calls: Cell::new(0) };
         let small = EngineConfig { whisper_size: "small".into(), ..cfg(dir.path()) };
         let e = whisper_model_path(&small, Some(&net)).unwrap_err();
-        assert!(e.contains("non corrisponde"), "{e}");
+        assert!(e.contains("does not match"), "{e}");
         assert_eq!(net.calls.get(), 1);
         assert!(!dir.path().join("ggml-small.bin").exists());
     }

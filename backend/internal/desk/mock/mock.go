@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"net/http"
 	"sort"
 	"strconv"
@@ -117,10 +118,12 @@ type subSpec struct {
 	tool, detail                    string
 }
 
-var subs = []subSpec{
-	{"a1f3c9e07b2d44e10", "Explore", api.RoleExplore, "mappa i percorsi di retry dei pagamenti", 3 * time.Second, 14 * time.Second, "Grep", "retry"},
-	{"b72d0c5a91e3f6a28", "general-purpose", api.RoleCoder, "scrivi il test di regressione per il refresh token", 4 * time.Second, 0, "Edit", "src/auth/session.test.ts"},
-	{"c9e41b7d2a05f3c61", "code-reviewer", api.RoleReviewer, "rileggi le modifiche a session.ts", 6 * time.Second, 26 * time.Second, "Read", "src/auth/session.ts"},
+func subs() []subSpec {
+	return []subSpec{
+		{"a1f3c9e07b2d44e10", "Explore", api.RoleExplore, lang.Pick("mappa i percorsi di retry dei pagamenti", "map the payment retry paths"), 3 * time.Second, 14 * time.Second, "Grep", "retry"},
+		{"b72d0c5a91e3f6a28", "general-purpose", api.RoleCoder, lang.Pick("scrivi il test di regressione per il refresh token", "write the regression test for the refresh token"), 4 * time.Second, 0, "Edit", "src/auth/session.test.ts"},
+		{"c9e41b7d2a05f3c61", "code-reviewer", api.RoleReviewer, lang.Pick("rileggi le modifiche a session.ts", "review the changes to session.ts"), 6 * time.Second, 26 * time.Second, "Read", "src/auth/session.ts"},
+	}
 }
 
 const (
@@ -154,12 +157,12 @@ func (m *Mock) AddQuestion() {
 	defer m.mu.Unlock()
 	key, now := "claude:mock-question", m.simNow
 	root := api.Node{ID: key, SessionKey: key, AgentType: "main", Role: api.RoleMain,
-		Title: "scegli il colore della nuova intestazione", State: api.NeedsAttention, StateSince: now,
+		Title: lang.Pick("scegli il colore della nuova intestazione", "choose the colour of the new header"), State: api.NeedsAttention, StateSince: now,
 		Model: modelID, CostExact: true, StartedAt: now.Add(-2 * time.Minute),
-		Attention: &api.Attention{Kind: "question", Title: "quale colore preferisci?",
-			Detail: "Rosso — il colore caldo del marchio\nBlu — più calmo, come i collegamenti", Context: "question · 1 of 1"}}
+		Attention: &api.Attention{Kind: "question", Title: lang.Pick("quale colore preferisci?", "which colour do you prefer?"),
+			Detail: lang.Pick("Rosso — il colore caldo del marchio\nBlu — più calmo, come i collegamenti", "Red — the brand's warm colour\nBlue — calmer, like the links"), Context: "question · 1 of 1"}}
 	st := &api.SessionTree{Session: api.Session{Key: key, Harness: api.HarnessClaude, Surface: api.SurfaceCLI,
-		Cwd: "/home/user/dev/sito-prova", Folder: "sito-prova", Title: "Nuova intestazione", RootID: key,
+		Cwd: "/home/user/dev/sito-prova", Folder: "sito-prova", Title: lang.Pick("Nuova intestazione", "New header"), RootID: key,
 		StartedAt: root.StartedAt, LastActive: now, AgentVersion: UntestedVersion, VersionTested: desk.VersionTested(UntestedVersion)}, Nodes: []api.Node{root}}
 	m.sumSession(st)
 	m.sessions[key], m.extra, m.dirty = st, append([]string{key}, m.extra...), true
@@ -173,10 +176,10 @@ func (m *Mock) AddLoop() {
 	defer m.mu.Unlock()
 	now := m.simNow
 	root := api.Node{ID: loopKey, SessionKey: loopKey, AgentType: "main", Role: api.RoleMain,
-		Title: "fai passare i test del carrello", State: api.Working, StateSince: now,
+		Title: lang.Pick("fai passare i test del carrello", "make the cart tests pass"), State: api.Working, StateSince: now,
 		Model: modelID, CostExact: true, StartedAt: now.Add(-6 * time.Minute)}
 	st := &api.SessionTree{Session: api.Session{Key: loopKey, Harness: api.HarnessClaude, Surface: api.SurfaceCLI,
-		Cwd: "/home/user/dev/carrello-prova", Folder: "carrello-prova", Title: "Test del carrello", RootID: loopKey,
+		Cwd: "/home/user/dev/carrello-prova", Folder: "carrello-prova", Title: lang.Pick("Test del carrello", "Cart tests"), RootID: loopKey,
 		StartedAt: root.StartedAt, LastActive: now, AgentVersion: TestedVersion, VersionTested: desk.VersionTested(TestedVersion)}, Nodes: []api.Node{root}}
 	m.sumSession(st)
 	m.sessions[loopKey], m.extra = st, append(m.extra, loopKey)
@@ -237,20 +240,20 @@ func (m *Mock) newID(prefix string) string {
 func (m *Mock) addIdleCodex(now time.Time) {
 	key := "codex:019a7f3e-mock-codex-thread"
 	root := api.Node{ID: key, SessionKey: key, AgentType: "main", Role: api.RoleMain,
-		Title: "aggiorna le dipendenze del progetto", State: api.Idle, StateSince: now.Add(-40 * time.Minute),
+		Title: lang.Pick("aggiorna le dipendenze del progetto", "update the project's dependencies"), State: api.Idle, StateSince: now.Add(-40 * time.Minute),
 		Model: "gpt-5.5-codex", Tokens: api.Tokens{Input: 41200, Output: 9800, CacheRead: 820000},
 		CostUSD: 0.61, CostExact: false, StartedAt: now.Add(-55 * time.Minute), ActiveMs: 14 * 60 * 1000,
-		LastMessage: "Dipendenze aggiornate, i test passano."}
+		LastMessage: lang.Pick("Dipendenze aggiornate, i test passano.", "Dependencies updated, tests pass.")}
 	ended := now.Add(-40 * time.Minute)
 	root.EndedAt = &ended
 	sub := api.Node{ID: key + "/019a7f40-mock-sub", ParentID: key, SessionKey: key, Depth: 1,
-		AgentType: "explorer", Role: api.RoleExplore, Title: "elenca le dipendenze obsolete", State: api.Idle,
+		AgentType: "explorer", Role: api.RoleExplore, Title: lang.Pick("elenca le dipendenze obsolete", "list the outdated dependencies"), State: api.Idle,
 		StateSince: now.Add(-48 * time.Minute), Model: "gpt-5.5-codex", Tokens: api.Tokens{Input: 8000, Output: 1200},
-		StartedAt: now.Add(-52 * time.Minute), ActiveMs: 4 * 60 * 1000, LastMessage: "Sei dipendenze obsolete."}
+		StartedAt: now.Add(-52 * time.Minute), ActiveMs: 4 * 60 * 1000, LastMessage: lang.Pick("Sei dipendenze obsolete.", "Six outdated dependencies.")}
 	subEnd := now.Add(-48 * time.Minute)
 	sub.EndedAt = &subEnd
 	st := &api.SessionTree{Session: api.Session{Key: key, Harness: api.HarnessCodex, Surface: api.SurfaceCLI,
-		Cwd: "/home/user/dev/shop-web", Folder: "shop-web", Title: "Aggiornamento dipendenze", RootID: key,
+		Cwd: "/home/user/dev/shop-web", Folder: "shop-web", Title: lang.Pick("Aggiornamento dipendenze", "Dependency update"), RootID: key,
 		StartedAt: root.StartedAt, LastActive: ended}, Nodes: []api.Node{root, sub}}
 	m.sumSession(st)
 	m.sessions[key] = st
@@ -262,7 +265,7 @@ func (m *Mock) startRun(now time.Time) {
 	key := "claude:" + m.newID("mock-")
 	r := &runState{key: key, begin: now}
 	root := api.Node{ID: key, SessionKey: key, AgentType: "main", Role: api.RoleMain,
-		Title: "correggi la race del refresh token in session.ts", State: api.Working, StateSince: now,
+		Title: lang.Pick("correggi la race del refresh token in session.ts", "fix the refresh token race in session.ts"), State: api.Working, StateSince: now,
 		Activity: &api.Activity{Tool: "Read", Detail: "src/auth/session.ts"}, Model: modelID, CostExact: true, StartedAt: now}
 	st := &api.SessionTree{Session: api.Session{Key: key, Harness: api.HarnessClaude, Surface: api.SurfaceDesktop,
 		Cwd: "/home/user/dev/checkout-api", Folder: "checkout-api", Title: fmt.Sprintf("Fix refresh token race #%d", m.runs),
@@ -338,7 +341,7 @@ func (m *Mock) step(t time.Time) {
 	root := m.node(st, r.key)
 
 	// Subagents start.
-	for _, s := range subs {
+	for _, s := range subs() {
 		id := r.key + "/" + s.agentID
 		if el >= s.startAt && m.node(st, id) == nil {
 			at := r.begin.Add(s.startAt)
@@ -350,17 +353,17 @@ func (m *Mock) step(t time.Time) {
 		}
 	}
 	// Fixed-length subagents finish.
-	for _, s := range subs {
+	for _, s := range subs() {
 		if s.endAt > 0 && el >= s.endAt {
-			m.finishSub(st, r.key+"/"+s.agentID, r.begin.Add(s.endAt), "Fatto: "+s.title+".")
+			m.finishSub(st, r.key+"/"+s.agentID, r.begin.Add(s.endAt), lang.Pick("Fatto: ", "Done: ")+s.title+".")
 		}
 	}
 	// The coder asks for a permission.
-	coder := m.node(st, r.key+"/"+subs[1].agentID)
+	coder := m.node(st, r.key+"/"+subs()[1].agentID)
 	if coder != nil && r.permID == "" && el >= permAfter {
 		at := r.begin.Add(permAfter)
 		p := &api.PermissionRequest{ID: m.newID("pr_"), NodeID: coder.ID, SessionKey: r.key, Harness: api.HarnessClaude,
-			Tool: "Bash", Title: "eseguire questo comando?", Detail: "npm test -- src/auth/session.test.ts",
+			Tool: "Bash", Title: "run this command?", Detail: "npm test -- src/auth/session.test.ts",
 			Context: "bash · ~/dev/checkout-api", CreatedAt: at, ExpiresAt: at.Add(PermissionWait), State: api.PermOpen}
 		m.perms[p.ID] = p
 		r.permID = p.ID
@@ -382,12 +385,12 @@ func (m *Mock) step(t time.Time) {
 		r.permAt = p.ExpiresAt.Add(5 * time.Second)
 	}
 	// The reviewer asks a question; you answer it in the tool's own dialog.
-	rev := m.node(st, r.key+"/"+subs[2].agentID)
+	rev := m.node(st, r.key+"/"+subs()[2].agentID)
 	if rev != nil && !r.asked && el >= askAfter && rev.EndedAt == nil {
 		r.asked = true
 		at := r.begin.Add(askAfter)
-		a := &api.Attention{Kind: "question", Title: "quale stile di test preferisci?",
-			Detail: "tabellare\nun test per caso", Context: "question · 1 of 1"}
+		a := &api.Attention{Kind: "question", Title: lang.Pick("quale stile di test preferisci?", "which test style do you prefer?"),
+			Detail: lang.Pick("tabellare\nun test per caso", "table-driven\none test per case"), Context: "question · 1 of 1"}
 		setState(rev, api.NeedsAttention, at)
 		rev.Attention = a
 		m.emit(api.JournalEvent{Kind: api.JournalNeedsYou, NodeID: rev.ID, AgentType: rev.AgentType, Role: rev.Role,
@@ -403,20 +406,20 @@ func (m *Mock) step(t time.Time) {
 	}
 	// The coder finishes some time after the permission is settled.
 	if coder != nil && !r.permAt.IsZero() && t.Sub(r.permAt) >= coderAfter {
-		m.finishSub(st, coder.ID, r.permAt.Add(coderAfter), "Test di regressione scritto: passa.")
+		m.finishSub(st, coder.ID, r.permAt.Add(coderAfter), lang.Pick("Test di regressione scritto: passa.", "Regression test written: it passes."))
 	}
 	// The parent's own turn ends early; it keeps working for its subagents.
 	if !r.stopped && el >= stopAfter {
 		r.stopped = true
-		root.Activity = &api.Activity{Tool: "Task", Detail: "subagenti al lavoro"}
+		root.Activity = &api.Activity{Tool: "Task", Detail: lang.Pick("subagenti al lavoro", "subagents working")}
 	}
 	// Everything done: the task is over.
-	if r.stopped && r.doneAt.IsZero() && len(st.Nodes) == 1+len(subs) && m.allSubsDone(st) {
+	if r.stopped && r.doneAt.IsZero() && len(st.Nodes) == 1+len(subs()) && m.allSubsDone(st) {
 		r.doneAt = t
 		setState(root, api.Completed, t)
 		end := t
 		root.EndedAt = &end
-		root.LastMessage = "Race corretta: il controllo del token ora avviene dopo il login. Test e review ok."
+		root.LastMessage = lang.Pick("Race corretta: il controllo del token ora avviene dopo il login. Test e review ok.", "Race fixed: the token check now happens after login. Tests and review ok.")
 		m.sumSession(st)
 		exact := true
 		m.emit(api.JournalEvent{Kind: api.JournalTaskDone, NodeID: root.ID, AgentType: root.AgentType, Role: root.Role,

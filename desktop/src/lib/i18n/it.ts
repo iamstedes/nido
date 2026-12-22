@@ -1,7 +1,7 @@
-// Italian UI strings (decision D9). Every text the app shows lives in
-// it.json: the webview reads it here, the Rust core (tray menu and tooltip,
-// src-tauri/src/i18n.rs) reads the same file. A second language is one more
-// file with the same keys. Placeholders are {name}; index.ts fills them in.
+// Italian UI strings. Every text the app shows lives in it.json and, with the
+// same keys, in en.json: the webview reads them through index.ts, the Rust core
+// (tray and voice notes, src-tauri/src/i18n.rs) reads the same files.
+// Placeholders are {name}; index.ts fills them in.
 import strings from './it.json';
 
 export const it = strings;

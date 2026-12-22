@@ -21,6 +21,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	_ = os.Setenv("NIDO_LANG", "it")
 	lookEvery = 50 * time.Millisecond
 	os.Exit(m.Run())
 }

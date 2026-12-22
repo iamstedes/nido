@@ -4,6 +4,6 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Nidō usa il microfono solo mentre tieni premuto il tasto per parlare: trascrive in locale quello che detti, e l'audio non lascia il computer.</string>
+	<string>Nidō uses the microphone only while you hold the dictation key: what you say is transcribed on this computer, and the audio never leaves it. · Nidō usa il microfono solo mentre tieni premuto il tasto per parlare: trascrive in locale quello che detti, e l'audio non lascia il computer.</string>
 </dict>
 </plist>

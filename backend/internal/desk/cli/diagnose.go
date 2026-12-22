@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"io"
 	"net"
 	"net/http"
@@ -33,10 +34,15 @@ import (
 	"github.com/iamstedes/nido/backend/internal/desk/secrets"
 )
 
-const diagHeader = "Diagnosi di Nidō. Contiene: sistema, percorso e versione di Claude Code, stato degli hook, " +
+const diagHeaderIT = "Diagnosi di Nidō. Contiene: sistema, percorso e versione di Claude Code, stato degli hook, " +
 	"sessioni viste dal daemon (senza titoli), catene di processi (solo nomi e PID), tipi degli ultimi eventi. " +
 	"Tolti: testo di prompt e risposte, transcript, titoli delle sessioni (al posto c'è un hash breve), token, " +
 	"variabili d'ambiente; nei percorsi la cartella utente è ~ e il nome utente è <utente>."
+
+const diagHeaderEN = "Nidō diagnosis. It contains: system, path and version of Claude Code, state of the hooks, " +
+	"the sessions the daemon sees (without titles), process chains (names and PIDs only), kinds of the latest events. " +
+	"Left out: text of prompts and answers, transcripts, session titles (a short hash takes their place), tokens, " +
+	"environment variables; in paths the user's folder is ~ and the user name is <utente>."
 
 // ---- the report ------------------------------------------------------------
 
@@ -257,7 +263,7 @@ func deskDiagnose(args []string) int {
 }
 
 func collectDiagnosis(o diagOpts, sc scrubber) diagReport {
-	rep := diagReport{Note: diagHeader, Generated: time.Now().UTC().Truncate(time.Second)}
+	rep := diagReport{Note: lang.Pick(diagHeaderIT, diagHeaderEN), Generated: time.Now().UTC().Truncate(time.Second)}
 	rep.System = diagSystemInfo()
 	rep.Claude = diagClaudeInfo(sc)
 	rep.Daemon = diagDaemonInfo(o, sc)
@@ -296,7 +302,7 @@ func diagSystemInfo() diagSystem {
 		}
 	}
 	if s.OS == "" {
-		s.NA = "versione del sistema non ottenibile"
+		s.NA = lang.Pick("versione del sistema non ottenibile", "system version not available")
 	}
 	return s
 }
@@ -314,12 +320,12 @@ func runShort(name string, args ...string) (string, error) {
 func diagClaudeInfo(sc scrubber) diagClaude {
 	p, ok := agentpath.Find("claude")
 	if !ok {
-		return diagClaude{NA: "claude non trovato (né nel PATH né nelle cartelle usuali)"}
+		return diagClaude{NA: lang.Pick("claude non trovato (né nel PATH né nelle cartelle usuali)", "claude not found (neither in PATH nor in the usual folders)")}
 	}
 	c := diagClaude{Path: sc.path(p)}
 	out, err := runShort(p, "--version")
 	if err != nil {
-		c.NA = "claude --version non è riuscito: " + sc.text(firstLine(err.Error()))
+		c.NA = lang.Pick("claude --version non è riuscito: ", "claude --version failed: ") + sc.text(firstLine(err.Error()))
 		return c
 	}
 	c.Version = sc.text(firstLine(strings.TrimSpace(out)))
@@ -416,7 +422,7 @@ func diagDaemonInfo(o diagOpts, sc scrubber) diagDaemon {
 	c := diagClient(o.socket)
 	var tree api.Tree
 	if err := diagDo(c, "GET", "/desk/v1/tree", &tree); err != nil {
-		d.NA = "il daemon non risponde sul socket: " + sc.text(firstLine(err.Error()))
+		d.NA = lang.Pick("il daemon non risponde sul socket: ", "the daemon does not answer on the socket: ") + sc.text(firstLine(err.Error()))
 		return d
 	}
 	d.APIVersion, d.Version = tree.Server.APIVersion, tree.Server.Version
@@ -436,13 +442,13 @@ func diagDaemonInfo(o diagOpts, sc scrubber) diagDaemon {
 		// The daemon's focus-target also marks the node as seen, which turns a completed
 		// session idle: a read-only report must not clear "finished, not looked at yet".
 		if s.State == string(api.Completed) {
-			s.FocusNote = "non chiesto: la sessione ha finito un turno non ancora visto, e chiederlo lo segnerebbe come visto"
+			s.FocusNote = lang.Pick("non chiesto: la sessione ha finito un turno non ancora visto, e chiederlo lo segnerebbe come visto", "not asked: the session finished a turn nobody has looked at, and asking would mark it as seen")
 			d.Sessions = append(d.Sessions, s)
 			continue
 		}
 		var ft api.FocusTarget
 		if err := diagDo(c, "POST", "/desk/v1/nodes/"+(&url.URL{Path: st.Key}).EscapedPath()+"/focus-target", &ft); err != nil {
-			s.FocusNote = "non disponibile: " + sc.text(firstLine(err.Error()))
+			s.FocusNote = lang.Pick("non disponibile: ", "not available: ") + sc.text(firstLine(err.Error()))
 		} else {
 			s.Focus = &diagFocus{Kind: ft.Kind, PID: ft.PID, Chain: chainNames(ft.ProcessChain)}
 		}
@@ -454,7 +460,7 @@ func diagDaemonInfo(o diagOpts, sc scrubber) diagDaemon {
 func diagProcessInfo() diagProcesses {
 	groups, err := desk.ProcessChains("claude")
 	if err != nil {
-		return diagProcesses{NA: "tabella dei processi non leggibile: " + firstLine(err.Error())}
+		return diagProcesses{NA: lang.Pick("tabella dei processi non leggibile: ", "process table not readable: ") + firstLine(err.Error())}
 	}
 	var out diagProcesses
 	for _, g := range groups {
@@ -481,7 +487,7 @@ func diagHistoryInfo(o diagOpts, sc scrubber) diagHistory {
 		limit = 50
 	}
 	if err := diagDo(diagClient(o.socket), "GET", fmt.Sprintf("/desk/v1/history?limit=%d", limit), &hist); err != nil {
-		h.NA = "non disponibile: " + sc.text(firstLine(err.Error()))
+		h.NA = lang.Pick("non disponibile: ", "not available: ") + sc.text(firstLine(err.Error()))
 		return h
 	}
 	h.Total = hist.Total
@@ -494,18 +500,18 @@ func diagHistoryInfo(o diagOpts, sc scrubber) diagHistory {
 // ---- text ---------------------------------------------------------------------------
 
 func na(b *strings.Builder, reason string) {
-	fmt.Fprintf(b, "  non disponibile: %s\n", reason)
+	fmt.Fprintf(b, lang.Pick("  non disponibile: %s\n", "  not available: %s\n"), reason)
 }
 
 func (r diagReport) text() string {
 	var b strings.Builder
 	b.WriteString(r.Note + "\n")
-	fmt.Fprintf(&b, "Generata: %s\n", r.Generated.Format(time.RFC3339))
+	fmt.Fprintf(&b, lang.Pick("Generata: %s\n", "Generated: %s\n"), r.Generated.Format(time.RFC3339))
 
-	b.WriteString("\n== Sistema ==\n")
+	b.WriteString(lang.Pick("\n== Sistema ==\n", "\n== System ==\n"))
 	fmt.Fprintf(&b, "  %s/%s\n  agentctl: %s\n", r.System.GOOS, r.System.GOARCH, r.System.Agentctl)
 	if r.System.OS != "" {
-		fmt.Fprintf(&b, "  sistema: %s\n", r.System.OS)
+		fmt.Fprintf(&b, lang.Pick("  sistema: %s\n", "  system: %s\n"), r.System.OS)
 	}
 	if r.System.NA != "" {
 		na(&b, r.System.NA)
@@ -513,10 +519,10 @@ func (r diagReport) text() string {
 
 	b.WriteString("\n== Claude Code ==\n")
 	if r.Claude.Path != "" {
-		fmt.Fprintf(&b, "  percorso: %s\n", r.Claude.Path)
+		fmt.Fprintf(&b, lang.Pick("  percorso: %s\n", "  path: %s\n"), r.Claude.Path)
 	}
 	if r.Claude.Version != "" {
-		fmt.Fprintf(&b, "  versione: %s\n", r.Claude.Version)
+		fmt.Fprintf(&b, lang.Pick("  versione: %s\n", "  version: %s\n"), r.Claude.Version)
 	}
 	if r.Claude.NA != "" {
 		na(&b, r.Claude.NA)
@@ -526,7 +532,7 @@ func (r diagReport) text() string {
 	for _, f := range r.Hooks.Files {
 		fmt.Fprintf(&b, "  %s %s: %s  (%s)\n", f.Scope, f.Tool, f.State, f.File)
 		if len(f.Missing) > 0 && f.State != "no-file" {
-			fmt.Fprintf(&b, "    eventi mancanti: %s\n", strings.Join(f.Missing, ", "))
+			fmt.Fprintf(&b, lang.Pick("    eventi mancanti: %s\n", "    missing events: %s\n"), strings.Join(f.Missing, ", "))
 		}
 	}
 	if r.Hooks.NA != "" {
@@ -538,47 +544,47 @@ func (r diagReport) text() string {
 	if r.Daemon.NA != "" {
 		na(&b, r.Daemon.NA)
 	} else {
-		fmt.Fprintf(&b, "  contratto: %s  agentctl del daemon: %s\n  hook secondo il daemon: claude=%s codex=%s\n",
+		fmt.Fprintf(&b, lang.Pick("  contratto: %s  agentctl del daemon: %s\n  hook secondo il daemon: claude=%s codex=%s\n", "  contract: %s  daemon's agentctl: %s\n  hooks according to the daemon: claude=%s codex=%s\n"),
 			r.Daemon.APIVersion, r.Daemon.Version, r.Daemon.HooksClaude, r.Daemon.HooksCodex)
 		if len(r.Daemon.Agents) > 0 {
-			fmt.Fprintf(&b, "  agenti: %s\n", strings.Join(r.Daemon.Agents, ", "))
+			fmt.Fprintf(&b, lang.Pick("  agenti: %s\n", "  agents: %s\n"), strings.Join(r.Daemon.Agents, ", "))
 		}
-		fmt.Fprintf(&b, "  sessioni: %d\n", len(r.Daemon.Sessions))
+		fmt.Fprintf(&b, lang.Pick("  sessioni: %d\n", "  sessions: %d\n"), len(r.Daemon.Sessions))
 		for _, s := range r.Daemon.Sessions {
-			fmt.Fprintf(&b, "  - %s  harness=%s surface=%s tracking=%s stato=%s pid=%d\n", s.Key, s.Harness, s.Surface, s.Tracking, s.State, s.PID)
+			fmt.Fprintf(&b, lang.Pick("  - %s  harness=%s surface=%s tracking=%s stato=%s pid=%d\n", "  - %s  harness=%s surface=%s tracking=%s state=%s pid=%d\n"), s.Key, s.Harness, s.Surface, s.Tracking, s.State, s.PID)
 			fmt.Fprintf(&b, "    %s  cwd=%s\n", s.Title, s.Cwd)
 			c := s.Caps
 			fmt.Fprintf(&b, "    capabilities: status=%v answer=%v focus=%v copy=%v send=%v choose=%v chooseText=%v\n",
 				c.Status, c.Answer, c.Focus, c.Copy, c.Send, c.Choose, c.ChooseText)
 			fmt.Fprintf(&b, "    sendVia=%q sendBlock=%q\n", c.SendVia, c.SendBlock)
 			if s.Focus != nil {
-				fmt.Fprintf(&b, "    focus-target: kind=%s pid=%d catena=%s\n", s.Focus.Kind, s.Focus.PID, strings.Join(s.Focus.Chain, " < "))
+				fmt.Fprintf(&b, lang.Pick("    focus-target: kind=%s pid=%d catena=%s\n", "    focus-target: kind=%s pid=%d chain=%s\n"), s.Focus.Kind, s.Focus.PID, strings.Join(s.Focus.Chain, " < "))
 			} else if s.FocusNote != "" {
 				fmt.Fprintf(&b, "    focus-target: %s\n", s.FocusNote)
 			}
 		}
 	}
 
-	b.WriteString("\n== Processi claude ==\n")
+	b.WriteString(lang.Pick("\n== Processi claude ==\n", "\n== claude processes ==\n"))
 	if r.Processes.NA != "" {
 		na(&b, r.Processes.NA)
 	} else if len(r.Processes.Claude) == 0 {
-		b.WriteString("  nessun processo claude in esecuzione\n")
+		b.WriteString(lang.Pick("  nessun processo claude in esecuzione\n", "  no claude process running\n"))
 	}
 	for _, p := range r.Processes.Claude {
 		fmt.Fprintf(&b, "  %s\n", strings.Join(p.Chain, " < "))
 		if p.Under != "" {
-			fmt.Fprintf(&b, "    sotto l'editor: %s\n", p.Under)
+			fmt.Fprintf(&b, lang.Pick("    sotto l'editor: %s\n", "    under the editor: %s\n"), p.Under)
 		} else if p.Owner != "" {
-			fmt.Fprintf(&b, "    proprietario della finestra: %s\n", p.Owner)
+			fmt.Fprintf(&b, lang.Pick("    proprietario della finestra: %s\n", "    window owner: %s\n"), p.Owner)
 		}
 	}
 
-	fmt.Fprintf(&b, "\n== Cronologia (ultimi eventi, solo tipo, sessione, ora, harness) ==\n")
+	fmt.Fprint(&b, lang.Pick("\n== Cronologia (ultimi eventi, solo tipo, sessione, ora, harness) ==\n", "\n== History (latest events: kind, session, time and harness only) ==\n"))
 	if r.History.NA != "" {
 		na(&b, r.History.NA)
 	} else {
-		fmt.Fprintf(&b, "  eventi in memoria: %d, elencati: %d\n", r.History.Total, len(r.History.Events))
+		fmt.Fprintf(&b, lang.Pick("  eventi in memoria: %d, elencati: %d\n", "  events in memory: %d, listed: %d\n"), r.History.Total, len(r.History.Events))
 		evs := append([]diagEvent(nil), r.History.Events...)
 		sort.SliceStable(evs, func(i, j int) bool { return evs[i].Seq < evs[j].Seq })
 		for _, e := range evs {

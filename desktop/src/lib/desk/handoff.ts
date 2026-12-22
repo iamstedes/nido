@@ -4,7 +4,7 @@
 
 import type { Answer, Node, SessionTree, Tree } from '$contract/desk-api';
 import { recipientLabel } from '$lib/voice/recipient';
-import { t } from '$lib/i18n';
+import { numberLocale, t } from '$lib/i18n';
 import { answerShown } from './answer';
 import { findNode, recipientNode } from './derive';
 
@@ -159,9 +159,9 @@ export function composeHandoff(from: HandoffSource, said: Reported, max = MAX_TE
   const whole = wrap(said.text, said.partial ? t('handoff.text.partial') : '');
   if (byteLength(whole) <= max) return { text: whole, cut: said.partial };
 
-  const total = said.text.length.toLocaleString('it-IT');
+  const total = said.text.length.toLocaleString(numberLocale());
   const note = (shown: number) =>
-    t('handoff.text.cut', { shown: shown.toLocaleString('it-IT'), total: said.partial ? t('handoff.text.over', { n: total }) : total });
+    t('handoff.text.cut', { shown: shown.toLocaleString(numberLocale()), total: said.partial ? t('handoff.text.over', { n: total }) : total });
   const body = cutToBytes(said.text, max - ROOM_BYTES - byteLength(wrap('', note(said.text.length))));
   if (byteLength(body) < MIN_BODY_BYTES) return null;
   return { text: wrap(body, note(body.length)), cut: true };

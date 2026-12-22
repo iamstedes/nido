@@ -777,11 +777,11 @@ impl Voice {
             let started = match self.recorder.lock().unwrap().as_mut() {
                 None => Err(match self.status() {
                     st if st.stt == EngineState::Off => {
-                        "questa build non ha il microfono (feature voice-capture)".to_string()
+                        crate::i18n::t("core.noCapture", &[])
                     }
                     st => st
                         .stt_error
-                        .unwrap_or_else(|| "microfono non disponibile".to_string()),
+                        .unwrap_or_else(|| crate::i18n::t("core.noMic", &[])),
                 }),
                 Some(r) => r.start(),
             };
@@ -811,7 +811,7 @@ impl Voice {
                 .lock()
                 .unwrap()
                 .as_mut()
-                .ok_or("microfono non disponibile")?
+                .ok_or_else(|| crate::i18n::t("core.noMic", &[]))?
                 .stop()
         })
         .await
@@ -842,7 +842,7 @@ impl Voice {
                 let guard = stt.lock().unwrap();
                 let engine = guard
                     .as_ref()
-                    .ok_or("trascrizione non disponibile: manca il modello whisper")?;
+                    .ok_or_else(|| crate::i18n::t("core.noStt", &[]))?;
                 engine.transcribe(&pcm).map(Some).map_err(|e| e.to_string())
             })
             .await

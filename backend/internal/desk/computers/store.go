@@ -21,6 +21,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -174,7 +175,7 @@ func (s Store) forget(kind, name string) (Peer, error) {
 	}
 	switch len(found) {
 	case 0:
-		return Peer{}, fmt.Errorf("nessun computer si chiama %q", name)
+		return Peer{}, fmt.Errorf(lang.Pick("nessun computer si chiama %q", "no computer is called %q"), name)
 	case 1:
 		return found[0], os.Remove(s.path(kind, found[0].Fingerprint+".json"))
 	}
@@ -182,7 +183,7 @@ func (s Store) forget(kind, name string) (Peer, error) {
 	for _, p := range found {
 		ids = append(ids, p.Fingerprint[:8])
 	}
-	return Peer{}, fmt.Errorf("più computer si chiamano %q: indica uno di questi codici: %s", name, strings.Join(ids, ", "))
+	return Peer{}, fmt.Errorf(lang.Pick("più computer si chiamano %q: indica uno di questi codici: %s", "several computers are called %q: give one of these codes: %s"), name, strings.Join(ids, ", "))
 }
 
 // CleanName makes a name fit to show: short, one line, printable.

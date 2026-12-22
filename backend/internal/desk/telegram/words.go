@@ -2,6 +2,7 @@ package telegram
 
 import (
 	"fmt"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"strings"
 	"unicode/utf16"
 	"unicode/utf8"
@@ -58,10 +59,23 @@ func who(agentType string) string {
 	if agentType == "" || agentType == "main" {
 		return ""
 	}
-	return "Chiede il subagente " + oneLine(agentType) + ".\n"
+	return lang.Pick("Chiede il subagente ", "The subagent asking is ") + oneLine(agentType) + ".\n"
 }
 
-const helpText = `Ti avviso quando una sessione ha bisogno di te o ha finito.
+func helpText() string { return lang.Pick(helpIT, helpEN) }
+
+const helpEN = `I tell you when a session needs you or has finished.
+
+• The buttons under a notice approve, deny or answer.
+• To write to a session, reply to one of its messages.
+
+/sessions: the open sessions
+/pause: stop the notices
+/resume: turn the notices back on
+
+To disconnect this chat, on the computer: agentctl telegram off`
+
+const helpIT = `Ti avviso quando una sessione ha bisogno di te o ha finito.
 
 • I bottoni sotto un avviso approvano, negano o rispondono.
 • Per scrivere a una sessione, rispondi a un suo messaggio.
@@ -75,50 +89,50 @@ Per scollegare questa chat, sul computer: agentctl telegram off`
 func outcome(state string) string {
 	switch state {
 	case api.PermAllowed:
-		return "✅ Approvato."
+		return lang.Pick("✅ Approvato.", "✅ Approved.")
 	case api.PermDenied:
-		return "⛔ Negato."
+		return lang.Pick("⛔ Negato.", "⛔ Denied.")
 	case api.PermExpired:
-		return "⌛ Tempo scaduto: ora si risponde sul computer."
+		return lang.Pick("⌛ Tempo scaduto: ora si risponde sul computer.", "⌛ Time is up: answer on the computer now.")
 	case api.PermAnsweredElsewhere:
-		return "Risposto sul computer."
+		return lang.Pick("Risposto sul computer.", "Answered on the computer.")
 	}
-	return "Non è più in attesa."
+	return lang.Pick("Non è più in attesa.", "No longer waiting.")
 }
 
 func stateName(s api.State) string {
 	switch s {
 	case api.Working:
-		return "al lavoro"
+		return lang.Pick("al lavoro", "working")
 	case api.NeedsAttention:
-		return "ha bisogno di te"
+		return lang.Pick("ha bisogno di te", "needs you")
 	case api.Completed:
-		return "ha finito"
+		return lang.Pick("ha finito", "has finished")
 	}
-	return "ferma"
+	return lang.Pick("ferma", "stopped")
 }
 
 // whyNot says why a session can't be written to.
 func whyNot(block string) string {
 	switch block {
 	case api.BlockNotRun:
-		return "è stata aperta senza Nidō, quindi si può scrivere solo dal computer."
+		return lang.Pick("è stata aperta senza Nidō, quindi si può scrivere solo dal computer.", "it was opened without Nidō, so you can write to it only from the computer.")
 	case api.BlockTwoRuns:
-		return "è aperta in due terminali e non so quale scegliere."
+		return lang.Pick("è aperta in due terminali e non so quale scegliere.", "it is open in two terminals and I don't know which to choose.")
 	case api.BlockConnecting:
-		return "si sta ancora collegando. Riprova tra poco."
+		return lang.Pick("si sta ancora collegando. Riprova tra poco.", "it is still connecting. Try again shortly.")
 	case api.BlockRestarted:
-		return "Nidō è ripartito: serve prima un messaggio dal computer."
+		return lang.Pick("Nidō è ripartito: serve prima un messaggio dal computer.", "Nidō restarted: it first needs a message from the computer.")
 	case api.BlockWaiting:
-		return "aspetta una risposta a un permesso o a una domanda. Prima rispondi a quella."
+		return lang.Pick("aspetta una risposta a un permesso o a una domanda. Prima rispondi a quella.", "it is waiting for an answer to a permission or a question. Answer that first.")
 	case api.BlockBypass:
-		return "salta i permessi, quindi si può scrivere solo dal computer."
+		return lang.Pick("salta i permessi, quindi si può scrivere solo dal computer.", "it skips permissions, so you can write to it only from the computer.")
 	case api.BlockEnded:
-		return "è finita."
+		return lang.Pick("è finita.", "it is over.")
 	case api.BlockCloud:
-		return "è una sessione cloud: da qui non si può scrivere."
+		return lang.Pick("è una sessione cloud: da qui non si può scrivere.", "it is a cloud session: you can't write to it from here.")
 	}
-	return "adesso non può ricevere messaggi."
+	return lang.Pick("adesso non può ricevere messaggi.", "it can't take messages right now.")
 }
 
 // numbered lists a question's options, one a line, as the tool's dialog does.

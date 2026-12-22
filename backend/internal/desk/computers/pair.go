@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"net"
 	"os"
 	"strings"
@@ -32,7 +33,7 @@ type code struct {
 func (s Store) Invite() (string, error) {
 	share, on := s.Sharing()
 	if !on {
-		return "", errors.New("la condivisione è spenta")
+		return "", errors.New(lang.Pick("la condivisione è spenta", "sharing is off"))
 	}
 	_, print, err := s.identity()
 	if err != nil {
@@ -63,7 +64,7 @@ func (s Store) invited() (invite, bool) {
 }
 
 func readCode(text string) (code, error) {
-	bad := errors.New("il codice non è valido: copialo intero dall'altro computer")
+	bad := errors.New(lang.Pick("il codice non è valido: copialo intero dall'altro computer", "the code is not valid: copy all of it from the other computer"))
 	rest, ok := strings.CutPrefix(strings.Join(strings.Fields(text), ""), codeStart)
 	if !ok {
 		return code{}, bad
@@ -104,7 +105,7 @@ func reachable(address string) ([]string, error) {
 		}
 	}
 	if len(list) == 0 {
-		return nil, errors.New("questo computer non è collegato a nessuna rete")
+		return nil, errors.New(lang.Pick("questo computer non è collegato a nessuna rete", "this computer is not connected to any network"))
 	}
 	return list, nil
 }
@@ -130,7 +131,7 @@ func (s Store) Pair(ctx context.Context, text string) (Peer, error) {
 	if _, own, err := s.identity(); err != nil {
 		return Peer{}, err
 	} else if own == p.Fingerprint {
-		return Peer{}, errors.New("il codice è di questo computer: va incollato nell'altro")
+		return Peer{}, errors.New(lang.Pick("il codice è di questo computer: va incollato nell'altro", "this is this computer's own code: paste it on the other one"))
 	}
 	there, err := s.reach(p)
 	if err != nil {
@@ -141,7 +142,7 @@ func (s Store) Pair(ctx context.Context, text string) (Peer, error) {
 	err = there.Do(ctx, "POST", pairPath, pairRequest{Secret: c.Secret, Name: OwnName()}, &answer)
 	switch {
 	case errors.Is(err, client.ErrForbidden):
-		return Peer{}, errors.New("il codice è scaduto o già usato: creane un altro")
+		return Peer{}, errors.New(lang.Pick("il codice è scaduto o già usato: creane un altro", "the code has expired or was already used: make another"))
 	case err != nil:
 		return Peer{}, err
 	}

@@ -1,5 +1,30 @@
-import { describe, expect, it } from 'vitest';
-import { t } from './index';
+import { afterEach, describe, expect, it } from 'vitest';
+import { asChoice, DICTS, setLanguage, systemLocale, t } from './index';
+
+const flat = (d: object, prefix = ''): [string, string][] =>
+  Object.entries(d).flatMap(([k, v]) => (typeof v === 'string' ? [[prefix + k, v]] : flat(v, `${prefix}${k}.`)));
+const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
+
+describe('two languages', () => {
+  afterEach(() => setLanguage('it'));
+
+  it('have the same keys and placeholders', () => {
+    const en = flat(DICTS.en);
+    expect(en.map(([k]) => k).sort()).toEqual(flat(DICTS.it).map(([k]) => k).sort());
+    const it_ = new Map(flat(DICTS.it));
+    for (const [k, v] of en) expect(holes(v), k).toBe(holes(it_.get(k)!));
+  });
+  it('switches without a restart', () => {
+    setLanguage('en');
+    expect(t('permission.expiresIn', { s: 12 })).toBe('Expires in 12 s');
+    setLanguage('it');
+    expect(t('permission.expiresIn', { s: 12 })).toBe('Scade tra 12 s');
+  });
+  it('follows the system: Italian, else English', () => {
+    expect([systemLocale('it-IT'), systemLocale('en-GB'), systemLocale('fr-FR'), systemLocale(undefined)]).toEqual(['it', 'en', 'en', 'en']);
+    expect(asChoice('de')).toBe('system');
+  });
+});
 
 describe('t', () => {
   it('fills placeholders', () => {
