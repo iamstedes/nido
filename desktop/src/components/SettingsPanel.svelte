@@ -9,8 +9,8 @@
   import { setTheme, THEMES, themePref } from '$lib/theme.svelte';
   import { STEPS } from '$lib/desk/trial';
   import AgentsPanel from './AgentsPanel.svelte';
-  import Diagnosis from './Diagnosis.svelte';
   import Section from './Section.svelte';
+  import Diagnosis from './Diagnosis.svelte';
   import TrialStart from './TrialStart.svelte';
   import VoiceSettings from './VoiceSettings.svelte';
 
