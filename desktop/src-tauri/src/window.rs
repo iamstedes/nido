@@ -355,26 +355,28 @@ fn fit(app: &AppHandle, width: f64, height: f64, top: bool, strip: bool) {
             let mut viewport = view.frame();
             viewport.size.width = viewport_width(width, strip);
             viewport.origin.x = (width - viewport.size.width) / 2.0;
-            // The plain window can be resized by hand: its page follows.
-            view.setAutoresizingMask(if strip {
-                NSAutoresizingMaskOptions::ViewHeightSizable
-            } else {
-                NSAutoresizingMaskOptions::ViewHeightSizable
-                    | NSAutoresizingMaskOptions::ViewWidthSizable
-            });
+            // Not the width: the page already has its final one, and the
+            // window's change below would be added to it.
+            view.setAutoresizingMask(NSAutoresizingMaskOptions::ViewHeightSizable);
             view.setFrame(viewport);
-            if size == target && pos.x == x && pos.y == y {
-                return;
+            if size != target || pos.x != x || pos.y != y {
+                // AppKit measures y from the bottom. Use deltas for displays
+                // with negative origins.
+                let mut frame = ns.frame();
+                let height = f64::from(target.height) / scale;
+                frame.origin.x += f64::from(x - pos.x) / scale;
+                frame.origin.y += frame.size.height - height - f64::from(y - pos.y) / scale;
+                frame.size.width = width;
+                frame.size.height = height;
+                ns.setFrame_display(frame, true);
             }
-            // AppKit measures y from the bottom. Use deltas for displays
-            // with negative origins.
-            let mut frame = ns.frame();
-            let height = f64::from(target.height) / scale;
-            frame.origin.x += f64::from(x - pos.x) / scale;
-            frame.origin.y += frame.size.height - height - f64::from(y - pos.y) / scale;
-            frame.size.width = width;
-            frame.size.height = height;
-            ns.setFrame_display(frame, true);
+            if !strip {
+                // From here on the plain window can be resized by hand: its page follows.
+                view.setAutoresizingMask(
+                    NSAutoresizingMaskOptions::ViewHeightSizable
+                        | NSAutoresizingMaskOptions::ViewWidthSizable,
+                );
+            }
         });
         if let Err(e) = result {
             log::warn!("window: cannot fit pill: {e}");
