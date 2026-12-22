@@ -136,6 +136,8 @@ the command to bring the agent's window to the front are still open.
   by default (Settings → “System notifications”, `tauri-plugin-notification`). Only recent events,
   not those re-read on a reconnection. Desktop notifications don't tell the app about the click: if you return to
   Nidō (its window takes focus) within 2 minutes of a notification, that agent's inspector opens.
+  Not when a press inside Nidō gave it the focus (**Approve** on the pill), nor when the pill already
+  shows that request with its buttons.
 - **Send.** The button says “Send” with `capabilities.send` and “Copy to clipboard” without (the draft
   stays). A closed session (`ended`) is dimmed with “closed”, without bring to front or send; a draft
   for it stays and the app asks for another recipient.

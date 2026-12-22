@@ -24,6 +24,8 @@ import { Trial } from './trial.svelte';
 const JOURNAL_KEEP = 50;
 /** How long after a system notification the window's focus opens its node. */
 const NOTICE_OPEN_MS = 120_000;
+/** A press this close to the focus, before or after, is what gave it: the two arrive in either order. */
+export const FOCUS_PRESS_MS = 200;
 /** How long a needs_you waits for a tree that shows it before it is dropped. */
 const NOTICE_CONFIRM_MS = 2000;
 /** How long after a send the core's "draft gone" still refers to the sent text. */
@@ -151,6 +153,9 @@ export class DeskStore {
   nativeFocus = $state(false);
   /** The node of the last system notification, opened when the window gets the focus soon after. */
   private noticeFor: { nodeId: string; at: number } | null = null;
+  /** When the pointer last pressed inside Nidō. */
+  #pressedAt = -Infinity;
+  #focusTimer: ReturnType<typeof setTimeout> | undefined;
   /** Journal events already considered for a notification (seq@at: a replay repeats both, a restarted daemon does not). */
   private notifiedKeys = new Set<string>();
   /** needs_you events waiting for a tree that shows them (notifyFor). */
@@ -710,6 +715,25 @@ export class DeskStore {
     return true;
   }
 
+  /** The pointer pressed inside Nidō. */
+  pressed(now = Date.now()): void {
+    this.#pressedAt = now;
+  }
+
+  /**
+   * The window got the focus. When a press inside Nidō gave it (Approva on the
+   * pill, say), it was no click on a notification: nothing opens.
+   */
+  private focused(): void {
+    if (!this.noticeFor) return;
+    const at = Date.now();
+    clearTimeout(this.#focusTimer);
+    this.#focusTimer = setTimeout(() => {
+      if (this.#pressedAt >= at - FOCUS_PRESS_MS) this.noticeFor = null;
+      else this.openNoticed();
+    }, FOCUS_PRESS_MS);
+  }
+
   /**
    * The window got the focus soon after a notification (a click on it brings
    * the app forward): open the node it was about. Desktop notifications
@@ -719,6 +743,8 @@ export class DeskStore {
     const n = this.noticeFor;
     this.noticeFor = null;
     if (!n || Date.now() - n.at > NOTICE_OPEN_MS || !findNode(this.tree, n.nodeId)) return;
+    // The pill already shows this request with its buttons: the full view would only cover them.
+    if (this.view === 'pill' && this.tree?.permissions.find((p) => p.state === 'open')?.nodeId === n.nodeId) return;
     this.settingsOpen = this.newSessionOpen = this.todayOpen = false;
     if (this.view === 'compact') this.setView('expanded');
     this.selected = n.nodeId;
@@ -1083,17 +1109,20 @@ export class DeskStore {
         this.settingsOpen = true;
       },
       togglePanel: (openOnly) => (this.panelClick = { openOnly }),
-      windowFocused: () => this.openNoticed(),
+      windowFocused: () => this.focused(),
     });
     this.nativeFocus = this.transport.nativeFocus;
     if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       const away = () => this.leftWindow();
       const back = () => this.backInWindow();
       const visibility = () => (document.hidden ? away() : back());
+      const press = () => this.pressed();
+      window.addEventListener('pointerdown', press, true);
       window.addEventListener('blur', away);
       window.addEventListener('focus', back);
       document.addEventListener('visibilitychange', visibility);
       this.#unlisten = () => {
+        window.removeEventListener('pointerdown', press, true);
         window.removeEventListener('blur', away);
         window.removeEventListener('focus', back);
         document.removeEventListener('visibilitychange', visibility);
@@ -1108,6 +1137,7 @@ export class DeskStore {
     this.#unlisten?.();
     this.#unlisten = null;
     this.handoffs.stop();
+    clearTimeout(this.#focusTimer);
     if (this.timer) clearInterval(this.timer);
   }
 
