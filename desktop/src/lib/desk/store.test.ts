@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DeskStore } from './store.svelte';
+import { DeskStore, FOCUS_PRESS_MS } from './store.svelte';
 import { DeskError } from './transport';
 import type { DeskTransport, Handlers } from './transport';
 import { at, node, session, tree, T0 } from './fixtures';
@@ -85,14 +85,72 @@ describe('DeskStore', () => {
       await Promise.resolve();
       expect(store.pillNoticeUntil).toBe(0);
       handlers().windowFocused?.();
+      await vi.waitFor(() => expect(store.pillNoticeUntil).toBeGreaterThan(store.localNow));
       expect(store.view).toBe('pill');
       expect(store.selected).toBe('c:1');
-      expect(store.pillNoticeUntil).toBeGreaterThan(store.localNow);
-      store.setView('compact');
+      store.setView('expanded');
       expect(store.pillNoticeUntil).toBe(0);
     } finally {
       store.stop();
     }
+  });
+
+  describe('the focus after a notification, in pill mode', () => {
+    async function notified(asking: boolean) {
+      const { t, handlers } = fake();
+      t.getSettings = async () => ({
+        daemonMode: 'mock', transport: 'socket', socketPath: '', httpUrl: '', serveArgs: [],
+        view: 'pill', announcements: false, notifications: true,
+      });
+      const notify = vi.fn(async () => true);
+      t.notify = notify;
+      const store = new DeskStore(t);
+      await store.start();
+      const n = asking
+        ? node('c:1', { state: 'needs_attention', attention: { kind: 'permission', title: 'run?', detail: 'npm test', context: '', requestId: 'pr_1' } })
+        : node('c:1');
+      const snapshot = tree([session('c:1', [n])], { permissions: asking ? [perm('pr_1', 'c:1')] : [] });
+      handlers().tree(snapshot);
+      handlers().journal({
+        seq: 1, at: snapshot.server.time, nodeId: 'c:1', sessionKey: 'c:1',
+        harness: 'claude', folder: 'example', agentType: 'main', role: 'main', title: 'task',
+        ...(asking ? { kind: 'needs_you', reason: 'permission', requestId: 'pr_1' } as const : { kind: 'task_done' } as const),
+      });
+      await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
+      await Promise.resolve();
+      return { store, handlers };
+    }
+    const settle = () => new Promise((r) => setTimeout(r, FOCUS_PRESS_MS + 50));
+
+    it.each(['before', 'after'])('a press inside Nidō just %s the focus opens nothing, then or later', async (order) => {
+      const { store, handlers } = await notified(false);
+      try {
+        if (order === 'before') store.pressed();
+        handlers().windowFocused?.();
+        if (order === 'after') store.pressed();
+        await settle();
+        expect(store.pillNoticeUntil).toBe(0);
+        expect(store.selected).toBeNull();
+        store.pressed(0);
+        handlers().windowFocused?.();
+        await settle();
+        expect(store.pillNoticeUntil).toBe(0);
+      } finally {
+        store.stop();
+      }
+    });
+
+    it('a click on the notification of the request the pill shows leaves its buttons in place', async () => {
+      const { store, handlers } = await notified(true);
+      try {
+        handlers().windowFocused?.();
+        await settle();
+        expect(store.pillNoticeUntil).toBe(0);
+        expect(store.selected).toBeNull();
+      } finally {
+        store.stop();
+      }
+    });
   });
 
   it('keeps the draft and its recipient when the node disappears', async () => {
@@ -121,9 +179,9 @@ describe('DeskStore', () => {
     const { t, handlers } = fake();
     const store = new DeskStore(t);
     await store.start();
-    handlers().view('compact');
-    expect(store.view).toBe('compact');
-    expect(t.setView).toHaveBeenCalledWith('compact');
+    handlers().view('expanded');
+    expect(store.view).toBe('expanded');
+    expect(t.setView).toHaveBeenCalledWith('expanded');
     store.stop();
   });
 
@@ -524,6 +582,23 @@ describe('DeskStore', () => {
       }
     });
 
+    it('hooks to update leave the pill alone; its panel has the card', async () => {
+      const { t, store, send } = await open('serve');
+      try {
+        send(daemon('outdated'));
+        store.openFirstRun();
+        expect(store.view).toBe('pill');
+        expect(t.setView).not.toHaveBeenCalled();
+        expect(store.welcome).toEqual({ kind: 'hooks', tools: ['claude'] });
+        // Missing hooks still need the person.
+        send(daemon('missing'));
+        store.openFirstRun();
+        expect(store.view).toBe('expanded');
+      } finally {
+        store.stop();
+      }
+    });
+
     it('waits while the person uses the full view for something else', async () => {
       const { store, send } = await open('serve');
       try {
@@ -556,7 +631,7 @@ describe('DeskStore', () => {
       try {
         changed.send(tree([]));
         changed.store.openFirstRun();
-        changed.store.setView('compact');
+        changed.store.setView('pill');
         changed.store.setView('expanded');
         changed.store.dismissFirstRun();
         expect(changed.store.view).toBe('expanded');

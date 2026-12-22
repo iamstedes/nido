@@ -28,7 +28,7 @@ export interface HistoryFilter {
   limit?: number;
 }
 
-export type ViewMode = 'compact' | 'expanded' | 'pill';
+export type ViewMode = 'expanded' | 'pill';
 
 export interface ConnectionStatus {
   state: 'connecting' | 'connected' | 'disconnected';
@@ -126,7 +126,7 @@ export interface DeskTransport {
   /** Opens a new terminal window in `cwd` running `agentctl run <program>`. Resolves when the system was asked for the window, not when the tool started. App only. */
   openSession(program: Harness, cwd: string): Promise<void>;
   setView(mode: ViewMode): Promise<void>;
-  /** Compact reports height only. The pill also measures its content width. */
+  /** The pill's window follows its content. */
   fit(height: number, width?: number, centered?: boolean): Promise<void>;
   getSettings(): Promise<Settings | null>;
   saveSettings(s: Settings): Promise<void>;

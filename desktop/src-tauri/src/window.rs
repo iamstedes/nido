@@ -10,8 +10,6 @@ use crate::settings::ViewMode;
 pub const LABEL: &str = "deck";
 pub const WIDTH: f64 = 400.0;
 pub const EXPANDED_HEIGHT: f64 = 600.0;
-/// The compact view's height until the UI measures itself (fit_window).
-pub const COMPACT_HEIGHT: f64 = 120.0;
 
 pub fn deck(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(LABEL)
@@ -31,7 +29,6 @@ pub fn apply_view(app: &AppHandle, mode: ViewMode) {
         if mode == ViewMode::Pill { 52.0 } else { 80.0 },
     )));
     let h = match mode {
-        ViewMode::Compact => COMPACT_HEIGHT,
         ViewMode::Pill => return, // Keep the restored center until the strip measures itself.
         ViewMode::Expanded => EXPANDED_HEIGHT,
     };
@@ -40,12 +37,7 @@ pub fn apply_view(app: &AppHandle, mode: ViewMode) {
 
 pub fn switch_view(app: &AppHandle, previous: ViewMode, mode: ViewMode) {
     if previous == ViewMode::Pill {
-        let height = if mode == ViewMode::Compact {
-            COMPACT_HEIGHT
-        } else {
-            EXPANDED_HEIGHT
-        };
-        fit(app, WIDTH, height, false, false);
+        fit(app, WIDTH, EXPANDED_HEIGHT, false, false);
         if let Some(w) = deck(app) {
             let _ = w.set_min_size(Some(LogicalSize::new(280.0, 80.0)));
         }
@@ -276,6 +268,17 @@ pub fn keep_cropped(app: &AppHandle) {
 #[cfg(not(windows))]
 pub fn keep_cropped(_app: &AppHandle) {}
 
+/// macOS: how wide the page is in a window `width` wide. The pill keeps the
+/// open panel's width and is cropped; the plain window shows all of its page.
+#[cfg(any(target_os = "macos", test))]
+fn viewport_width(width: f64, strip: bool) -> f64 {
+    if strip {
+        width.max(420.0)
+    } else {
+        width
+    }
+}
+
 // One native geometry change per endpoint. Svelte animates inside it.
 // Keep physical coordinates for monitors to the left of the primary display.
 pub fn fit_pill(app: &AppHandle, width: f64, height: f64, top: bool) {
@@ -283,7 +286,6 @@ pub fn fit_pill(app: &AppHandle, width: f64, height: f64, top: bool) {
 }
 
 /// `strip` is false when the pill is turning into the plain window.
-#[cfg_attr(target_os = "macos", allow(unused_variables))]
 fn fit(app: &AppHandle, width: f64, height: f64, top: bool, strip: bool) {
     let Some(w) = deck(app) else { return };
     let (Ok(Some(monitor)), Ok(pos), Ok(size)) =
@@ -343,22 +345,30 @@ fn fit(app: &AppHandle, width: f64, height: f64, top: bool, strip: bool) {
             // visible window participates in hit testing.
             let width = f64::from(target.width) / scale;
             let mut viewport = view.frame();
-            viewport.size.width = width.max(420.0);
+            viewport.size.width = viewport_width(width, strip);
             viewport.origin.x = (width - viewport.size.width) / 2.0;
+            // Not the width: the page already has its final one, and the
+            // window's change below would be added to it.
             view.setAutoresizingMask(NSAutoresizingMaskOptions::ViewHeightSizable);
             view.setFrame(viewport);
-            if size == target && pos.x == x && pos.y == y {
-                return;
+            if size != target || pos.x != x || pos.y != y {
+                // AppKit measures y from the bottom. Use deltas for displays
+                // with negative origins.
+                let mut frame = ns.frame();
+                let height = f64::from(target.height) / scale;
+                frame.origin.x += f64::from(x - pos.x) / scale;
+                frame.origin.y += frame.size.height - height - f64::from(y - pos.y) / scale;
+                frame.size.width = width;
+                frame.size.height = height;
+                ns.setFrame_display(frame, true);
             }
-            // AppKit measures y from the bottom. Use deltas for displays
-            // with negative origins.
-            let mut frame = ns.frame();
-            let height = f64::from(target.height) / scale;
-            frame.origin.x += f64::from(x - pos.x) / scale;
-            frame.origin.y += frame.size.height - height - f64::from(y - pos.y) / scale;
-            frame.size.width = width;
-            frame.size.height = height;
-            ns.setFrame_display(frame, true);
+            if !strip {
+                // From here on the plain window can be resized by hand: its page follows.
+                view.setAutoresizingMask(
+                    NSAutoresizingMaskOptions::ViewHeightSizable
+                        | NSAutoresizingMaskOptions::ViewWidthSizable,
+                );
+            }
         });
         if let Err(e) = result {
             log::warn!("window: cannot fit pill: {e}");
@@ -410,14 +420,6 @@ fn fit(app: &AppHandle, width: f64, height: f64, top: bool, strip: bool) {
             let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
         }
     }
-}
-
-/// The compact view reports its height so no transparent margin is left
-/// to catch clicks under it.
-pub fn fit_height(app: &AppHandle, height: f64) {
-    let Some(w) = deck(app) else { return };
-    let h = height.clamp(60.0, 900.0).ceil();
-    let _ = w.set_size(LogicalSize::new(width(&w), h));
 }
 
 /// macOS: keep the overlay visible over full-screen apps too (B1 in
@@ -487,7 +489,16 @@ pub fn toggle(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::{centred_cut, frame_answer, passes_through, without_caption, FrameAnswer};
+    use super::{
+        centred_cut, frame_answer, passes_through, viewport_width, without_caption, FrameAnswer, WIDTH,
+    };
+
+    #[test]
+    fn the_plain_window_is_never_narrower_than_its_page() {
+        assert_eq!(viewport_width(WIDTH, false), WIDTH);
+        assert_eq!(viewport_width(120.0, true), 420.0);
+        assert_eq!(viewport_width(600.0, true), 600.0);
+    }
 
     #[test]
     fn the_shown_width_is_centred_and_never_wider_than_the_window() {

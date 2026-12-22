@@ -161,7 +161,7 @@ pub fn run() {
         .setup(|app| {
             let settings_path = app.path().app_config_dir()?.join("settings.json");
             let mut settings = Settings::load(&settings_path);
-            // Older profiles may still name the compact or expanded window.
+            // Older profiles may still name the expanded window.
             settings.view = settings::ViewMode::Pill;
             i18n::init(&settings.language);
             let view = settings.view;

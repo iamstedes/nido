@@ -11,7 +11,7 @@ pub const PERMISSION: &str = "desk://permission";
 pub const CONNECTION: &str = "desk://connection";
 /// The sidecar daemon (SidecarStatus).
 pub const SIDECAR: &str = "desk://sidecar";
-/// The view chosen from the tray: "compact" | "expanded".
+/// The view chosen from the tray: "expanded" | "pill".
 pub const VIEW: &str = "app://view";
 /// The tray's icon was clicked: open the pill's panel, or close it if it is
 /// open. The payload is true when the window was hidden: then it only opens.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { JournalEvent } from '$contract/desk-api';
-import { DeskStore } from './store.svelte';
+import { DeskStore, FOCUS_PRESS_MS } from './store.svelte';
 import type { DeskTransport, Handlers, Settings } from './transport';
 import { at, node, session, tree } from './fixtures';
 import { noticeFor } from './notices';
@@ -46,7 +46,7 @@ describe('system notifications', () => {
 
   it('when on, notify fresh events only, and the window focus opens the node', async () => {
     const { store, notify, handlers } = setup({ notifications: true });
-    store.view = 'compact';
+    store.view = 'expanded';
     await store.start();
     handlers().tree(tree([session('c:1', [node('c:1', { state: 'needs_attention', attention: { kind: 'input', title: '', detail: '', context: '' } })])]));
     handlers().journal(ev({ at: at(-600), seq: 1, reason: 'input' })); // replayed backlog: too old
@@ -54,11 +54,12 @@ describe('system notifications', () => {
     handlers().journal(ev({ seq: 2, reason: 'input' }));
     await vi.waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
     handlers().windowFocused?.();
-    expect(store.selected).toBe('c:1');
+    await vi.waitFor(() => expect(store.selected).toBe('c:1'));
     expect(store.view).toBe('expanded');
     // Only once: a later focus does not reselect.
     store.select(null);
     handlers().windowFocused?.();
+    await new Promise((r) => setTimeout(r, FOCUS_PRESS_MS + 50));
     expect(store.selected).toBeNull();
     store.stop();
   });

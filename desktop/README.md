@@ -12,7 +12,7 @@ following [docs/desk-protocol.md](../docs/desk-protocol.md); the TypeScript type
 
 | Path | What |
 |---|---|
-| `src/` | UI: `App.svelte`, `components/` (session card, node, inspector, permission, compact view, capabilities, settings) |
+| `src/` | UI: `App.svelte`, `components/` (session card, node, inspector, permission, capabilities, settings) |
 | `src/lib/desk/` | pure, tested derived state (`derive.ts`), Svelte store, Tauri or browser transport |
 | `src/lib/i18n/` | **all** the texts (`en.json`, `it.json`), read by the UI and by the tray in Rust |
 | `src/lib/pixel/` | Nidō's characters (`birds.ts`), roles and poses (`avatar.ts`) |
@@ -36,7 +36,7 @@ UI only in the browser, connected to the mock over HTTP through Vite's proxy:
 
 ```sh
 (cd ../backend && go build -o agentctl ./cmd/nido/agentctl && ./agentctl desk-mock) &
-npm run dev                # http://127.0.0.1:1420/?view=compact|expanded|pill&select=waiting
+npm run dev                # http://127.0.0.1:1420/?view=expanded|pill&select=waiting
 ```
 
 In the browser console `deskDebug.speak("<node id>", 3000)` simulates the voice event.
@@ -136,6 +136,8 @@ the command to bring the agent's window to the front are still open.
   by default (Settings → “System notifications”, `tauri-plugin-notification`). Only recent events,
   not those re-read on a reconnection. Desktop notifications don't tell the app about the click: if you return to
   Nidō (its window takes focus) within 2 minutes of a notification, that agent's inspector opens.
+  Not when a press inside Nidō gave it the focus (**Approve** on the pill), nor when the pill already
+  shows that request with its buttons.
 - **Send.** The button says “Send” with `capabilities.send` and “Copy to clipboard” without (the draft
   stays). A closed session (`ended`) is dimmed with “closed”, without bring to front or send; a draft
   for it stays and the app asks for another recipient.
@@ -165,7 +167,8 @@ To hide the pill use “Show / Hide” in the menu. Tested with vitest and in Ch
 (22 December 2026); **not tested** the real click on the icon on macOS, Windows and Linux.
 **Pin to top center** is on by default. Turn it off to drag from the edges,
 turn it back on to recenter on the current monitor. The preference stays in the webview.
-The separate expanded and compact views remain only for tests in the browser.
+The full window opens by itself only when the first start needs the person, and its ▴ goes back to the pill.
+Hooks to update don't open it: the card waits in the panel. There is no compact view any more (22 December 2026).
 
 The strip shows up to five avatars. Attention requests, voice and work in progress
 take precedence. The counter says how many other agents there are. The native window

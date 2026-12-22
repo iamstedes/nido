@@ -249,7 +249,6 @@ export class Handoffs {
     if (this.host.draft?.text !== text) return false;
     this.discard(id);
     this.host.settingsOpen = this.host.todayOpen = this.host.newSessionOpen = false;
-    if (this.host.view === 'compact') this.host.setView('expanded');
     this.host.selected = h.to;
     return true;
   }

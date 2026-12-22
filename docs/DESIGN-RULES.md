@@ -177,7 +177,7 @@ inside, the panels are flat. With reduced transparency or motion, the glass turn
 - With `prefers-reduced-transparency` or `prefers-contrast: more` the background becomes `--island-solid` and
   the blur disappears.
 - Inner panels: `1px solid var(--rule)` borders, no shadow. Exceptions: the
-  "Approve"/"Deny" buttons (`inset 0 1px 0 #ffffff17, 0 2px 5px #0002`) and the indicator in `CompactView.svelte`.
+  "Approve"/"Deny" buttons (`inset 0 1px 0 #ffffff17, 0 2px 5px #0002`).
 - Radii in use: 24 px (pill), 14 px (command buttons), 12 px (strip and name), 999 px
   ("Approve"/"Deny"), 6 px (`Welcome.svelte`), sharp corners in cards.
 
@@ -199,7 +199,7 @@ say that the person is needed or that something is happening.
 
 **Today in the code** [V-code]:
 - Continuous animations: the border breathing while waiting for the person (1.8 s, opacity 0.25–0.95,
-  `Pill.svelte`); the attention dot blinking (1 s, `steps(2)`, `CompactView.svelte`);
+  `Pill.svelte`);
   the listening microphone blinking (1 s, `steps(2)`, `PttButton.svelte`); the speech bubble and movement
   of the speaking character (0.3 s and 0.45 s in steps, `avatar.css`).
 - The characters change frame in steps: `frameMs = 80` (12.5 frames per second)

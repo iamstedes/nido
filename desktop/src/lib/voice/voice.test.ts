@@ -33,7 +33,7 @@ afterEach(() => vi.useRealTimers());
 describe('voice draft', () => {
   it('a dictated draft opens its recipient, editable, and is sent only on request, once', async () => {
     const { store, voice, sendText, handlers } = setup();
-    store.view = 'compact';
+    store.view = 'expanded';
     await store.start();
     handlers().tree(twoSessions());
     voice.dictate({ text: 'aggiungi il test del logout', nodeId: 'codex:2', target: null, needsTarget: false });
