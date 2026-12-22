@@ -254,7 +254,7 @@ time; the rest is one click away.
 **Decided (22 December 2026).** Settings (`SettingsPanel.svelte`, `Section.svelte`) and "Today" (`Today.svelte`,
 `Summary.svelte`) follow the same criterion.
 - Settings: in view the everyday choices, position, language and notifications. The rest is in closed rows that
-  say how things are now: Claude Code, Codex, Dictation, Daemon and connection, Guided test.
+  say how things are now: Claude Code, Codex, Dictation, Daemon and connection, "Something wrong?", Guided test.
 - What isn't right stays written under the closed row: hooks to fix, untested version, shortcut or
   dictation not active, daemon stopped.
 - Notifications are saved on click. Notifications and voice models don't reconnect the daemon; "Save and reconnect" does.

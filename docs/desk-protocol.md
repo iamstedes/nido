@@ -1,7 +1,7 @@
 # Nidō — the `/desk/v1` protocol
 
 The contract between the daemon (`agentctl`) and the desktop app: what it serves and what it accepts. It is versioned
-(`apiVersion` **1.14**) and lives in three places that must change together, **in a single PR to
+(`apiVersion` **1.15**) and lives in three places that must change together, **in a single PR to
 `main`, with a single owner**:
 
 - `backend/internal/desk/api/api.go`: the Go types;
@@ -37,7 +37,8 @@ the list of tested versions (`Server.claudeTested`): all optional fields (§4, "
 in 1.12: `surface: "editor"`, the Claude Code plugin in VS Code or a derived editor (§4, "Editor
 plugin"). New in 1.13: `Node.repeat`, optional, a hint that an agent keeps repeating the same command
 that keeps failing (§4, "Spinning its wheels"). New in 1.14: `PermissionRequest.change`, optional, the lines a file
-tool would add and remove (§4, "What a permission would change").
+tool would add and remove (§4, "What a permission would change"). New in 1.15: `GET /desk/v1/diagnosis`, what is
+wrong with the tools and the hooks (§5, "Diagnosis in the app").
 
 For development there's a mock daemon that follows this contract: `agentctl desk-mock` (§6).
 
@@ -83,6 +84,7 @@ Errors are `{"error": "message"}` with a 4xx/5xx status, as in `/v1`.
 | POST | `/desk/v1/nodes/{nodeId}/choice` | `ChoiceRequest` | `200` `ChoiceResult` (`sent`, or `not_sent` with the reason); `400` neither an option from 1 to 9 nor a text of 1–4000 bytes, or both; `404` unknown node. Unix socket only. Since 1.6 |
 | GET | `/desk/v1/nodes/{nodeId}/answer` | — | `200` `Answer` (§5); `404` unknown node. Since 1.1 |
 | GET | `/desk/v1/history` | `?since=&until=&kind=&session=&node=&q=&limit=` | `200` `History` (§4); `400` invalid parameter. Since 1.5 |
+| GET | `/desk/v1/diagnosis` | — | `200` `Diagnosis` (§5); it may take a few seconds, because it asks `claude --version`. Unix socket only, never for paired computers. Since 1.15 |
 | GET | `/hooks/v1/status` | — | `200` `{"claude": "...", "codex": "..."}` |
 | POST | `/hooks/v1/install`, `/hooks/v1/uninstall` | `{"tool": "claude"\|"codex", "dryRun": bool}` | like `agentctl install-hooks`: **the app always asks for confirmation** before calling them without `dryRun`. Response `200` `Change` (`tool`, `file`, `changed`, `written`, `backup`, `diff`, `note`; type `HooksChange` in the app's `transport.ts`: it is not among the types of the `api` package). In `diff` the value of the hook token (`X-Desk-Token`) is replaced with `…`, also in `agentctl`'s printout. Unix socket only, not on the loopback |
 
@@ -114,7 +116,7 @@ for voice, notifications and animations. State is not rebuilt from events.
 <!-- example: Tree -->
 ```json
 {
-  "server": { "version": "0.3.0", "apiVersion": "1.14", "claudeTested": "2.1.346, 2.1.352, 2.1.353", "time": "2026-12-10T14:34:36Z", "agentctl": "/usr/local/bin/agentctl",
+  "server": { "version": "0.3.0", "apiVersion": "1.15", "claudeTested": "2.1.346, 2.1.352, 2.1.353", "time": "2026-12-10T14:34:36Z", "agentctl": "/usr/local/bin/agentctl",
               "hooksClaude": "installed", "hooksCodex": "untrusted",
               "agents": [ { "harness": "claude", "found": true, "version": "2.1.353", "versionTested": "yes" }, { "harness": "codex", "found": false } ] },
   "sessions": [
@@ -770,6 +772,37 @@ in the `Tree` remains a preview of at most 1000 characters.
 - `complete: false` if the text was cut at 64 KiB or is only a preview. In that case the
   voice says so ("I only have a preview").
 
+### Diagnosis in the app (`GET /desk/v1/diagnosis`, 1.15)
+
+What Settings → "Something wrong?" shows. `hooksClaude` isn't enough for it: `outdated` doesn't tell a moved `agentctl`
+from an older kind of hook, and a settings file that isn't JSON reads as `missing`. Everything is read when asked, and
+nothing is changed.
+
+<!-- example: Diagnosis -->
+```json
+{
+  "agentctl": "/usr/local/bin/agentctl",
+  "claude": { "found": true, "path": "/usr/local/bin/claude", "version": "2.1.353", "versionTested": "yes" },
+  "claudeTested": "2.1.346, 2.1.352, 2.1.353",
+  "hooks": [
+    { "harness": "claude", "file": "/home/user/.claude/settings.json", "status": "outdated",
+      "missingProgram": "/old/place/agentctl", "repairable": true }
+  ]
+}
+```
+
+- `hooks` describes the **global** hooks only, as `hooksClaude` does. Codex is in the list when it is found or has hooks of
+  Nidō's.
+- `status` has one value more than `hooksClaude`: `unreadable`, the file is there but can't be read as settings (not
+  JSON, comments, no permission). Nidō never writes such a file.
+- `missingProgram` can come with any `status`: `installed` too, when the daemon's own `agentctl` was moved after it started.
+- `repairable` is the outcome of the installer's dry run. When something is wrong and it is `false`, `reason` says why
+  (`untrusted` has none: the approval is given in Codex).
+- **Repair** is `POST /hooks/v1/install`, with `dryRun` first. The app asks for confirmation, compares a second dry run with
+  what the person saw, writes, and asks for the diagnosis again: only that says whether it worked.
+- When the daemon doesn't answer, or is older than 1.15, the app runs its own `agentctl desk-diagnose --checks`, which prints
+  the same `Diagnosis` without asking the daemon. There is no repair in that case.
+
 ### Diagnosis (`agentctl desk-diagnose`)
 
 It isn't part of the contract: it is a read-only command to understand **how Nidō interprets** the
@@ -780,6 +813,7 @@ session as seen, and a `completed` session would go back to `idle`: for those th
 
 ```sh
 agentctl desk-diagnose [--out FILE] [--json] [--history 50] [--socket PATH]
+agentctl desk-diagnose --checks           # only the Diagnosis above, as JSON; the daemon isn't asked
 ```
 
 Without `--out` it prints to stdout; `--json` gives the structured version. Sections: system, Claude Code
@@ -802,6 +836,7 @@ cd backend && go build -o agentctl ./cmd/nido/agentctl
 ./agentctl desk-mock --focus-pid 12345    # a real process at the head of the terminal focus-target
 ./agentctl desk-mock --no-codex           # Codex "not found" (`server.agents`)
 ./agentctl desk-mock --no-hooks           # no hooks installed and no session; POST /hooks/v1/install "installs" them (writes nothing)
+./agentctl desk-mock --broken-hooks moved # Claude's hooks broken, for the diagnosis: partial, moved, unreadable, refused (the repair fails)
 ./agentctl desk-mock --question           # in addition, a terminal session with a question that stays open
 ./agentctl desk-mock --silent-run         # in addition, a run started 20 s ago that hasn't spoken yet (`pendingRuns`)
 ./agentctl desk-mock --loop               # in addition, a session that repeats a failing command (`repeat`): 3 to 8 times, then an edit and start over

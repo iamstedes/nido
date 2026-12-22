@@ -3,7 +3,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { Answer, ChoiceRequest, ChoiceResult, Decision, Harness, History, JournalEvent, PermissionRequest, TextRequest, TextResult, Tree } from '$contract/desk-api';
+import type { Answer, ChoiceRequest, ChoiceResult, Decision, Diagnosis, Harness, History, JournalEvent, PermissionRequest, TextRequest, TextResult, Tree } from '$contract/desk-api';
 import {
   DeskError, type ConnectionStatus, type DeskTransport, type FocusResult, type Handlers, type HistoryFilter, type HooksChange, type Settings,
   type SidecarStatus, type SystemNotice, type ViewMode,
@@ -106,6 +106,14 @@ export class TauriTransport implements DeskTransport {
 
   installHooks(tool: Harness, dryRun: boolean): Promise<HooksChange> {
     return call('install_hooks', { tool, dryRun });
+  }
+
+  diagnosis(): Promise<Diagnosis> {
+    return call('desk_diagnosis');
+  }
+
+  localDiagnosis(): Promise<Diagnosis> {
+    return call('local_diagnosis');
   }
 
   choose(nodeId: string, req: ChoiceRequest): Promise<ChoiceResult> {

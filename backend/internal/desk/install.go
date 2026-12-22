@@ -17,6 +17,7 @@ import (
 
 	"github.com/iamstedes/nido/backend/internal/desk/api"
 	"github.com/iamstedes/nido/backend/internal/desk/jsondoc"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 )
 
 // The deck's global hooks. install-hooks adds the deck's own entries to
@@ -216,29 +217,77 @@ func (o orderedHook) MarshalJSON() ([]byte, error) {
 // isDeckGroup: a hooks group that holds one of the deck's hooks (any
 // version of it: http, a shell command, another path of agentctl).
 func isDeckGroup(raw json.RawMessage, tool string) bool {
-	var g struct {
-		Hooks []struct {
-			Type    string   `json:"type"`
-			URL     string   `json:"url"`
-			Command string   `json:"command"`
-			Args    []string `json:"args"`
-		} `json:"hooks"`
-	}
-	if json.Unmarshal(raw, &g) != nil {
-		return false
-	}
-	for _, x := range g.Hooks {
-		if tool == api.HarnessClaude && strings.HasSuffix(x.URL, hookPath) {
-			return true
-		}
-		if strings.Contains(x.Command, "agentctl") && len(x.Args) >= 2 && x.Args[0] == "hook" && x.Args[1] == tool {
-			return true
-		}
-		if strings.Contains(x.Command, "agentctl") && strings.Contains(x.Command, " hook "+tool) {
+	for _, x := range groupHooks(raw) {
+		if isDeckHook(x, tool) {
 			return true
 		}
 	}
 	return false
+}
+
+// groupHooks is a group's hooks as they are written (nil: not a group).
+func groupHooks(raw json.RawMessage) []json.RawMessage {
+	var g struct {
+		Hooks []json.RawMessage `json:"hooks"`
+	}
+	if json.Unmarshal(raw, &g) != nil {
+		return nil
+	}
+	return g.Hooks
+}
+
+// hookEntry is what tells one of the deck's hooks from the others.
+type hookEntry struct {
+	URL     string   `json:"url"`
+	Command string   `json:"command"`
+	Args    []string `json:"args"`
+}
+
+func isDeckHook(raw json.RawMessage, tool string) bool {
+	var x hookEntry
+	if json.Unmarshal(raw, &x) != nil {
+		return false
+	}
+	if tool == api.HarnessClaude && strings.HasSuffix(x.URL, hookPath) {
+		return true
+	}
+	if !strings.Contains(x.Command, "agentctl") {
+		return false
+	}
+	return len(x.Args) >= 2 && x.Args[0] == "hook" && x.Args[1] == tool || strings.Contains(x.Command, " hook "+tool)
+}
+
+// withoutDeck is a group without the deck's hooks: nil when nothing else was
+// in it. A hook the person put in the same group stays, as it was written.
+func withoutDeck(raw json.RawMessage, tool string) (json.RawMessage, error) {
+	var kept []json.RawMessage
+	for _, x := range groupHooks(raw) {
+		if !isDeckHook(x, tool) {
+			kept = append(kept, x)
+		}
+	}
+	if len(kept) == 0 {
+		return nil, nil
+	}
+	g, err := jsondoc.Parse(raw, "hooks")
+	if err != nil {
+		return nil, err
+	}
+	g.Set("hooks", rawList(kept))
+	return g.Bytes()
+}
+
+// rawList is a JSON list of values as they are written (json.Marshal would
+// escape the & and > of someone else's command).
+func rawList(items []json.RawMessage) json.RawMessage {
+	out := json.RawMessage{'['}
+	for i, x := range items {
+		if i > 0 {
+			out = append(out, ',')
+		}
+		out = append(out, x...)
+	}
+	return append(out, ']')
 }
 
 // ---- editing a file ------------------------------------------------------
@@ -277,9 +326,15 @@ func edit(old []byte, name, tool string, events []string, group func(string) jso
 				return nil, fmt.Errorf("%s: hooks.%s is not a list; left alone", name, ev)
 			}
 		}
-		kept := groups[:0:0]
+		kept, ours := groups[:0:0], false
 		for _, g := range groups {
-			if !isDeckGroup(g, tool) {
+			if isDeckGroup(g, tool) {
+				ours = true
+				if g, err = withoutDeck(g, tool); err != nil {
+					return nil, err
+				}
+			}
+			if g != nil {
 				kept = append(kept, g)
 			}
 		}
@@ -287,13 +342,12 @@ func edit(old []byte, name, tool string, events []string, group func(string) jso
 			kept = append(kept, group(ev))
 		}
 		switch {
-		case len(kept) == len(groups) && !want[ev]:
+		case !ours && !want[ev]:
 			continue // nothing of ours: leave the bytes as they are
 		case len(kept) == 0:
 			hooks.Delete(ev)
 		default:
-			b, _ := json.Marshal(kept)
-			hooks.Set(ev, b)
+			hooks.Set(ev, rawList(kept))
 		}
 	}
 	if hooks.Len() == 0 {
@@ -331,7 +385,8 @@ func (h *Hooks) Run(tool string, install, dryRun bool) (Change, error) {
 			// An older Claude ignores args and would run agentctl alone,
 			// whose exit code 2 blocks the tool.
 			if v, ok := parseVersion(h.ClaudeVersion()); ok && v.cmp(hookArgsSince) < 0 {
-				return Change{}, fmt.Errorf("Claude Code %d.%d.%d is too old for Nidō's hooks: update it to %d.%d.%d or later",
+				return Change{}, fmt.Errorf(lang.Pick("Claude Code %d.%d.%d è troppo vecchio per gli hook di Nidō: aggiornalo alla %d.%d.%d o successiva",
+					"Claude Code %d.%d.%d is too old for Nidō's hooks: update it to %d.%d.%d or later"),
 					v[0], v[1], v[2], hookArgsSince[0], hookArgsSince[1], hookArgsSince[2])
 			}
 		}
@@ -354,7 +409,8 @@ func (h *Hooks) Run(tool string, install, dryRun bool) (Change, error) {
 	}
 	if !exists && install && tool == api.HarnessClaude {
 		if fi, err := os.Stat(filepath.Dir(file)); err != nil || !fi.IsDir() {
-			return ch, fmt.Errorf("%s doesn't exist: is Claude Code installed?", filepath.Dir(file))
+			return ch, fmt.Errorf(lang.Pick("la cartella %s non c'è: Claude Code è installato? Avvialo una volta, poi riprova",
+				"%s doesn't exist: is Claude Code installed? Start it once, then try again"), filepath.Dir(file))
 		}
 	}
 	next, err := edit(stripBOM(old), file, tool, events, group, install)

@@ -62,6 +62,9 @@ type Mock struct {
 	// on disk (the diff is invented).
 	HooksMissing bool
 	hooksDone    map[string]bool
+	// BrokenHooks starts with Claude's hooks in one of BrokenHooksKinds, for the
+	// app's diagnosis. Like HooksMissing it writes nothing on disk.
+	BrokenHooks string
 
 	mu       sync.Mutex
 	start    time.Time // real time the scenario started
@@ -642,7 +645,47 @@ func (m *Mock) hooksState(tool, installed string) string {
 	if m.HooksMissing && !m.hooksDone[tool] {
 		return "missing"
 	}
+	if tool == api.HarnessClaude && !m.hooksDone[tool] {
+		switch m.BrokenHooks {
+		case "partial", "refused":
+			return "partial"
+		case "moved":
+			return "outdated"
+		case "unreadable":
+			return "missing"
+		}
+	}
 	return installed
+}
+
+// BrokenHooksKinds are the values of BrokenHooks: some events only; an agentctl
+// that is gone; a settings file that isn't JSON; a repair that fails.
+var BrokenHooksKinds = []string{"partial", "moved", "unreadable", "refused"}
+
+// diagnosis is the mock's GET /desk/v1/diagnosis: made up, like its hooks.
+func (m *Mock) diagnosis() api.Diagnosis {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	claude := api.HooksCheck{Harness: api.HarnessClaude, File: "~/.claude/settings.json", Status: m.hooksState(api.HarnessClaude, "installed")}
+	claude.Repairable = claude.Status != "installed"
+	if claude.Repairable {
+		switch m.BrokenHooks {
+		case "partial", "refused":
+			claude.Missing = []string{"PermissionRequest", "Stop"}
+		case "moved":
+			claude.MissingProgram = "/old/place/agentctl"
+		case "unreadable":
+			claude.Status, claude.Repairable = api.HooksUnreadable, false
+			claude.Reason = "~/.claude/settings.json: invalid character '}' looking for beginning of value"
+		}
+	}
+	d := api.Diagnosis{Agentctl: "/usr/local/bin/agentctl", ClaudeTested: desk.ClaudeTested(), Hooks: []api.HooksCheck{claude},
+		Claude: api.ClaudeCheck{Found: true, Path: "/usr/local/bin/claude", Version: m.claudeVersion(), VersionTested: desk.VersionTested(m.claudeVersion())}}
+	if !m.NoCodex {
+		codex := m.hooksState(api.HarnessCodex, "untrusted")
+		d.Hooks = append(d.Hooks, api.HooksCheck{Harness: api.HarnessCodex, File: "~/.codex/hooks.json", Status: codex, Repairable: codex == "missing"})
+	}
+	return d
 }
 
 // installHooks is the mock's POST /hooks/v1/install and /uninstall. It
@@ -656,6 +699,10 @@ func (m *Mock) installHooks(tool string, install, dryRun bool) (int, any) {
 	file := "~/.claude/settings.json"
 	if tool == api.HarnessCodex {
 		file = "~/.codex/hooks.json"
+	}
+	if tool == api.HarnessClaude && install && !m.hooksDone[tool] &&
+		(m.BrokenHooks == "unreadable" || m.BrokenHooks == "refused" && !dryRun) {
+		return http.StatusInternalServerError, map[string]string{"error": lang.Pick("il finto daemon non può scrivere "+file, "the fake daemon can't write "+file)}
 	}
 	was := m.hooksState(tool, "installed") == "installed" || m.hooksState(tool, "untrusted") == "untrusted"
 	ch := map[string]any{"tool": tool, "file": file, "changed": was != install}

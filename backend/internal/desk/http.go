@@ -20,6 +20,7 @@ const TokenHeader = "X-Desk-Token"
 type Installer interface {
 	Status() (claude, codex string)
 	Run(tool string, install, dryRun bool) (Change, error)
+	Diagnose() api.Diagnosis
 }
 
 // Change is what an install or uninstall did (or, dry, would do).
@@ -70,6 +71,13 @@ func (d *Desk) Handler(inst Installer) http.Handler {
 	})
 	mux.HandleFunc("POST /desk/v1/nodes/{id...}", d.orRemote(d.nodeAction))
 	mux.HandleFunc("GET /desk/v1/nodes/{id...}", d.orRemote(d.nodeGet))
+	mux.HandleFunc("GET /desk/v1/diagnosis", func(w http.ResponseWriter, r *http.Request) {
+		if inst == nil {
+			webio.Fail(w, http.StatusNotImplemented, "nothing to diagnose from here")
+			return
+		}
+		webio.JSON(w, http.StatusOK, inst.Diagnose())
+	})
 	mux.HandleFunc("GET /hooks/v1/status", func(w http.ResponseWriter, r *http.Request) {
 		c, x := "missing", "missing"
 		if inst != nil {

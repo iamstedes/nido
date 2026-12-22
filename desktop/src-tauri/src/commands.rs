@@ -196,6 +196,28 @@ pub async fn install_hooks(
     Ok(client(&state.conn)?.install_hooks(&tool, dry_run).await?)
 }
 
+/// GET /desk/v1/diagnosis: the tools and the hooks, as the daemon finds them. Changes nothing.
+#[tauri::command]
+pub async fn desk_diagnosis(state: State<'_, AppState>) -> Result<Value> {
+    Ok(client(&state.conn)?.diagnosis().await?)
+}
+
+/// The same checks when no daemon can make them: the app's own agentctl reads the files.
+#[tauri::command]
+pub async fn local_diagnosis(app: AppHandle) -> Result<Value> {
+    let out = app
+        .shell()
+        .sidecar("agentctl")
+        .map_err(|e| CmdError::local(format!("cannot start agentctl: {e}")))?
+        .env("NIDO_LANG", crate::i18n::current())
+        .args(["desk-diagnose", "--checks"])
+        .output()
+        .await
+        .map_err(|e| CmdError::local(format!("cannot start agentctl: {e}")))?;
+    serde_json::from_slice(&out.stdout)
+        .map_err(|_| CmdError::local("agentctl desk-diagnose failed"))
+}
+
 /// Opens a new terminal window in `cwd` running `agentctl run <program>`: `agentctl
 /// open-terminal` (docs/desk-protocol.md). Success means the system was asked for the
 /// window, not that the tool started: the session shows up when its first hook arrives.

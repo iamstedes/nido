@@ -60,7 +60,7 @@ async fn talks_to_desk_mock() {
     ] {
         let c = DeskClient::new(ep);
         let tree = wait_tree(&c).await;
-        assert_eq!(tree["server"]["apiVersion"], "1.14");
+        assert_eq!(tree["server"]["apiVersion"], "1.15");
         let root = tree["sessions"][0]["nodes"][0]["id"]
             .as_str()
             .unwrap()
@@ -152,6 +152,9 @@ async fn installs_hooks_through_desk_mock() {
     };
     let c = DeskClient::new(Endpoint::Unix(sock.clone()));
     assert_eq!(wait_tree(&c).await["server"]["hooksClaude"], "missing");
+    let sick = c.diagnosis().await.unwrap();
+    assert_eq!(sick["hooks"][0]["status"], "missing");
+    assert_eq!(sick["hooks"][0]["repairable"], true);
     let dry = c.install_hooks("claude", true).await.unwrap();
     assert_eq!(dry["changed"], true);
     assert!(dry["written"].is_null());
@@ -159,6 +162,7 @@ async fn installs_hooks_through_desk_mock() {
     let done = c.install_hooks("claude", false).await.unwrap();
     assert_eq!(done["written"], true);
     assert_eq!(c.tree().await.unwrap()["server"]["hooksClaude"], "installed");
+    assert_eq!(c.diagnosis().await.unwrap()["hooks"][0]["status"], "installed");
     let e = c.install_hooks("nope", false).await.unwrap_err();
     assert_eq!(e.status(), 400);
 }

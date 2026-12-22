@@ -14,7 +14,7 @@ import (
 
 // Version of the /desk/v1 contract. Bump the minor for additions, the major
 // for anything a client could trip on.
-const Version = "1.14"
+const Version = "1.15"
 
 // State of a node, as the app shows it.
 type State string
@@ -370,6 +370,39 @@ const (
 	JournalTaskDone         = "task_done"         // the parent finished its turn and no subagent is left (Stop with no background tasks)
 	JournalSessionEnded     = "session_ended"     // SessionEnd
 )
+
+// Diagnosis is GET /desk/v1/diagnosis: what the daemon finds wrong with its
+// tools and hooks. Read when asked, never cached; nothing is changed. 1.15
+type Diagnosis struct {
+	Agentctl     string       `json:"agentctl"` // the program that answers, which a repair would put in the hooks
+	Claude       ClaudeCheck  `json:"claude"`
+	ClaudeTested string       `json:"claudeTested"` // as Server.ClaudeTested
+	Hooks        []HooksCheck `json:"hooks"`        // Claude Code, then Codex when it is found or has hooks
+}
+
+// ClaudeCheck is the Claude Code of this computer. Found false doesn't mean
+// "not installed": see AgentInfo. 1.15
+type ClaudeCheck struct {
+	Found         bool   `json:"found"`
+	Path          string `json:"path,omitempty"`
+	Version       string `json:"version,omitempty"`       // "" when it didn't say
+	VersionTested string `json:"versionTested,omitempty"` // as AgentInfo.VersionTested
+}
+
+// HooksUnreadable is a HooksCheck.Status that Server.HooksClaude hasn't: the
+// settings file is there but can't be read as settings. It is never written.
+const HooksUnreadable = "unreadable"
+
+// HooksCheck is the state of one tool's global hooks. 1.15
+type HooksCheck struct {
+	Harness        string   `json:"harness"`
+	File           string   `json:"file"`                     // the settings file
+	Status         string   `json:"status"`                   // as Server.HooksClaude, or HooksUnreadable
+	Missing        []string `json:"missing,omitempty"`        // partial: the events without a hook
+	MissingProgram string   `json:"missingProgram,omitempty"` // an agentctl the hooks run that isn't there, or can't be run
+	Repairable     bool     `json:"repairable"`               // something is wrong and POST /hooks/v1/install would put it right
+	Reason         string   `json:"reason,omitempty"`         // why it wouldn't, in the person's language
+}
 
 // FocusTarget is POST /desk/v1/nodes/{id}/focus-target: what the app needs
 // to bring the node's window to the front itself (the app has the

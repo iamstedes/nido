@@ -100,6 +100,9 @@ func (m *Mock) Handler() http.Handler {
 		}
 		webio.JSON(w, http.StatusOK, a)
 	})
+	mux.HandleFunc("GET /desk/v1/diagnosis", func(w http.ResponseWriter, r *http.Request) {
+		webio.JSON(w, http.StatusOK, m.diagnosis())
+	})
 	mux.HandleFunc("GET /hooks/v1/status", func(w http.ResponseWriter, r *http.Request) {
 		t := m.Tree()
 		webio.JSON(w, http.StatusOK, map[string]string{"claude": t.Server.HooksClaude, "codex": t.Server.HooksCodex})

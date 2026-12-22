@@ -459,3 +459,22 @@ func TestMockLoop(t *testing.T) {
 		}
 	}
 }
+
+func TestBrokenHooks(t *testing.T) {
+	for _, kind := range BrokenHooksKinds {
+		m := New(time.Unix(1700000000, 0), 1)
+		m.BrokenHooks = kind
+		before := m.diagnosis().Hooks[0]
+		if before.Status == "installed" || before.Repairable == (kind == "unreadable") {
+			t.Errorf("%s: %+v", kind, before)
+		}
+		code, _ := m.installHooks("claude", true, false)
+		after := m.diagnosis().Hooks[0]
+		if fixed := kind == "partial" || kind == "moved"; fixed != (code == 200) || fixed != (after.Status == "installed") {
+			t.Errorf("%s: repair %d, then %+v", kind, code, after)
+		}
+	}
+	if h := New(time.Unix(1700000000, 0), 1).diagnosis().Hooks[0]; h.Status != "installed" || h.Repairable {
+		t.Errorf("healthy: %+v", h)
+	}
+}

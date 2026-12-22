@@ -32,6 +32,7 @@ var goTypes = map[string]reflect.Type{
 	"AgentInfo": reflect.TypeOf(AgentInfo{}), "PendingRun": reflect.TypeOf(PendingRun{}), "RunAnnounce": reflect.TypeOf(RunAnnounce{}), "History": reflect.TypeOf(History{}),
 	"ChoiceRequest": reflect.TypeOf(ChoiceRequest{}),
 	"ChoiceResult":  reflect.TypeOf(ChoiceResult{}),
+	"Diagnosis":     reflect.TypeOf(Diagnosis{}), "ClaudeCheck": reflect.TypeOf(ClaudeCheck{}), "HooksCheck": reflect.TypeOf(HooksCheck{}),
 }
 
 // TestDocExamples: every JSON example marked in docs/desk-protocol.md

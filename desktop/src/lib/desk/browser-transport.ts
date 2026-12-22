@@ -4,7 +4,7 @@
 // Last-Event-ID; the backoff and the 40 s watchdog of the contract are the
 // Rust core's job (src-tauri), not this page's.
 
-import type { Answer, ChoiceRequest, ChoiceResult, Decision, FocusTarget, Harness, History, TextRequest, TextResult, Tree } from '$contract/desk-api';
+import type { Answer, ChoiceRequest, ChoiceResult, Decision, Diagnosis, FocusTarget, Harness, History, TextRequest, TextResult, Tree } from '$contract/desk-api';
 import { DeskError, type DeskTransport, type FocusResult, type HistoryFilter, type HooksChange, type SystemNotice, type Handlers, type Settings, type ViewMode } from './transport';
 
 async function post<T>(path: string, body?: unknown): Promise<T> {
@@ -54,15 +54,23 @@ export class BrowserTransport implements DeskTransport {
     es.addEventListener('permission', (e) => h.permission(JSON.parse((e as MessageEvent).data)));
   }
 
-  async tree(): Promise<Tree> {
+  tree(): Promise<Tree> {
+    return this.read('/desk/v1/tree');
+  }
+
+  diagnosis(): Promise<Diagnosis> {
+    return this.read('/desk/v1/diagnosis');
+  }
+
+  private async read<T>(path: string): Promise<T> {
     let res: Response;
     try {
-      res = await fetch(`${this.base}/desk/v1/tree`, { cache: 'no-store' });
+      res = await fetch(this.base + path, { cache: 'no-store' });
     } catch (e) {
       throw new DeskError(0, (e as Error).message);
     }
     if (!res.ok) throw new DeskError(res.status, res.statusText);
-    return (await res.json()) as Tree;
+    return (await res.json()) as T;
   }
 
   decide(id: string, d: Decision): Promise<void> {
