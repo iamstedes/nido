@@ -327,10 +327,13 @@ export class DeskStore {
   /**
    * The first start needs the person: the app opens the full view once (it starts as a
    * pill, which has no room for it). Only inside the app, once per run, never again after
-   * the card was closed. leaveFirstRunView gives the pill back.
+   * the card was closed. leaveFirstRunView gives the pill back. Hooks to update can wait:
+   * the pill stays, and its panel shows the card when the person opens it.
    */
   openFirstRun(): void {
-    if (this.#firstRunShown || !this.firstRun || this.transport.kind !== 'tauri') return;
+    const step = this.firstRun;
+    if (this.#firstRunShown || !step || this.transport.kind !== 'tauri') return;
+    if (step.kind === 'hooks' && step.tools.length === this.hooksToUpdate.length) return;
     this.#firstRunShown = true;
     this.#firstRunOver = false;
     const wasPill = this.view === 'pill';
@@ -746,7 +749,6 @@ export class DeskStore {
     // The pill already shows this request with its buttons: the full view would only cover them.
     if (this.view === 'pill' && this.tree?.permissions.find((p) => p.state === 'open')?.nodeId === n.nodeId) return;
     this.settingsOpen = this.newSessionOpen = this.todayOpen = false;
-    if (this.view === 'compact') this.setView('expanded');
     this.selected = n.nodeId;
     if (this.view === 'pill') this.pillNoticeUntil = Date.now() + 6000;
   }
@@ -878,7 +880,6 @@ export class DeskStore {
     this.tell(() => this.voice.discardDraft());
     this.tell(() => this.voice.editDraft(m.text, m.nodeId));
     this.settingsOpen = this.newSessionOpen = this.todayOpen = false;
-    if (this.view === 'compact') this.setView('expanded');
     if (there) this.selected = m.nodeId;
     return true;
   }
@@ -924,7 +925,6 @@ export class DeskStore {
     // Show it where it can be edited and sent: the recipient's inspector,
     // or the banner that asks to choose one.
     this.settingsOpen = this.newSessionOpen = this.todayOpen = false;
-    if (this.view === 'compact') this.setView('expanded');
     if (found && !v.needsTarget && !ended) this.selected = v.nodeId;
   }
 
@@ -1049,7 +1049,6 @@ export class DeskStore {
         choose: (e) => {
           this.choose = e.nodeIds;
           this.settingsOpen = false;
-          if (this.view === 'compact') this.setView('expanded');
         },
         sent: (e) => void this.onSent(e),
         status: (s) => {
@@ -1105,7 +1104,6 @@ export class DeskStore {
         else this.setView(mode);
       },
       openSettings: () => {
-        if (this.view === 'compact') this.setView('expanded');
         this.settingsOpen = true;
       },
       togglePanel: (openOnly) => (this.panelClick = { openOnly }),
@@ -1143,7 +1141,6 @@ export class DeskStore {
 
   select(id: string | null): void {
     this.selected = this.selected === id ? null : id;
-    if (id && this.view === 'compact') this.setView('expanded');
   }
 
   /** The pill opens on this agent (null: the list). The other panels would cover it. */
@@ -1156,7 +1153,6 @@ export class DeskStore {
     if (mode !== 'pill') this.pillNoticeUntil = 0;
     this.#openedForFirstRun = false;
     this.view = mode;
-    if (mode === 'compact') this.settingsOpen = false;
     if (this.settings) this.settings.view = mode;
     if (tell) void this.transport.setView(mode).catch(() => {});
   }

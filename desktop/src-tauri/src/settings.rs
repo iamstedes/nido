@@ -31,8 +31,9 @@ pub enum Transport {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ViewMode {
-    Compact,
     Expanded,
+    /// Older profiles may name the compact view, which is gone.
+    #[serde(alias = "compact")]
     Pill,
 }
 
@@ -323,13 +324,13 @@ mod tests {
             ..Settings::default()
         };
         let from_ui = Settings {
-            view: ViewMode::Compact,
+            view: ViewMode::Expanded,
             announcements: true,
             ptt: String::new(),
             ..Settings::default()
         };
         let m = from_ui.merged_keeping_voice(&current);
-        assert_eq!(m.view, ViewMode::Compact);
+        assert_eq!(m.view, ViewMode::Expanded);
         assert!(!m.announcements);
         assert!(m.voice_approvals);
         assert_eq!(m.ptt, "Alt+F9");
@@ -380,12 +381,15 @@ mod tests {
         let p = dir.path().join("settings.json");
         assert_eq!(Settings::load(&p), Settings::default());
         let s = Settings {
-            view: ViewMode::Compact,
+            view: ViewMode::Expanded,
             socket_path: "/tmp/x.sock".into(),
             ..Settings::default()
         };
         s.save(&p).unwrap();
         assert_eq!(Settings::load(&p), s);
+        std::fs::write(&p, r#"{"view":"compact","daemonMode":"serve"}"#).unwrap();
+        let old = Settings::load(&p);
+        assert_eq!((old.view, old.daemon_mode), (ViewMode::Pill, DaemonMode::Serve));
         std::fs::write(&p, r#"{"daemonMode":"external"}"#).unwrap();
         let l = Settings::load(&p);
         assert_eq!(l.daemon_mode, DaemonMode::External);

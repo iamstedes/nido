@@ -42,13 +42,13 @@ async function boot() {
       sentAloud: (...a: Parameters<FakeVoice['sentAloud']>) => fake.sentAloud(...a),
     };
   }
-  // ?view=compact|expanded|pill&select=<node id>|waiting: for screenshots and checks in a browser.
+  // ?view=expanded|pill&select=<node id>|waiting: for screenshots and checks in a browser.
   const q = new URLSearchParams(location.search);
   const view = isTauri() ? 'pill' : q.get('view');
-  if (view === 'compact' || view === 'expanded' || view === 'pill') store.view = view;
+  if (view === 'expanded' || view === 'pill') store.view = view;
   mount(App, { target: document.getElementById('app')!, props: { store, select: q.get('select') ?? '' } });
   await store.start();
-  if (view === 'compact' || view === 'expanded' || view === 'pill') store.setView(view);
+  if (view === 'expanded' || view === 'pill') store.setView(view);
 }
 
 void boot();

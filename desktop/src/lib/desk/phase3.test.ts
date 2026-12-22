@@ -46,7 +46,7 @@ describe('system notifications', () => {
 
   it('when on, notify fresh events only, and the window focus opens the node', async () => {
     const { store, notify, handlers } = setup({ notifications: true });
-    store.view = 'compact';
+    store.view = 'expanded';
     await store.start();
     handlers().tree(tree([session('c:1', [node('c:1', { state: 'needs_attention', attention: { kind: 'input', title: '', detail: '', context: '' } })])]));
     handlers().journal(ev({ at: at(-600), seq: 1, reason: 'input' })); // replayed backlog: too old

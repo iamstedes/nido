@@ -88,7 +88,7 @@ describe('DeskStore', () => {
       await vi.waitFor(() => expect(store.pillNoticeUntil).toBeGreaterThan(store.localNow));
       expect(store.view).toBe('pill');
       expect(store.selected).toBe('c:1');
-      store.setView('compact');
+      store.setView('expanded');
       expect(store.pillNoticeUntil).toBe(0);
     } finally {
       store.stop();
@@ -179,9 +179,9 @@ describe('DeskStore', () => {
     const { t, handlers } = fake();
     const store = new DeskStore(t);
     await store.start();
-    handlers().view('compact');
-    expect(store.view).toBe('compact');
-    expect(t.setView).toHaveBeenCalledWith('compact');
+    handlers().view('expanded');
+    expect(store.view).toBe('expanded');
+    expect(t.setView).toHaveBeenCalledWith('expanded');
     store.stop();
   });
 
@@ -582,6 +582,23 @@ describe('DeskStore', () => {
       }
     });
 
+    it('hooks to update leave the pill alone; its panel has the card', async () => {
+      const { t, store, send } = await open('serve');
+      try {
+        send(daemon('outdated'));
+        store.openFirstRun();
+        expect(store.view).toBe('pill');
+        expect(t.setView).not.toHaveBeenCalled();
+        expect(store.welcome).toEqual({ kind: 'hooks', tools: ['claude'] });
+        // Missing hooks still need the person.
+        send(daemon('missing'));
+        store.openFirstRun();
+        expect(store.view).toBe('expanded');
+      } finally {
+        store.stop();
+      }
+    });
+
     it('waits while the person uses the full view for something else', async () => {
       const { store, send } = await open('serve');
       try {
@@ -614,7 +631,7 @@ describe('DeskStore', () => {
       try {
         changed.send(tree([]));
         changed.store.openFirstRun();
-        changed.store.setView('compact');
+        changed.store.setView('pill');
         changed.store.setView('expanded');
         changed.store.dismissFirstRun();
         expect(changed.store.view).toBe('expanded');

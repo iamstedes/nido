@@ -3,7 +3,6 @@
   import type { DeskStore } from '$lib/desk/store.svelte';
   import { localePref, t } from '$lib/i18n';
   import Pill from './components/Pill.svelte';
-  import CompactView from './components/CompactView.svelte';
   import SessionCard from './components/SessionCard.svelte';
   import SilentRun from './components/SilentRun.svelte';
   import Welcome from './components/Welcome.svelte';
@@ -110,7 +109,7 @@
   // An open panel takes the whole space under the header: a short window has no
   // room for the session list too. Picking a recipient by voice needs the list.
   const panelOpen = $derived(store.settingsOpen || store.newSessionOpen || store.todayOpen || !!sel);
-  const covered = $derived(panelOpen && !store.choose.length && store.view !== 'compact');
+  const covered = $derived(panelOpen && !store.choose.length);
   // A hidden list gets no pointerleave: do not leave its order frozen.
   $effect(() => {
     if (covered) untrack(() => (store.holdOrder = false));
@@ -119,23 +118,13 @@
     store.settingsOpen = store.newSessionOpen = store.todayOpen = false;
     store.select(null);
   }
-
-  // Compact view: the window follows the deck's height.
-  let deckEl = $state<HTMLElement>();
-  $effect(() => {
-    if (store.view !== 'compact' || !deckEl) return;
-    const el = deckEl;
-    const ro = new ResizeObserver(() => void store.transport.fit(el.getBoundingClientRect().height).catch(() => {}));
-    ro.observe(el);
-    return () => ro.disconnect();
-  });
 </script>
 
 <svelte:window onkeydown={(e) => { pressOnce(e); cycleView(e); }} onclickcapture={onlyPointed} onpointermovecapture={watch} onpointerovercapture={watch} />
 {#if pill}
   <Pill {store} dictationError={store.listening?.state === 'error' ? voiceLine?.text ?? '' : ''}>{@render content()}</Pill>
 {:else}
-  <div class="deck {store.view}" class:waiting={waiting > 0} bind:this={deckEl}>
+  <div class="deck {store.view}" class:waiting={waiting > 0}>
     {@render content()}
   </div>
 {/if}
@@ -159,16 +148,14 @@
     <PttButton {store} />
     {#if !pill}
     <button
-      title={store.view === 'compact' ? t('app.expanded') : t('app.compact')}
-      aria-label={store.view === 'compact' ? t('app.expanded') : t('app.compact')}
-      onclick={() => store.setView(store.view === 'compact' ? 'expanded' : 'compact')}
-    >{store.view === 'compact' ? '▾' : '▴'}</button>
+      title={t('app.toPill')}
+      aria-label={t('app.toPill')}
+      onclick={() => store.setView('pill')}
+    >▴</button>
     {/if}
-    {#if store.view !== 'compact'}
-      <button title={t('app.today')} aria-label={t('app.today')} aria-pressed={store.todayOpen} onclick={() => { store.todayOpen = !store.todayOpen; if (store.todayOpen) { store.settingsOpen = false; store.newSessionOpen = false; } }}>◷</button>
-      <button title={t('app.newSession')} aria-label={t('app.newSession')} class="plus" onclick={() => { store.newSessionOpen = !store.newSessionOpen; if (store.newSessionOpen) { store.settingsOpen = false; store.todayOpen = false; } }}>+</button>
-      <button title={t('app.settings')} aria-label={t('app.settings')} onclick={() => { store.settingsOpen = !store.settingsOpen; if (store.settingsOpen) { store.newSessionOpen = false; store.todayOpen = false; } }}>⚙</button>
-    {/if}
+    <button title={t('app.today')} aria-label={t('app.today')} aria-pressed={store.todayOpen} onclick={() => { store.todayOpen = !store.todayOpen; if (store.todayOpen) { store.settingsOpen = false; store.newSessionOpen = false; } }}>◷</button>
+    <button title={t('app.newSession')} aria-label={t('app.newSession')} class="plus" onclick={() => { store.newSessionOpen = !store.newSessionOpen; if (store.newSessionOpen) { store.settingsOpen = false; store.todayOpen = false; } }}>+</button>
+    <button title={t('app.settings')} aria-label={t('app.settings')} onclick={() => { store.settingsOpen = !store.settingsOpen; if (store.settingsOpen) { store.newSessionOpen = false; store.todayOpen = false; } }}>⚙</button>
     {#if store.transport.kind === 'tauri'}
       <button title={t('app.hide')} aria-label={t('app.hide')} onclick={() => store.transport.hide()}>×</button>
     {/if}
@@ -183,67 +170,63 @@
 
   <HandoffTray {store} />
 
-  {#if store.view === 'compact'}
-    <CompactView {store} />
-  {:else}
-    {#if store.choose.length}
-      <p class="orphan choose" role="status">
-        <span>{t('voice.choose')}</span>
-        <button onclick={() => (store.choose = [])}>{t('voice.chooseCancel')}</button>
-      </p>
-    {/if}
-    {#if orphan}
-      <p class="orphan" role="status">
-        {#if !orphan.nodeId || !orphan.target}{t('inspector.draftNeedsTarget')}
-        {:else if store.isEnded(orphan.nodeId)}{t('inspector.draftEnded', { target: orphan.target })}
-        {:else if orphan.needsTarget && store.tree?.sessions.some((s) => s.nodes.some((n) => n.id === orphan.nodeId))}{t('inspector.draftNeedsTargetFor', { target: orphan.target })}
-        {:else}{t('inspector.draftOrphan', { target: orphan.target })}{/if}
-        <q>{orphan.text}</q>
-      </p>
-    {/if}
-    {#each store.returnedQueued as msg (msg.id)}
-      <div class="returned"><QueuedNote {store} {msg} /></div>
-    {/each}
-    {#if store.trial.open}<Trial {store} small={covered} onback={showList} />{/if}
-    <div class="body" class:covered>
-    <main
-      class="list"
-      onpointerenter={() => (store.holdOrder = true)}
-      onpointerleave={() => (store.holdOrder = false)}
-      onfocusin={() => (store.holdOrder = true)}
-      onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) store.holdOrder = false; }}
-    >
-      {#if store.welcome}
-        <Welcome {store} step={store.welcome} />
-      {/if}
-      {#each store.silentRuns as run (run.id)}
-        <SilentRun {run} />
-      {/each}
-      {#each store.sessions as session (session.key)}
-        <SessionCard {store} {session} />
-      {:else}
-        {#if !store.silentRuns.length && !store.welcome}
-          <div class="empty">
-            <h3>{t('app.emptyTitle')}</h3>
-            <p>{t('app.emptyHint')}</p>
-            <button type="button" onclick={() => (store.newSessionOpen = true)}>{t('app.newSession')}</button>
-          </div>
-        {/if}
-      {/each}
-    </main>
-    {#if store.settingsOpen}
-      <div class="sheet"><SettingsPanel {store} /></div>
-    {:else if store.newSessionOpen}
-      <div class="sheet"><NewSession {store} /></div>
-    {:else if store.todayOpen}
-      <div class="sheet"><Today {store} /></div>
-    {:else if sel}
-      {#key sel.node.id}
-        <div class="sheet"><Inspector {store} node={sel.node} session={sel.session} /></div>
-      {/key}
-    {/if}
-    </div>
+  {#if store.choose.length}
+    <p class="orphan choose" role="status">
+      <span>{t('voice.choose')}</span>
+      <button onclick={() => (store.choose = [])}>{t('voice.chooseCancel')}</button>
+    </p>
   {/if}
+  {#if orphan}
+    <p class="orphan" role="status">
+      {#if !orphan.nodeId || !orphan.target}{t('inspector.draftNeedsTarget')}
+      {:else if store.isEnded(orphan.nodeId)}{t('inspector.draftEnded', { target: orphan.target })}
+      {:else if orphan.needsTarget && store.tree?.sessions.some((s) => s.nodes.some((n) => n.id === orphan.nodeId))}{t('inspector.draftNeedsTargetFor', { target: orphan.target })}
+      {:else}{t('inspector.draftOrphan', { target: orphan.target })}{/if}
+      <q>{orphan.text}</q>
+    </p>
+  {/if}
+  {#each store.returnedQueued as msg (msg.id)}
+    <div class="returned"><QueuedNote {store} {msg} /></div>
+  {/each}
+  {#if store.trial.open}<Trial {store} small={covered} onback={showList} />{/if}
+  <div class="body" class:covered>
+  <main
+    class="list"
+    onpointerenter={() => (store.holdOrder = true)}
+    onpointerleave={() => (store.holdOrder = false)}
+    onfocusin={() => (store.holdOrder = true)}
+    onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as globalThis.Node | null)) store.holdOrder = false; }}
+  >
+    {#if store.welcome}
+      <Welcome {store} step={store.welcome} />
+    {/if}
+    {#each store.silentRuns as run (run.id)}
+      <SilentRun {run} />
+    {/each}
+    {#each store.sessions as session (session.key)}
+      <SessionCard {store} {session} />
+    {:else}
+      {#if !store.silentRuns.length && !store.welcome}
+        <div class="empty">
+          <h3>{t('app.emptyTitle')}</h3>
+          <p>{t('app.emptyHint')}</p>
+          <button type="button" onclick={() => (store.newSessionOpen = true)}>{t('app.newSession')}</button>
+        </div>
+      {/if}
+    {/each}
+  </main>
+  {#if store.settingsOpen}
+    <div class="sheet"><SettingsPanel {store} /></div>
+  {:else if store.newSessionOpen}
+    <div class="sheet"><NewSession {store} /></div>
+  {:else if store.todayOpen}
+    <div class="sheet"><Today {store} /></div>
+  {:else if sel}
+    {#key sel.node.id}
+      <div class="sheet"><Inspector {store} node={sel.node} session={sel.session} /></div>
+    {/key}
+  {/if}
+  </div>
 {/snippet}
 
 <style>
@@ -252,7 +235,6 @@
     background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden;
   }
   .deck.waiting { border-color: var(--orange); }
-  .deck.compact { height: auto; max-height: 100%; }
   .bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--line); cursor: grab; flex: none; }
   /* One line whatever fits (B4): the name and the badge never wrap; the
      connection text gives way first, down to its dot. */

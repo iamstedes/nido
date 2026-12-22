@@ -70,40 +70,30 @@ try {
   await sleep(600);
   await shoot('estesa.png');
 
-  // 2. Compact: avatars with their state.
-  await page.goto('http://127.0.0.1:1431/?view=compact');
-  await page.waitForSelector('.compact [data-node]');
-  await sleep(600);
-  await shoot('compatta.png');
-
-  // 3. A permission request open: inline, then in the inspector.
+  // 2. A permission request open: inline, then in the inspector.
   await until((t) => t.permissions.some((p) => p.state === 'open'), 'a permission request');
   await page.goto('http://127.0.0.1:1431/?view=expanded');
   await page.waitForSelector('.node.needs_attention');
   await sleep(600);
   await shoot('permesso-aperto.png');
-  await page.goto('http://127.0.0.1:1431/?view=compact');
-  await page.waitForSelector('.compact .pet.needs_attention');
-  await sleep(400);
-  await shoot('compatta-permesso.png');
   await page.goto('http://127.0.0.1:1431/?view=expanded&select=waiting');
   await page.waitForSelector('.inspector .perm');
   await sleep(600);
   await shoot('inspector-permesso.png');
 
-  // 4. The voice layer speaking for the parent (voice://speaking, simulated).
+  // 3. The voice layer speaking for the parent (voice://speaking, simulated).
   const rootId = (await tree()).sessions[0].nodes[0].id;
   await page.evaluate((id) => window.deskDebug.speak(id, 10000), rootId);
   await sleep(500);
   await shoot('voce.png');
 
-  // 5. Deny from the inspector: the outcome shows.
+  // 4. Deny from the inspector: the outcome shows.
   await page.locator('.inspector button.deny').click();
   await page.waitForSelector('.note.denied', { timeout: 5000 }).catch(() => {});
   await sleep(300);
   await shoot('permesso-negato.png');
 
-  // 6. A finished subagent in the inspector: tokens, cost, duration.
+  // 5. A finished subagent in the inspector: tokens, cost, duration.
   const t = await until((x) => x.sessions[0].nodes.some((n) => n.role === 'explore' && n.endedAt), 'a finished subagent');
   const done = t.sessions[0].nodes.find((n) => n.role === 'explore' && n.endedAt);
   await page.goto(`http://127.0.0.1:1431/?view=expanded&select=${encodeURIComponent(done.id)}`);

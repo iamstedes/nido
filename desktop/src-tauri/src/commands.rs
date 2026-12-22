@@ -274,7 +274,6 @@ pub fn fit_window(
     let mode = state.settings.lock().unwrap().view;
     match (mode, width) {
         (ViewMode::Pill, Some(width)) => window::fit_pill(&app, width, height, centered.unwrap_or(true)),
-        (ViewMode::Compact, None) => window::fit_height(&app, height),
         _ => {} // A late measurement from the previous view.
     }
 }

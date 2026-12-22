@@ -10,8 +10,6 @@ use crate::settings::ViewMode;
 pub const LABEL: &str = "deck";
 pub const WIDTH: f64 = 400.0;
 pub const EXPANDED_HEIGHT: f64 = 600.0;
-/// The compact view's height until the UI measures itself (fit_window).
-pub const COMPACT_HEIGHT: f64 = 120.0;
 
 pub fn deck(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(LABEL)
@@ -31,7 +29,6 @@ pub fn apply_view(app: &AppHandle, mode: ViewMode) {
         if mode == ViewMode::Pill { 52.0 } else { 80.0 },
     )));
     let h = match mode {
-        ViewMode::Compact => COMPACT_HEIGHT,
         ViewMode::Pill => return, // Keep the restored center until the strip measures itself.
         ViewMode::Expanded => EXPANDED_HEIGHT,
     };
@@ -40,12 +37,7 @@ pub fn apply_view(app: &AppHandle, mode: ViewMode) {
 
 pub fn switch_view(app: &AppHandle, previous: ViewMode, mode: ViewMode) {
     if previous == ViewMode::Pill {
-        let height = if mode == ViewMode::Compact {
-            COMPACT_HEIGHT
-        } else {
-            EXPANDED_HEIGHT
-        };
-        fit(app, WIDTH, height, false, false);
+        fit(app, WIDTH, EXPANDED_HEIGHT, false, false);
         if let Some(w) = deck(app) {
             let _ = w.set_min_size(Some(LogicalSize::new(280.0, 80.0)));
         }
@@ -428,14 +420,6 @@ fn fit(app: &AppHandle, width: f64, height: f64, top: bool, strip: bool) {
             let _ = w.set_position(tauri::PhysicalPosition::new(x, y));
         }
     }
-}
-
-/// The compact view reports its height so no transparent margin is left
-/// to catch clicks under it.
-pub fn fit_height(app: &AppHandle, height: f64) {
-    let Some(w) = deck(app) else { return };
-    let h = height.clamp(60.0, 900.0).ceil();
-    let _ = w.set_size(LogicalSize::new(width(&w), h));
 }
 
 /// macOS: keep the overlay visible over full-screen apps too (B1 in
