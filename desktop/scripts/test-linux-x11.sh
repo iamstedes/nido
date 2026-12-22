@@ -128,7 +128,7 @@ centered
 # “Pin to top center” is in the settings, which keep the panel open. Without it the rail drags.
 xdotool mousemove "$((X+353))" "$((Y+66))" click 1
 sleep .8
-xdotool mousemove "$((X+368))" "$((Y+260))" click 1
+xdotool mousemove "$((X+368))" "$((Y+309))" click 1
 sleep .3
 drag
 sleep 1.2
@@ -136,7 +136,7 @@ geometry
 echo "After drag: $WIDTH x $HEIGHT at $X,$Y"
 ((X + WIDTH/2 > 640 && Y > 0))
 ((HEIGHT == 540))
-xdotool mousemove "$((X+368))" "$((Y+260))" click 1
+xdotool mousemove "$((X+368))" "$((Y+309))" click 1
 for i in {1..40}; do
   geometry
   if centered; then break; fi
