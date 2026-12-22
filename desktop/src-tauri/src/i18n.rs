@@ -1,7 +1,7 @@
 //! The UI strings, from the same files the webview uses (src/lib/i18n), for
 //! what the core shows itself: the tray and the notes of the voice. The webview
 //! says which language it is in (`set_language`); until then the system's
-//! locale variables do.
+//! locale does.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -27,17 +27,22 @@ pub fn of(tag: &str) -> &'static str {
     }
 }
 
-/// The language from the settings, else from the environment (none: English).
+/// The language from the settings, else from the environment, else the system's.
+/// Windows and apps opened from the Finder have no locale variables, and the
+/// daemon starts before the webview has said which language it is in.
 pub fn init(saved: &str) {
-    let tag = if saved.is_empty() {
-        ["LC_ALL", "LC_MESSAGES", "LANG"]
-            .iter()
-            .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()))
-            .unwrap_or_default()
-    } else {
-        saved.to_string()
-    };
-    set(of(&tag));
+    let env = ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()));
+    set(resolve(saved, env, sys_locale::get_locale));
+}
+
+/// The first of the three that says something (none: English).
+fn resolve(saved: &str, env: Option<String>, system: impl FnOnce() -> Option<String>) -> &'static str {
+    if !saved.is_empty() {
+        return of(saved);
+    }
+    of(&env.or_else(system).unwrap_or_default())
 }
 
 pub fn set(lang: &str) {
@@ -74,7 +79,7 @@ fn lookup(lang: &str, key: &str, params: &[(&str, String)]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{lookup, of};
+    use super::{lookup, of, resolve};
 
     #[test]
     fn reads_the_shared_strings() {
@@ -90,5 +95,15 @@ mod tests {
     #[test]
     fn italian_or_else_english() {
         assert_eq!([of("it_IT.UTF-8"), of("IT"), of("en-US"), of("C"), of("")], ["it", "it", "en", "en", "en"]);
+    }
+
+    #[test]
+    fn settings_then_environment_then_system() {
+        let it = || Some("it-IT".to_string());
+        // Windows and Finder: no variables, the system's locale decides.
+        assert_eq!(resolve("", None, it), "it");
+        assert_eq!(resolve("", Some("en_US.UTF-8".into()), it), "en");
+        assert_eq!(resolve("en", None, it), "en");
+        assert_eq!(resolve("", None, || None), "en");
     }
 }
