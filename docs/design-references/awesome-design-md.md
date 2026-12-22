@@ -1,133 +1,133 @@
-# Riferimento di design: Awesome Design MD (Linear)
+# Design reference: Awesome Design MD (Linear)
 
-> **Stato: documento da leggere quando si decide, non una skill da invocare.** Nel repo non c'è
-> nessuna copia dei file di Linear o di Apple: qui c'è solo un riassunto e i link. Copiarli
-> richiede l'OK esplicito del responsabile (vedi «Se si vuole una copia nel repo»). Le regole di
-> finitura di Nidō stanno in [DESIGN-RULES.md](../DESIGN-RULES.md), approvata il 18 dicembre 2026; le voci «da decidere» restano aperte.
+> **Status: a document to read when deciding, not a skill to invoke.** The repo holds no
+> copy of Linear's or Apple's files: here there is only a summary and links. Copying them
+> requires the owner's explicit OK (see "If a copy in the repo is wanted"). Nidō's finishing
+> rules are in [DESIGN-RULES.md](../DESIGN-RULES.md), approved on 18 December 2026; the items "to decide" remain open.
 
-## Fonte e licenza
+## Source and license
 
 | | |
 | --- | --- |
 | Repo | <https://github.com/VoltAgent/awesome-design-md> |
-| Commit letto | `f263c872e7ca1d41581cfee762df0017ce9018cc` |
-| Letto il | 18 dicembre 2026 |
-| File principale | [`design-md/linear.app/DESIGN.md`](https://github.com/VoltAgent/awesome-design-md/blob/f263c872e7ca1d41581cfee762df0017ce9018cc/design-md/linear.app/DESIGN.md), 548 righe, **letto per intero** |
-| File da non usare | [`design-md/apple/DESIGN.md`](https://github.com/VoltAgent/awesome-design-md/blob/f263c872e7ca1d41581cfee762df0017ce9018cc/design-md/apple/DESIGN.md), 562 righe, **letto in parte**: descrizione, panoramica, sezione «Elevation & Depth», indice |
-| Raccolta | 134 cartelle in `design-md/` (contate) |
-| Licenza | MIT, «Copyright (c) 2026 VoltAgent» (file `LICENSE`, stesso commit) |
+| Commit read | `f263c872e7ca1d41581cfee762df0017ce9018cc` |
+| Read on | 18 December 2026 |
+| Main file | [`design-md/linear.app/DESIGN.md`](https://github.com/VoltAgent/awesome-design-md/blob/f263c872e7ca1d41581cfee762df0017ce9018cc/design-md/linear.app/DESIGN.md), 548 lines, **read in full** |
+| File not to use | [`design-md/apple/DESIGN.md`](https://github.com/VoltAgent/awesome-design-md/blob/f263c872e7ca1d41581cfee762df0017ce9018cc/design-md/apple/DESIGN.md), 562 lines, **read in part**: description, overview, "Elevation & Depth" section, index |
+| Collection | 134 folders in `design-md/` (counted) |
+| License | MIT, "Copyright (c) 2026 VoltAgent" (`LICENSE` file, same commit) |
 
-**Cosa copre la licenza, e cosa no.** La MIT è quella della raccolta di VoltAgent. Nel README, in
-CONTRIBUTING e in LICENSE non ho trovato nessuna dichiarazione su marchi, grafica o
-rapporto con i siti analizzati (ricerca di «trademark», «affiliat», «brand», «legal»). Quindi la
-licenza **non dà alcun diritto** sul marchio, sul logo, sui caratteri o sulle immagini di
-Linear o di Apple. I file descrivono lo stile di prodotti di terzi: usarli come riferimento di
-metodo va bene, imitarli fino a farsi scambiare per loro no.
+**What the license covers, and what it doesn't.** The MIT is that of VoltAgent's collection. In the README,
+CONTRIBUTING and LICENSE I found no statement about trademarks, graphics or
+relationship with the analyzed sites (searched for "trademark", "affiliat", "brand", "legal"). So the
+license **grants no right** over Linear's or Apple's trademark, logo, fonts or images.
+The files describe the style of third-party products: using them as a reference for
+method is fine, imitating them to the point of being mistaken for them isn't.
 
-## Cos'è
+## What it is
 
-Un file markdown, `DESIGN.md`, per sito analizzato: in testa token (colori, tipografia, raggi,
-spaziature, componenti, con `version: alpha`), poi testo su panoramica, colori, tipografia,
-layout, elevazione, forme, componenti, cosa fare e cosa non fare, comportamento a varie larghezze.
-Sono analisi di pagine pubbliche, non specifiche ufficiali delle aziende.
+One markdown file, `DESIGN.md`, per analyzed site: at the top tokens (colors, typography, radii,
+spacing, components, with `version: alpha`), then text on overview, colors, typography,
+layout, elevation, shapes, components, do's and don'ts, behavior at various widths.
+They are analyses of public pages, not official specifications of the companies.
 
-Il README della raccolta consiglia di **metterlo nella radice del progetto** perché un agente lo
-legga. Per Nidō **no**: un `DESIGN.md` nella radice o in `docs/` verrebbe letto come contesto di
-design del progetto, per esempio da Impeccable, che lo usa per controllare caratteri, colori,
-raggi e corpi del testo (vedi [impeccable.md](impeccable.md)). Per lo stesso motivo questo
-documento non si chiama `DESIGN.md`.
+The collection's README recommends **putting it in the project root** so an agent reads
+it. For Nidō **no**: a `DESIGN.md` in the root or in `docs/` would be read as the project's design
+context, for example by Impeccable, which uses it to check fonts, colors,
+radii and text sizes (see [impeccable.md](impeccable.md)). For the same reason this
+document isn't called `DESIGN.md`.
 
-## Perché Linear, e cosa è davvero
+## Why Linear, and what it really is
 
-Riferimento principale per **pulizia e sobrietà** di una finestra scura e discreta, per questi
-motivi, tutti dal file letto:
+Main reference for the **cleanliness and restraint** of a dark, discreet window, for these
+reasons, all from the file read:
 
-- tema scuro, superfici a gradini (`canvas`, `surface-1` … `surface-4`) con bordi da 1 px
-  (`hairline`): la gerarchia sta nei gradini e nei bordi, non nelle ombre («resists drop shadows
-  on dark almost entirely»);
-- **un solo accento** usato con parsimonia (marchio, azione principale, anello di focus, link);
-- un filo chiaro sul bordo superiore dei pannelli «sollevati»;
-- Inter indicata come sostituto libero del carattere proprietario;
-- griglia da 4 px e una scala di raggi con pochi gradini.
+- dark theme, stepped surfaces (`canvas`, `surface-1` … `surface-4`) with 1 px borders
+  (`hairline`): hierarchy is in the steps and borders, not in shadows ("resists drop shadows
+  on dark almost entirely");
+- **a single accent** used sparingly (brand, main action, focus ring, links);
+- a light line on the top edge of "raised" panels;
+- Inter indicated as a free substitute for the proprietary font;
+- a 4 px grid and a radius scale with few steps.
 
-**Attenzione: descrive il sito di marketing di Linear, non la sua app.** Le pagine analizzate sono
-home, `/intake`, `/pricing`, `/contact/sales`, `/build`. Il file stesso ammette, tra i limiti,
-che la palette ricca dell'app (priorità, etichette) non è documentata, e che mancano gli stati
-di errore dei campi. La «sobrietà dell'app» di Linear non è in questo file. Non descrive nemmeno
-movimento o transizioni (nessuna occorrenza di «animation», «transition», «motion», «duration»,
-«easing» o «spring»).
+**Careful: it describes Linear's marketing site, not its app.** The analyzed pages are
+home, `/intake`, `/pricing`, `/contact/sales`, `/build`. The file itself admits, among its limits,
+that the app's rich palette (priorities, labels) isn't documented, and that field error
+states are missing. Linear's "app restraint" isn't in this file. It doesn't describe
+motion or transitions either (no occurrence of "animation", "transition", "motion", "duration",
+"easing" or "spring").
 
-## Cosa prendiamo e cosa no
+## What we take and what we don't
 
-| Idea nel file | In Nidō | Dove cade in DESIGN-RULES |
+| Idea in the file | In Nidō | Where it falls in DESIGN-RULES |
 | --- | --- | --- |
-| Gerarchia con gradini di superficie e bordi da 1 px, non ombre | **Da considerare** per i pannelli interni. Nidō già li fa piatti con `1px solid var(--rule)` | 5 · Ombra e vetro |
-| Un solo accento, scarso | **Da discutere.** Nidō ha l'arancione e un blu fisso per «Consenti» | 3 · Colore per stato |
-| Un solo anello di focus (2 px, tinta dell'accento al 50%) | **Da considerare.** Nidō ne ha due diversi | 3 |
-| Filo chiaro sul bordo superiore dei pannelli | Già presente: `inset 0 1px 0 #ffffff17` in `.island` | 5 |
-| Scala di raggi con pochi gradini (4, 6, 8, 12, 16; 24 «raro») | **Da considerare.** Nidō ha 24, 14, 12, 999 e 6 px | 5 |
-| Colori di Linear (lavanda `#5e6ad2`, sfondo `#010102`) | **No.** Sono il suo marchio; Nidō ha i suoi (`app.css`) | — |
-| Caratteri di Linear | **No.** Sono proprietari; Nidō usa Inter e Share Tech Mono, già con licenza OFL | — |
-| «Nessun secondo colore con significato» | **No, come regola.** Nidō ha bisogno di colori di stato (in lavoro, serve l'utente, errore). Il file ne ha uno solo (il verde di successo), e dice che l'app ne usa di più senza descriverli | 3 |
-| «Niente ombre» | **Da decidere.** La pillola è una finestra trasparente e senza ombra di sistema: oggi l'ombra è in CSS | 5 |
-| «Non arrotondare i pulsanti a pillola» | **Da decidere.** «Consenti» e «Nega» sono a pillola (999 px) | 5 |
-| Layout, schermate di prodotto, prezzi, hero, margini ampi, bersagli di tocco da 40–44 px | **No.** Sono scelte di una pagina di marketing | — |
+| Hierarchy with surface steps and 1 px borders, not shadows | **To consider** for internal panels. Nidō already makes them flat with `1px solid var(--rule)` | 5 · Shadow and glass |
+| A single, scarce accent | **To discuss.** Nidō has orange and a fixed blue for "Allow" | 3 · Color per state |
+| A single focus ring (2 px, accent tint at 50%) | **To consider.** Nidō has two different ones | 3 |
+| Light line on the top edge of panels | Already there: `inset 0 1px 0 #ffffff17` in `.island` | 5 |
+| Radius scale with few steps (4, 6, 8, 12, 16; 24 "rare") | **To consider.** Nidō has 24, 14, 12, 999 and 6 px | 5 |
+| Linear's colors (lavender `#5e6ad2`, background `#010102`) | **No.** They are its brand; Nidō has its own (`app.css`) | — |
+| Linear's fonts | **No.** Proprietary; Nidō uses Inter and Share Tech Mono, already OFL licensed | — |
+| "No second color with a meaning" | **No, as a rule.** Nidō needs state colors (working, needs the user, error). The file has only one (success green), and says the app uses more without describing them | 3 |
+| "No shadows" | **To decide.** The pill is a transparent window without a system shadow: today the shadow is in CSS | 5 |
+| "Don't pill-round buttons" | **To decide.** "Allow" and "Deny" are pill-shaped (999 px) | 5 |
+| Layout, product screens, pricing, hero, wide margins, 40–44 px touch targets | **No.** They are choices of a marketing page | — |
 
-Non sono valori da copiare: il file dice come ragiona Linear, e Nidō deve decidere i suoi
+They aren't values to copy: the file says how Linear reasons, and Nidō must decide its own
 in DESIGN-RULES.
 
-## Perché non Apple
+## Why not Apple
 
-`design-md/apple/DESIGN.md` descrive un sito di marketing **fotografico**: sezioni a tutta
-larghezza che alternano sfondi chiari e scuri, e la foto del prodotto come protagonista. La
-descrizione del file dice «no shadows on chrome, only the one signature drop-shadow under product
-imagery», e la sezione sull'elevazione conferma: **una sola ombra in tutto il sistema, applicata alle
-foto**, mai a schede o pulsanti. Il solo sfondo sfocato è sulle barre fisse del sito, su un fondo
-chiaro all'80%. Non c'è una pillola scura di vetro che fluttua sopra un desktop.
+`design-md/apple/DESIGN.md` describes a **photographic** marketing site: full-width
+sections alternating light and dark backgrounds, with the product photo as the protagonist. The
+file's description says "no shadows on chrome, only the one signature drop-shadow under product
+imagery", and the elevation section confirms: **a single shadow in the whole system, applied to
+photos**, never to cards or buttons. The only blurred background is on the site's fixed bars, on an
+80% light ground. There is no dark glass pill floating over a desktop.
 
-Per i **materiali** (vetro, sfocatura, profondità, movimento ridotto) il riferimento è la skill
-`apple-design`, descritta in [apple-design.md](apple-design.md).
+For **materials** (glass, blur, depth, reduced motion) the reference is the
+`apple-design` skill, described in [apple-design.md](apple-design.md).
 
-## Quando leggerlo
+## When to read it
 
-- Quando si decidono raggi, superfici dei pannelli interni, bordi, anello di focus o uso
-  dell'accento, e serve un'idea sobria di confronto.
-- Una volta, per orientarsi, prima di approvare le regole di DESIGN-RULES che toccano quei punti.
+- When deciding radii, internal panel surfaces, borders, focus ring or use of
+  the accent, and a restrained idea to compare with is needed.
+- Once, to get oriented, before approving the DESIGN-RULES rules that touch those points.
 
-## Quando NON usarlo
+## When NOT to use it
 
-- Per **movimento e transizioni**: il file non ne parla.
-- Per **vetro e sfocatura**: non c'è una superficie come la pillola. Vedi apple-design.
-- Per i **personaggi Pixel**, la voce, i permessi o la logica: fuori dal suo campo.
-- Come **modello da riprodurre**: non copiare colori, caratteri, proporzioni o impaginazione di
-  Linear. Nidō ha una sua identità (PRODUCT.md: vetro scuro, personaggi Pixel, gufo arancione).
-- Come file da mettere nella radice o in `docs/` col nome `DESIGN.md`.
+- For **motion and transitions**: the file doesn't talk about them.
+- For **glass and blur**: there is no surface like the pill. See apple-design.
+- For the **Pixel characters**, voice, permissions or logic: outside its field.
+- As a **model to reproduce**: don't copy Linear's colors, fonts, proportions or layout.
+  Nidō has its own identity (PRODUCT.md: dark glass, Pixel characters, orange owl).
+- As a file to put in the root or in `docs/` under the name `DESIGN.md`.
 
-## Dove non è d'accordo con le regole di Nidō
+## Where it disagrees with Nidō's rules
 
-DESIGN-RULES è approvata (18 dicembre 2026) e questi punti toccano voci **da decidere**: non sono
-violazioni, sono differenze da risolvere lì.
+DESIGN-RULES is approved (18 December 2026) and these points touch items **to decide**: they aren't
+violations, they are differences to resolve there.
 
-1. **Accento.** Il file vieta un secondo accento cromatico (cita arancione, rosa e verde). Nidō ha
-   l'arancione dello stato «serve l'utente» e del gufo Claude, più il blu fisso di «Consenti».
-   Coincide con le incoerenze già annotate al punto 3 di DESIGN-RULES.
-2. **Ombra.** Il file preferisce non avere ombre; la pillola ne ha una (`0 5px 18px #040a1838`).
-   Punto 5.
-3. **Raggi e pulsanti.** Il file tiene i pulsanti a 8 px e dice «don't pill-round CTAs»; Nidō ha
-   pulsanti a pillola. Punto 5.
-4. **Nero.** Il file dice di non usare `#000000` come sfondo; Nidō usa `#040508` per la pillola e
-   `#0A0A0A` per il terminale (`--term`): non è in contrasto.
+1. **Accent.** The file forbids a second chromatic accent (it cites orange, pink and green). Nidō has
+   the orange of the "needs the user" state and of the Claude owl, plus the fixed blue of "Allow".
+   It matches the inconsistencies already noted at point 3 of DESIGN-RULES.
+2. **Shadow.** The file prefers not to have shadows; the pill has one (`0 5px 18px #040a1838`).
+   Point 5.
+3. **Radii and buttons.** The file keeps buttons at 8 px and says "don't pill-round CTAs"; Nidō has
+   pill buttons. Point 5.
+4. **Black.** The file says not to use `#000000` as background; Nidō uses `#040508` for the pill and
+   `#0A0A0A` for the terminal (`--term`): no conflict.
 
-## Se si vuole una copia nel repo
+## If a copy in the repo is wanted
 
-**Non fatta.** Serve l'OK esplicito del responsabile, per questo: il file descrive lo stile di un
-prodotto di terzi. Se arrivasse, la proposta è un file in `docs/design-references/` con un nome che
-non sia `DESIGN.md` (per le ragioni sopra), la licenza MIT della raccolta accanto, e una nota che
-dica che marchio e grafica non sono coperti. Il file originale resta linkato al commit letto.
+**Not done.** The owner's explicit OK is needed, because the file describes the style of a
+third-party product. If it came, the proposal is a file in `docs/design-references/` with a name that
+isn't `DESIGN.md` (for the reasons above), the collection's MIT license next to it, and a note saying
+that brand and graphics aren't covered. The original file stays linked at the commit read.
 
-## Verificato e non verificato
+## Verified and not verified
 
 | | |
 | --- | --- |
-| Verificato | repo, licenza e commit; esistenza e percorso dei due file; numero di cartelle (134); `linear.app/DESIGN.md` letto per intero; gli estratti citati di `apple/DESIGN.md`; assenza di dichiarazioni su marchi nei tre file di licenza e README; i valori di Nidō citati (letti in `desktop/src/`) |
-| Non verificato | il file `apple/DESIGN.md` riga per riga; il sito `getdesign.md`, a cui il README della cartella di Linear dice di aver spostato i dettagli; se i file riflettono il sito di Linear di oggi; il comando di controllo `npx @google/design.md lint` citato nel file; qualunque effetto di questi riferimenti sulla pillola in esecuzione |
+| Verified | repo, license and commit; existence and path of the two files; number of folders (134); `linear.app/DESIGN.md` read in full; the cited excerpts of `apple/DESIGN.md`; absence of trademark statements in the three license and README files; the Nidō values cited (read in `desktop/src/`) |
+| Not verified | the `apple/DESIGN.md` file line by line; the `getdesign.md` site, where the README of Linear's folder says it moved the details; whether the files reflect Linear's site of today; the check command `npx @google/design.md lint` cited in the file; any effect of these references on the running pill |

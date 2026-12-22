@@ -1,204 +1,204 @@
-# Riferimento di design: Impeccable
+# Design reference: Impeccable
 
-> **Stato: riferimento per la passata finale prima di un rilascio. Non fa parte del lavoro di
-> ogni giorno.** Nidō non installa Impeccable per nessuno. Le regole di finitura di Nidō stanno in
-> [DESIGN-RULES.md](../DESIGN-RULES.md) (approvata il 18 dicembre 2026; le voci «da decidere» restano aperte).
+> **Status: a reference for the final pass before a release. It isn't part of everyday
+> work.** Nidō doesn't install Impeccable for anyone. Nidō's finishing rules are in
+> [DESIGN-RULES.md](../DESIGN-RULES.md) (approved on 18 December 2026; the items "to decide" remain open).
 
-## Fonte e licenza
+## Source and license
 
 | | |
 | --- | --- |
 | Repo | <https://github.com/pbakaus/impeccable> |
-| Commit letto | `e27f603ee6259fd7a7bc1429b9006a1bb3f16bca` (README letto per le parti su comandi, rilevatore e installazione, non riga per riga) |
-| CLI provato | `impeccable` 4.13.16, da `npx` |
-| Documentazione | pagine su `impeccable.style/docs`: *Automatic design checks*, *Run a detector scan*, *Context files*, *Configuration & ignores* |
-| Letto e provato il | 18 dicembre 2026 |
-| Licenza | Apache-2.0 (file `LICENSE` del repo, stesso commit) |
+| Commit read | `e27f603ee6259fd7a7bc1429b9006a1bb3f16bca` (README read for the parts on commands, detector and installation, not line by line) |
+| CLI tried | `impeccable` 4.13.16, from `npx` |
+| Documentation | pages on `impeccable.style/docs`: *Automatic design checks*, *Run a detector scan*, *Context files*, *Configuration & ignores* |
+| Read and tried on | 18 December 2026 |
+| License | Apache-2.0 (the repo's `LICENSE` file, same commit) |
 
-Nessun file di Impeccable è copiato nel repo. Con Apache-2.0, se un giorno si copiasse codice o
-testo, vanno mantenuti licenza e avvisi.
+No Impeccable file is copied into the repo. With Apache-2.0, if one day code or
+text were copied, license and notices must be kept.
 
-## Cos'è
+## What it is
 
-Un insieme di comandi per agenti (`/impeccable …`, in Codex `$impeccable …`) per rivedere e
-rifinire interfacce web, più un rilevatore da terminale (`impeccable detect`) con regole fisse,
-senza modello e senza chiave API. Secondo il README: 24 comandi e 63 regole.
+A set of commands for agents (`/impeccable …`, in Codex `$impeccable …`) to review and
+polish web interfaces, plus a terminal detector (`impeccable detect`) with fixed rules,
+with no model and no API key. According to the README: 24 commands and 63 rules.
 
-I comandi che servono a Nidō sono quelli di revisione e di chiusura:
+The commands useful to Nidō are the review and closing ones:
 
-| Comando | Cosa fa (dal README) |
+| Command | What it does (from the README) |
 | --- | --- |
-| `/impeccable critique <bersaglio>` | revisione di usabilità con punteggio, con le cose da sistemare in ordine |
-| `/impeccable audit <bersaglio>` | rapporto tecnico su accessibilità, prestazioni, temi e adattamento, con livelli da P0 (blocca) a P3 (rifinitura) |
-| `/impeccable polish <bersaglio>` | ultimo passaggio prima del rilascio |
-| `npx impeccable detect <percorso o URL>` | solo il rilevatore, **funziona senza agente** |
+| `/impeccable critique <target>` | usability review with a score, with the things to fix in order |
+| `/impeccable audit <target>` | technical report on accessibility, performance, themes and responsiveness, with levels from P0 (blocking) to P3 (polish) |
+| `/impeccable polish <target>` | last pass before release |
+| `npx impeccable detect <path or URL>` | only the detector, **works without an agent** |
 
-Il README consiglia bersagli stretti: un singolo componente rivisto da vicino rende più di una
-pagina intera.
+The README recommends narrow targets: a single component reviewed up close yields more than a
+whole page.
 
-## A cosa serve in Nidō
+## What it is for in Nidō
 
-Come ultimo controllo prima di un rilascio, su due cose: un secondo parere sulla pillola (`critique`,
-`audit`, `polish`) e la scansione di segnali noti (`detect`). Non decide niente: segnala. Cosa
-si cambia lo stabilisce DESIGN-RULES.
+As a last check before a release, on two things: a second opinion on the pill (`critique`,
+`audit`, `polish`) and the scan for known signals (`detect`). It decides nothing: it flags. What
+changes is set by DESIGN-RULES.
 
-## Quando usarlo
+## When to use it
 
-- Una volta, a fine lavoro, prima di un rilascio, su un componente alla volta (per esempio
+- Once, at the end of the work, before a release, on one component at a time (for example
   `desktop/src/components/Pill.svelte`).
-- `detect` quando basta un controllo meccanico e non serve un agente.
+- `detect` when a mechanical check is enough and no agent is needed.
 
-## Quando NON usarlo
+## When NOT to use it
 
-- **Nel lavoro quotidiano.** Per questo l'hook automatico resta spento (sotto).
-- **`init` e `document`.** Scrivono `PRODUCT.md` e `DESIGN.md` (vedi «Contesto di prodotto»).
-- **I comandi che cambiano lo stile** (`bolder`, `colorize`, `overdrive`, `delight`, `typeset`…)
-  e **`live`**. Cambiano l'identità e il codice; `live` modifica il sorgente e riscrive le accettate.
-  L'identità di Nidō sta in PRODUCT.md e in DESIGN-RULES, non in una mano di un'altra skill.
-- **I personaggi Pixel, la voce, i permessi e i controlli nativi.** Fuori dal suo campo.
+- **In everyday work.** For this the automatic hook stays off (below).
+- **`init` and `document`.** They write `PRODUCT.md` and `DESIGN.md` (see "Product context").
+- **The commands that change the style** (`bolder`, `colorize`, `overdrive`, `delight`, `typeset`…)
+  and **`live`**. They change identity and code; `live` modifies the source and rewrites what is accepted.
+  Nidō's identity is in PRODUCT.md and DESIGN-RULES, not in another skill's hand.
+- **The Pixel characters, voice, permissions and native controls.** Outside its field.
 
-## Come lanciarlo, quando serve
+## How to launch it, when needed
 
-Comandi verificati sul README, sulla guida `--help` e provati il 18 dicembre 2026 (sezione
-«Cosa ho provato» per i risultati).
+Commands checked against the README and the `--help` guide and tried on 18 December 2026 (section
+"What I tried" for results).
 
 ```bash
-# Solo rilevatore: nessun agente, nessuna installazione nel repo
-npx impeccable detect desktop/src/              # sorgenti
-npx impeccable detect desktop/src/components/Pill.svelte   # un file
-npx impeccable detect --viewport 400x600 http://localhost:5173   # pagina renderizzata
+# Detector only: no agent, no installation in the repo
+npx impeccable detect desktop/src/              # sources
+npx impeccable detect desktop/src/components/Pill.svelte   # one file
+npx impeccable detect --viewport 400x600 http://localhost:5173   # rendered page
 
-# Con un agente, dopo un'installazione scelta dal responsabile
-/impeccable critique <un componente>
-/impeccable audit <un componente>
-/impeccable polish <un componente>
+# With an agent, after an installation chosen by the owner
+/impeccable critique <a component>
+/impeccable audit <a component>
+/impeccable polish <a component>
 ```
 
-- Il dev server di Nidō è quello di Vite: `npm run dev` da `desktop/`, porta 5173 di default.
-- Per la pagina renderizzata il rilevatore usa Chrome o Edge installati. Nel contenitore Linux in cui l'ho provato ho indicato
-  il Chromium installato con `CHROME_PATH`; senza non l'ho provato.
-- Codici di uscita: `0` nessun problema primario, `2` ci sono segnalazioni, `1` un bersaglio non è
-  stato analizzato. `--json` per l'uso in script, `--quiet` per il solo conteggio, `--no-advisory`
-  per nascondere gli avvisi.
-- `--viewport` esiste (documentato); la finestra di Nidō nasce 400 × 600, il rilevatore usa
-  1280 × 800 se non si dice altro. Con `400x600` **non l'ho provato**.
+- Nidō's dev server is Vite's: `npm run dev` from `desktop/`, port 5173 by default.
+- For the rendered page the detector uses an installed Chrome or Edge. In the Linux container where I tried it I pointed
+  at the installed Chromium with `CHROME_PATH`; without it I didn't try.
+- Exit codes: `0` no primary problem, `2` there are findings, `1` a target wasn't
+  analyzed. `--json` for use in scripts, `--quiet` for just the count, `--no-advisory`
+  to hide advisories.
+- `--viewport` exists (documented); Nidō's window starts at 400 × 600, the detector uses
+  1280 × 800 unless told otherwise. With `400x600` **I didn't try**.
 
-## L'hook automatico: come dire di no
+## The automatic hook: how to say no
 
-Il README dice del suo installatore: «Accept the hook. Say yes». **Per Nidō la risposta è no.** L'hook
-analizza ogni file di interfaccia a ogni modifica dell'agente (documentazione ufficiale: ganci
-`PostToolUse` e `Stop`; nelle installazioni di progetto vanno in `.claude/settings.local.json`).
+The README says of its installer: "Accept the hook. Say yes". **For Nidō the answer is no.** The hook
+analyzes every interface file at every change by the agent (official documentation: `PostToolUse`
+and `Stop` hooks; in project installations they go in `.claude/settings.local.json`).
 
-| Situazione | Cosa fare |
+| Situation | What to do |
 | --- | --- |
-| Prima installazione | `npx impeccable install --no-hooks` |
-| Aggiornamento | `npx impeccable update --no-hooks` |
-| Già installato con l'hook | `/impeccable hooks status`, poi `/impeccable hooks off` |
-| Un solo processo | variabile d'ambiente `IMPECCABLE_HOOK_DISABLED` (la documentazione dice che prevale sulla configurazione) |
+| First installation | `npx impeccable install --no-hooks` |
+| Update | `npx impeccable update --no-hooks` |
+| Already installed with the hook | `/impeccable hooks status`, then `/impeccable hooks off` |
+| A single process | environment variable `IMPECCABLE_HOOK_DISABLED` (the documentation says it takes precedence over configuration) |
 
-- Spegnere l'hook **non** spegne `detect` a mano, che resta disponibile.
-- **Installazione come plugin** (`/plugin marketplace add pbakaus/impeccable`, dal README): la
-  documentazione dice che i plugin «possono portare i propri hook». Se l'hook parta davvero o no con
-  quella via **non l'ho verificato**. Dopo un'installazione, controllare con `/hooks` in Claude Code.
-- **Cosa scrive l'installatore nel repo** (cartelle delle skill, `.impeccable/…`, impostazioni di
-  Claude Code) **non l'ho verificato**: non l'ho eseguito. Scegliere il tipo di installazione
-  (progetto o globale) e guardare `git status` prima di fare commit.
-- Telemetria: `npx impeccable telemetry status` mi ha risposto «not set yet. Nothing is sent until
-  you answer … or run telemetry on/off». Per spegnerla in anticipo: `npx impeccable telemetry off`.
-  La pagina sulla privacy **non l'ho letta**.
+- Turning the hook off does **not** turn off manual `detect`, which remains available.
+- **Installation as a plugin** (`/plugin marketplace add pbakaus/impeccable`, from the README): the
+  documentation says plugins "can bring their own hooks". Whether the hook really starts that
+  way **I haven't verified**. After an installation, check with `/hooks` in Claude Code.
+- **What the installer writes into the repo** (skill folders, `.impeccable/…`, Claude Code
+  settings) **I haven't verified**: I didn't run it. Choose the installation type
+  (project or global) and look at `git status` before committing.
+- Telemetry: `npx impeccable telemetry status` answered "not set yet. Nothing is sent until
+  you answer … or run telemetry on/off". To turn it off in advance: `npx impeccable telemetry off`.
+  The privacy page **I haven't read**.
 
-## Contesto di prodotto: `PRODUCT.md`
+## Product context: `PRODUCT.md`
 
-**Non lanciare `/impeccable init` e non creare `PRODUCT.md` nella radice.**
+**Don't launch `/impeccable init` and don't create `PRODUCT.md` in the root.**
 
-Prima di aggiungere `.agents/context/PRODUCT.md`, provato in una cartella temporanea con una
-copia di `docs/PRODUCT.md`: `npx impeccable context` ha scelto `docs/PRODUCT.md` come contesto di prodotto (`"productPath":"docs/PRODUCT.md"`). La
-documentazione elenca dove cerca, nell'ordine: radice, `.agents/context/`, `docs/`; usa la prima
-cartella che contiene un contesto. Quindi:
+Before adding `.agents/context/PRODUCT.md`, tried in a temporary folder with a
+copy of `docs/PRODUCT.md`: `npx impeccable context` chose `docs/PRODUCT.md` as product context (`"productPath":"docs/PRODUCT.md"`). The
+documentation lists where it looks, in order: root, `.agents/context/`, `docs/`; it uses the first
+folder that contains a context. So:
 
-- Senza il file nuovo, Impeccable leggerebbe la roadmap di Nidō come se fosse il suo `PRODUCT.md`. Non è nel formato
-  che si aspetta (pubblico, obiettivi, `## Platform`) e senza `## Platform` assume «web».
-- `/impeccable init` **scrive** quel file. Non so se aggiornerebbe `docs/PRODUCT.md` o ne creerebbe
-  uno nuovo nella radice (che avrebbe la precedenza). In nessuno dei due casi va fatto.
-- Un `DESIGN.md` nella radice o in `docs/` sarebbe usato dal rilevatore per controllare caratteri,
-  colori, raggi e corpi del testo. Per questo `docs/DESIGN-RULES.md` ha un nome diverso e la nota
-  su Awesome Design MD non si chiamerà `DESIGN.md`.
+- Without the new file, Impeccable would read Nidō's roadmap as if it were its `PRODUCT.md`. It isn't in the format
+  it expects (audience, goals, `## Platform`) and without `## Platform` it assumes "web".
+- `/impeccable init` **writes** that file. I don't know whether it would update `docs/PRODUCT.md` or create
+  a new one in the root (which would take precedence). In neither case should it be done.
+- A `DESIGN.md` in the root or in `docs/` would be used by the detector to check fonts,
+  colors, radii and text sizes. That is why `docs/DESIGN-RULES.md` has a different name and the note
+  on Awesome Design MD won't be called `DESIGN.md`.
 
-**Deciso dal responsabile il 18 dicembre 2026:** il contesto per Impeccable sta in
-[`.agents/context/PRODUCT.md`](../../.agents/context/PRODUCT.md), un file corto (pubblico, obiettivi,
-cos'è l'interfaccia, vincoli, impegni di marchio, termini, e `## Platform` con valore `web`: la
-documentazione elenca solo `web`, `ios`, `android`, `adaptive`, e l'interfaccia è una pagina in
-una finestra Tauri). Viene prima di `docs/` nell'ordine di ricerca, quindi `docs/PRODUCT.md` non
-viene più usato da Impeccable.
+**Decided by the owner on 18 December 2026:** the context for Impeccable is in
+[`.agents/context/PRODUCT.md`](../../.agents/context/PRODUCT.md), a short file (audience, goals,
+what the interface is, constraints, brand commitments, terms, and `## Platform` with value `web`: the
+documentation lists only `web`, `ios`, `android`, `adaptive`, and the interface is a page in
+a Tauri window). It comes before `docs/` in the search order, so `docs/PRODUCT.md` is no longer
+used by Impeccable.
 
-- Il file deriva da `docs/PRODUCT.md`, `AGENTS.md` e DESIGN-RULES e dice di non avere notizie sullo
-  stato del lavoro, così non invecchia. Se non concorda con `docs/PRODUCT.md`, vale quest'ultimo.
-- **Provato** in una cartella temporanea con una copia di entrambi i file: `npx impeccable context`
-  ora risolve `".agents/context/PRODUCT.md"` con `"platform":"web"`.
-- Il file lo legge solo Impeccable. Non l'ho aggiunto ad altro e non lo uso come fonte di prodotto.
-- Per il resto resta valido il divieto di `init` (potrebbe riscriverlo o crearne uno nella radice,
-  che avrebbe la precedenza) e di `document`.
+- The file derives from `docs/PRODUCT.md`, `AGENTS.md` and DESIGN-RULES and says it has no news about the
+  state of the work, so it doesn't age. If it disagrees with `docs/PRODUCT.md`, the latter applies.
+- **Tried** in a temporary folder with a copy of both files: `npx impeccable context`
+  now resolves `".agents/context/PRODUCT.md"` with `"platform":"web"`.
+- Only Impeccable reads the file. I haven't added it to anything else and don't use it as a product source.
+- Otherwise the ban on `init` still holds (it could rewrite it or create one in the root,
+  which would take precedence), and on `document`.
 
-## Limiti
+## Limits
 
-- **È pensato per pagine web.** Una finestra Tauri è una pagina dentro una finestra nativa.
-- **I file `.svelte` ricevono solo regole a espressioni regolari.** L'avviso della scansione dice
-  che i risultati sono «an undercount, not a clean bill of health». La documentazione propone di
-  trattare `.svelte` come HTML con `detector.extensions` in `.impeccable/config.json`: non l'ho
-  fatto, perché scrive nel repo.
-- **Alcuni controlli girano solo sulla pagina renderizzata:** contrasto e testi piccoli. Per questo
-  si punta al dev server (`http://localhost:5173`).
-- **Cosa una scansione del dev server non copre in una finestra nativa** (dal confronto con quello
-  che Nidō è; nessuno l'ho misurato):
-  - la finestra stessa: trasparente, sempre in primo piano, senza bordi, con la regione di
-    trascinamento (`desktop/src-tauri/tauri.conf.json`);
-  - il vetro sopra lo sfondo reale del desktop: nel browser la pagina non sta sopra niente, quindi
-    contrasto e leggibilità sul vetro non si possono giudicare;
-  - il motore di rendering: il rilevatore usa Chrome o Edge; Nidō gira su WebKitGTK, WKWebView o
-    WebView2, secondo il sistema;
-  - il ridimensionamento della finestra (`fit`) e il comportamento su Linux/X11, macOS e Windows;
-  - gli stati che richiedono un'azione (pannello aperto, permesso, bozza vocale, passaggio del
-    mouse): la scansione guarda la pagina caricata. Non so se può guidarla.
-- **Le regole sono generiche** (caratteri troppo comuni, gradienti, schede dentro schede). Sono
-  segnali, non verdetti.
-- `critique`, `audit` e `polish` sono comandi per l'agente: i loro giudizi non li ho provati.
+- **It is designed for web pages.** A Tauri window is a page inside a native window.
+- **`.svelte` files only get regular-expression rules.** The scan's warning says
+  the results are "an undercount, not a clean bill of health". The documentation suggests
+  treating `.svelte` as HTML with `detector.extensions` in `.impeccable/config.json`: I didn't
+  do it, because it writes into the repo.
+- **Some checks run only on the rendered page:** contrast and small text. That is why
+  you point at the dev server (`http://localhost:5173`).
+- **What a scan of the dev server doesn't cover in a native window** (from comparing with what
+  Nidō is; none measured):
+  - the window itself: transparent, always on top, borderless, with the drag
+    region (`desktop/src-tauri/tauri.conf.json`);
+  - the glass over the desktop's real background: in the browser the page sits over nothing, so
+    contrast and readability on the glass can't be judged;
+  - the rendering engine: the detector uses Chrome or Edge; Nidō runs on WebKitGTK, WKWebView or
+    WebView2, depending on the system;
+  - window resizing (`fit`) and behavior on Linux/X11, macOS and Windows;
+  - states that need an action (open panel, permission, voice draft, mouse
+    hover): the scan looks at the loaded page. I don't know if it can drive it.
+- **The rules are generic** (too common fonts, gradients, cards inside cards). They are
+  signals, not verdicts.
+- `critique`, `audit` and `polish` are commands for the agent: I haven't tried their judgments.
 
-## Cosa ho provato
+## What I tried
 
-Una **copia** di `desktop/src/` e di `desktop/` in una cartella temporanea fuori dal repo, il 18
-dicembre 2026, con `impeccable` 4.13.16. Il repo non è stato modificato; la cartella di lavoro,
-dopo la scansione dei sorgenti, conteneva solo `src/` (controllato con `ls -a`).
+A **copy** of `desktop/src/` and `desktop/` in a temporary folder outside the repo, on 18
+December 2026, with `impeccable` 4.13.16. The repo wasn't modified; the working folder,
+after the source scan, contained only `src/` (checked with `ls -a`).
 
-| Scansione | Risultato |
+| Scan | Result |
 | --- | --- |
-| `detect src/` (52 file, solo espressioni regolari) | 1 segnalazione: `overused-font`, riga 4 di `app.css` (Inter). 1 avviso: `bounce-easing`, `PillStrip.svelte` riga 69 (`cubic-bezier(.2, 1.42, .4, 1)`). |
-| `detect http://127.0.0.1:5173` (dev server di Vite, Chromium con `CHROME_PATH`, 1280 × 800) | 1 segnalazione: `tiny-text`, «11px body text». Codice di uscita 2. |
+| `detect src/` (52 files, regular expressions only) | 1 finding: `overused-font`, line 4 of `app.css` (Inter). 1 advisory: `bounce-easing`, `PillStrip.svelte` line 69 (`cubic-bezier(.2, 1.42, .4, 1)`). |
+| `detect http://127.0.0.1:5173` (Vite dev server, Chromium with `CHROME_PATH`, 1280 × 800) | 1 finding: `tiny-text`, "11px body text". Exit code 2. |
 
-Come leggerle:
-- **Inter** è il carattere dell'interfaccia di Nidō, fornito con licenza OFL
-  (`desktop/src/assets/fonts/`). È una scelta già presente. Se si tiene, la documentazione indica
-  `npx impeccable ignores add-value overused-font Inter --reason "…"`; **scrive in
-  `.impeccable/config.json`** (condiviso) o con `--local` in `config.local.json`. Non l'ho eseguito.
-- **L'avviso sul rimbalzo** coincide con il punto 1 di DESIGN-RULES (l'unica curva con
-  superamento di 1). Nessuna correzione in questa PR.
-- **11 px**: Nidō usa corpi di 11–14 px. DESIGN-RULES non ha una regola sui testi piccoli: da
-  decidere se serve.
-- Su questa pagina non so quali stati della pillola erano visibili: non ho guardato lo schermo
-  del browser, solo l'uscita del rilevatore.
+How to read them:
+- **Inter** is Nidō's interface font, shipped with an OFL license
+  (`desktop/src/assets/fonts/`). It is an existing choice. If kept, the documentation indicates
+  `npx impeccable ignores add-value overused-font Inter --reason "…"`; **it writes to
+  `.impeccable/config.json`** (shared) or with `--local` to `config.local.json`. I didn't run it.
+- **The bounce advisory** matches point 1 of DESIGN-RULES (the only curve with
+  overshoot above 1). No correction in this PR.
+- **11 px**: Nidō uses 11–14 px sizes. DESIGN-RULES has no rule on small text: to
+  be decided whether one is needed.
+- On this page I don't know which pill states were visible: I didn't look at the browser
+  screen, only at the detector's output.
 
-## Dove non è d'accordo con le regole di Nidō
+## Where it disagrees with Nidō's rules
 
-DESIGN-RULES è approvata (18 dicembre 2026) e questi punti toccano voci **da decidere**: non sono
-violazioni, sono differenze da risolvere lì.
+DESIGN-RULES is approved (18 December 2026) and these points touch items **to decide**: they aren't
+violations, they are differences to resolve there.
 
-1. `tiny-text` suggerisce almeno 14 px; Nidō usa 11–14 px. DESIGN-RULES non decide.
-2. `bounce-easing` consiglia curve esponenziali; PRODUCT.md dice «movimento breve a molla». Né
-   curva esponenziale né molla è deciso in DESIGN-RULES (punto 1).
-3. `overused-font` segnala Inter; Nidō la usa per scelta.
+1. `tiny-text` suggests at least 14 px; Nidō uses 11–14 px. DESIGN-RULES doesn't decide.
+2. `bounce-easing` recommends exponential curves; PRODUCT.md says "short spring motion". Neither
+   exponential curve nor spring is decided in DESIGN-RULES (point 1).
+3. `overused-font` flags Inter; Nidō uses it by choice.
 
-## Verificato e non verificato
+## Verified and not verified
 
 | | |
 | --- | --- |
-| Verificato | repo, licenza e commit; comandi `detect`, `--viewport`, `--json`, codici di uscita, `--no-hooks`, `hooks off`, ordine di ricerca di `PRODUCT.md` (sulle pagine della documentazione e con `context` in una cartella temporanea, con e senza `.agents/context/PRODUCT.md`); i due risultati della tabella (eseguiti) |
-| Non verificato | l'installazione (cosa scrive, con o senza `--no-hooks`); l'hook del plugin; `critique`, `audit`, `polish` su Nidō; `--viewport 400x600`; la scansione con Chrome o Edge su macOS e Windows; la privacy; cosa farebbe `init`; qualunque comportamento sulla finestra Tauri vera |
+| Verified | repo, license and commit; `detect`, `--viewport`, `--json` commands, exit codes, `--no-hooks`, `hooks off`, `PRODUCT.md` search order (on the documentation pages and with `context` in a temporary folder, with and without `.agents/context/PRODUCT.md`); the two results in the table (run) |
+| Not verified | the installation (what it writes, with or without `--no-hooks`); the plugin's hook; `critique`, `audit`, `polish` on Nidō; `--viewport 400x600`; the scan with Chrome or Edge on macOS and Windows; privacy; what `init` would do; any behavior on the real Tauri window |

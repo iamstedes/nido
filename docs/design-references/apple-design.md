@@ -1,123 +1,123 @@
-# Riferimento di design: apple-design
+# Design reference: apple-design
 
-> **Stato: riferimento da leggere, non regola.** Nidō non copia la skill nel repo e non la
-> installa per nessuno. Le regole di finitura di Nidō stanno in [DESIGN-RULES.md](../DESIGN-RULES.md)
-> (approvata il 18 dicembre 2026; le voci «da decidere» restano aperte).
+> **Status: a reference to read, not a rule.** Nidō doesn't copy the skill into the repo and doesn't
+> install it for anyone. Nidō's finishing rules are in [DESIGN-RULES.md](../DESIGN-RULES.md)
+> (approved on 18 December 2026; the items "to decide" remain open).
 
-## Fonte e licenza
+## Source and license
 
 | | |
 | --- | --- |
 | Repo | <https://github.com/emilkowalski/skills> |
-| File | `skills/apple-design/SKILL.md` (un solo file, 291 righe, 17 sezioni) |
-| Commit letto | `82d613b20ae1ef6e8c1951232d8f8edabf784f95` |
-| Letto il | 18 dicembre 2026, per intero |
-| Licenza | MIT, «Copyright (c) 2026 Emil Kowalski» (file `LICENSE` del repo, stesso commit) |
+| File | `skills/apple-design/SKILL.md` (a single file, 291 lines, 17 sections) |
+| Commit read | `82d613b20ae1ef6e8c1951232d8f8edabf784f95` |
+| Read on | 18 December 2026, in full |
+| License | MIT, "Copyright (c) 2026 Emil Kowalski" (the repo's `LICENSE` file, same commit) |
 
-La licenza copre il testo della skill. Se un giorno il file si copia nel repo, va copiato con la
-licenza accanto. Per ora non si copia.
+The license covers the skill's text. If one day the file is copied into the repo, it must be copied with the
+license next to it. For now it isn't copied.
 
-## Cos'è
+## What it is
 
-Una skill per agenti (Claude Code e simili) che raccoglie, per il web, i principi di interfaccia e
-di movimento «fluido» di Apple. Il file dichiara come fonti i talk WWDC: *Designing Fluid
-Interfaces* (2018), *The Details of UI Typography* (2020), *Designing Audio-Haptic Experiences* e
-*Principles of Great Design* (indicato dal file come WWDC 2026). **Non ho verificato i talk**: ho
-letto solo come li riassume la skill.
+A skill for agents (Claude Code and the like) that collects, for the web, Apple's principles of interface and
+"fluid" motion. The file declares as sources the WWDC talks: *Designing Fluid
+Interfaces* (2018), *The Details of UI Typography* (2020), *Designing Audio-Haptic Experiences* and
+*Principles of Great Design* (indicated by the file as WWDC 2026). **I didn't verify the talks**: I
+only read how the skill summarizes them.
 
-Dal file letto: non scarica né cita le pagine delle Human Interface Guidelines. Il solo link
-esterno è alla pagina di esempi dell'autore. Le sezioni sono: risposta immediata, manipolazione
-diretta, interrompibilità, molle, passaggio di velocità, proiezione della quantità di moto,
-coerenza spaziale, indizio nella direzione del gesto, bordi elastici, dettagli dei gesti,
-fluidità dei fotogrammi, materiali e profondità, feedback multimodale, movimento ridotto,
-tipografia, otto principi di progetto, processo.
+From the file read: it doesn't download or cite the Human Interface Guidelines pages. The only external
+link is to the author's examples page. The sections are: instant response, direct
+manipulation, interruptibility, springs, velocity handoff, momentum projection,
+spatial coherence, hinting in the direction of the gesture, rubber-banding, gesture details,
+frame fluidity, materials and depth, multimodal feedback, reduced motion,
+typography, eight design principles, process.
 
-Il testo è scritto per pagine web e usa la libreria Motion (`motion`, `framer-motion`) negli
-esempi. **Nidō non dipende da quella libreria**: `desktop/package.json` ha Svelte 5 e le API di
-Tauri, non Motion. Gli esempi vanno tradotti, e non aggiungo dipendenze in questa PR.
+The text is written for web pages and uses the Motion library (`motion`, `framer-motion`) in its
+examples. **Nidō doesn't depend on that library**: `desktop/package.json` has Svelte 5 and Tauri's
+APIs, not Motion. The examples need translating, and I don't add dependencies in this PR.
 
-## A cosa serve in Nidō
+## What it is for in Nidō
 
-Serve per decidere, a mano, tre cose sulla pillola: il movimento, il vetro, il movimento ridotto.
+It helps decide, by hand, three things about the pill: motion, glass, reduced motion.
 
-| Sezione della skill | Dove tocca Nidō | Regola in DESIGN-RULES |
+| Skill section | Where it touches Nidō | Rule in DESIGN-RULES |
 | --- | --- | --- |
-| §4 Molle (smorzamento 1,0 di base; rimbalzo solo se il gesto aveva slancio) | apertura e chiusura della pillola (`reveal` in `Pill.svelte`), ingrandimento del personaggio (`PillStrip.svelte`) | 1 · Molle invece di curve; 2 · Durate |
-| §3 Interrompibilità (partire dal valore a schermo; mai bloccare l'input) | `reveal` si inverte sul posto; PRODUCT.md chiede che la chiusura lasci il centro fermo | 4 · Niente che si sposti |
-| §7 Coerenza spaziale (uscire dalla stessa strada da cui si è entrati; origine ancorata) | il pannello nasce in alto al centro (`transform-origin: top center`) | 4 |
-| §12 Materiali e profondità (vetro come livello, mai due vetri chiari impilati, il materiale «si materializza») | `.island` in `Pill.svelte`: sfocatura, sfondo, ombra | 5 · Ombra e vetro |
-| §14 Movimento, trasparenza e contrasto ridotti | `prefers-reduced-motion`, `prefers-reduced-transparency`, `prefers-contrast` già gestiti in `Pill.svelte` | 5 e 6 |
-| §13 Feedback e §16 «Simplicity», «Craft» | uso generale per giudicare cosa togliere | 6 · Tutto il resto tolto |
+| §4 Springs (damping 1.0 by default; bounce only if the gesture had momentum) | opening and closing of the pill (`reveal` in `Pill.svelte`), character enlargement (`PillStrip.svelte`) | 1 · Springs instead of curves; 2 · Durations |
+| §3 Interruptibility (start from the on-screen value; never block input) | `reveal` reverses in place; PRODUCT.md asks closing to leave the center still | 4 · Nothing moves |
+| §7 Spatial coherence (leave the way you came; anchored origin) | the panel is born top center (`transform-origin: top center`) | 4 |
+| §12 Materials and depth (glass as a layer, never two light glasses stacked, the material "materializes") | `.island` in `Pill.svelte`: blur, background, shadow | 5 · Shadow and glass |
+| §14 Reduced motion, transparency and contrast | `prefers-reduced-motion`, `prefers-reduced-transparency`, `prefers-contrast` already handled in `Pill.svelte` | 5 and 6 |
+| §13 Feedback and §16 "Simplicity", "Craft" | general use to judge what to remove | 6 · Everything else removed |
 
-## Quando usarlo
+## When to use it
 
-- Quando si decide **come** si muove o si rende una superficie della pillola: apertura, chiusura,
-  ingrandimento, pannelli, vetro.
-- Quando si rivede una modifica al vetro o al movimento ridotto.
-- Come lista di domande da farsi, prima di scegliere un numero. La skill dà anche valori (per
-  esempio rispondenza 0,3–0,4 s, smorzamento 1,0), ma **sono valori di Apple per i gesti
-  sul tocco**: per Nidō vanno decisi in DESIGN-RULES, non copiati da qui.
+- When deciding **how** a pill surface moves or renders: opening, closing,
+  enlargement, panels, glass.
+- When reviewing a change to the glass or reduced motion.
+- As a list of questions to ask before choosing a number. The skill also gives values (for
+  example response 0.3–0.4 s, damping 1.0), but **they are Apple's values for touch
+  gestures**: for Nidō they are to be decided in DESIGN-RULES, not copied from here.
 
-## Quando NON usarlo
+## When NOT to use it
 
-- **Gesti, trascinamento, slancio, bordi elastici** (§2, §5, §6, §9, §10). La pillola si usa con
-  il mouse e la finestra si sposta con la regione di trascinamento di Tauri
-  (`data-tauri-drag-region`, solo quando non è bloccata al centro). Non c'è un gesto da inseguire a 1:1.
-- **I personaggi Pixel.** Cambiano fotogramma a scatti (`frameMs = 80`), per scelta. Le molle e la
-  fluidità della skill non si applicano. Per le pose vale Pixelcore (vedi `AGENTS.md`).
-- **Tipografia** (§15). Nidō usa Inter e Share Tech Mono con corpi fissi in pixel; la skill
-  chiede unità `rem` e il font di sistema. È una scelta di prodotto, non un errore.
-- **Principi di prodotto** (§16). Le regole di interazione di Nidō stanno in
-  [PRODUCT.md](../PRODUCT.md) (per esempio: «nessuna azione cambia destinatario mentre l'utente la
-  sta scegliendo»). Se la skill dice altro, vale PRODUCT.md.
-- **Voce, sessioni, permessi.** Non c'entra niente: non va usata per decidere su quelli.
-- Nelle sessioni su daemon, protocollo o voce non serve: la skill parte da sola solo se la
-  richiesta combacia con la sua descrizione, ma conviene non invocarla lì.
+- **Gestures, dragging, momentum, rubber-banding** (§2, §5, §6, §9, §10). The pill is used with
+  the mouse and the window moves with Tauri's drag region
+  (`data-tauri-drag-region`, only when not locked at center). There's no gesture to track 1:1.
+- **The Pixel characters.** They change frame in steps (`frameMs = 80`), by choice. The skill's springs and
+  fluidity don't apply. For poses, Pixelcore applies (see `AGENTS.md`).
+- **Typography** (§15). Nidō uses Inter and Share Tech Mono with fixed pixel sizes; the skill
+  asks for `rem` units and the system font. It's a product choice, not a mistake.
+- **Product principles** (§16). Nidō's interaction rules are in
+  [PRODUCT.md](../PRODUCT.md) (for example: "no action changes recipient while the user is
+  choosing it"). If the skill says otherwise, PRODUCT.md applies.
+- **Voice, sessions, permissions.** Nothing to do with it: it mustn't be used to decide about those.
+- In sessions on daemon, protocol or voice it isn't needed: the skill starts by itself only if the
+  request matches its description, but it's better not to invoke it there.
 
-## Dove non è d'accordo con le regole di Nidō
+## Where it disagrees with Nidō's rules
 
-DESIGN-RULES è approvata (18 dicembre 2026) ma i punti toccati qui sono tutti voci **da decidere**: finché
-non sono decise, questi non sono violazioni, sono differenze da risolvere lì. Nessuno è stato visto su un desktop vero; vengono dal confronto fra i due testi.
+DESIGN-RULES is approved (18 December 2026) but the points touched here are all items **to decide**: until
+they are decided, these aren't violations, they are differences to resolve there. None has been seen on a real desktop; they come from comparing the two texts.
 
-1. **Rimbalzo senza gesto.** La skill: rimbalzo solo dopo un gesto con slancio, «un menu che appare
-   con dissolvenza che rimbalza sembra sbagliato». Nidō: l'ingrandimento del personaggio al
-   passaggio del mouse usa `cubic-bezier(.2,1.42,.4,1)` (supera 1) senza alcun gesto di slancio.
-   Tocca la regola 1.
-2. **Movimento ridotto.** La skill: sostituire con dissolvenze brevi, «non vuol dire nessun
-   feedback». Nidō: con `prefers-reduced-motion` ogni animazione e transizione della pillola va a
-   zero e `reveal` dura 0 ms. Tocca la regola 6.
-3. **Oscillazioni lente.** La skill: evitare oscillazioni lente e ripetute vicino a 0,2 Hz. Nidō:
-   `breathe` dura 1,8 s con `alternate`, quindi un ciclo di 3,6 s (circa 0,28 Hz). È vicino alla
-   soglia. Tocca la regola 6.
-4. **Il vetro «si materializza».** La skill: animare insieme sfocatura e scala. Nidō: `reveal`
-   anima opacità e scorrimento di 10 px, non la sfocatura. Non è una contraddizione: è una
-   differenza da decidere nella regola 5.
+1. **Bounce without a gesture.** The skill: bounce only after a gesture with momentum, "a menu that fades in
+   and bounces feels wrong". Nidō: the character's enlargement on mouse hover
+   uses `cubic-bezier(.2,1.42,.4,1)` (goes above 1) without any momentum gesture.
+   Touches rule 1.
+2. **Reduced motion.** The skill: replace with short fades, "it doesn't mean no
+   feedback". Nidō: with `prefers-reduced-motion` every animation and transition of the pill goes to
+   zero and `reveal` lasts 0 ms. Touches rule 6.
+3. **Slow oscillations.** The skill: avoid slow, repeated oscillations near 0.2 Hz. Nidō:
+   `breathe` lasts 1.8 s with `alternate`, so a 3.6 s cycle (about 0.28 Hz). It is close to the
+   threshold. Touches rule 6.
+4. **The glass "materializes".** The skill: animate blur and scale together. Nidō: `reveal`
+   animates opacity and a 10 px slide, not the blur. It isn't a contradiction: it is a
+   difference to decide in rule 5.
 
-## Come installarla, se si vuole
+## How to install it, if wanted
 
-**In questa PR non è installato niente.** Le strade sono tre; la scelta è del responsabile.
-Il comando di una sola skill è copiato dalla guida `--help` del CLI (`skills`), non l'ho eseguito.
-Il README del repo di origine descrive le altre due.
+**Nothing is installed in this PR.** There are three routes; the choice is the owner's.
+The single-skill command is copied from the CLI's `--help` guide (`skills`), I didn't run it.
+The source repo's README describes the other two.
 
-| Strada | Comando | Vantaggi | Svantaggi |
+| Route | Command | Pros | Cons |
 | --- | --- | --- | --- |
-| **A. Solo apple-design, copiata** (consigliata) | `npx skills@latest add emilkowalski/skills --skill apple-design --agent claude-code --copy` | una sola skill di 23; il file resta una copia ferma al momento dell'installazione; stesso schema di Pixelcore in `AGENTS.md` | nessun aggiornamento automatico; il file rimanda a `../animation-performance/SKILL.md`, che non viene copiato |
-| **B. Tutto il repo o il plugin** | `npx skills@latest add emilkowalski/skills`, oppure in Claude Code `/plugin marketplace add emilkowalski/skills` e `/plugin install emil@emilkowalski` | aggiornamenti, e la skill `animation-performance` raggiungibile | 23 skill, molte fuori tema (React Native, la libreria di toast Sonner, `mobile-native`); con il plugin i nomi diventano `/emil:...` |
-| **C. Leggerla senza installarla** | aprire `SKILL.md` al commit sopra, oppure `npx skills use emilkowalski/skills@apple-design` | niente da installare | non parte da sola quando serve |
+| **A. apple-design only, copied** (recommended) | `npx skills@latest add emilkowalski/skills --skill apple-design --agent claude-code --copy` | just one skill of 23; the file stays a copy frozen at install time; same scheme as Pixelcore in `AGENTS.md` | no automatic updates; the file refers to `../animation-performance/SKILL.md`, which isn't copied |
+| **B. The whole repo or the plugin** | `npx skills@latest add emilkowalski/skills`, or in Claude Code `/plugin marketplace add emilkowalski/skills` and `/plugin install emil@emilkowalski` | updates, and the `animation-performance` skill reachable | 23 skills, many off topic (React Native, the Sonner toast library, `mobile-native`); with the plugin names become `/emil:...` |
+| **C. Read it without installing** | open `SKILL.md` at the commit above, or `npx skills use emilkowalski/skills@apple-design` | nothing to install | doesn't start by itself when needed |
 
-Da sapere prima di scegliere A o B:
-- Il CLI, di base, installa nel progetto e può scrivere un file di blocco (`skills-lock.json`) e
-  mandare un evento di telemetria. Le opzioni `--no-lockfile`, `--no-telemetry` e `--gitignore`
-  esistono (da `--help`). **Non ho verificato quali file crea davvero** perché non l'ho eseguito.
-- Se installata, la skill parte da sola quando una richiesta combacia con la sua descrizione (gesti,
-  molle, vetro, movimento ridotto). Il file non dice come invocarla a mano: il README dice
-  solo che le skill del plugin hanno il prefisso `/emil:`. `/apple-design` da solo **non è verificato**.
-- Senza richiesta, la skill risponde con una sola frase di benvenuto (§ «Initial Response»).
-- **Non usare varianti che scarichino le pagine HIG di Apple.** Questa non lo fa.
+To know before choosing A or B:
+- By default the CLI installs into the project and may write a lock file (`skills-lock.json`) and
+  send a telemetry event. The `--no-lockfile`, `--no-telemetry` and `--gitignore` options
+  exist (from `--help`). **I haven't verified which files it actually creates** because I didn't run it.
+- If installed, the skill starts by itself when a request matches its description (gestures,
+  springs, glass, reduced motion). The file doesn't say how to invoke it by hand: the README only says
+  that plugin skills have the `/emil:` prefix. `/apple-design` on its own **isn't verified**.
+- Without a request, the skill answers with a single welcome sentence (§ "Initial Response").
+- **Don't use variants that download Apple's HIG pages.** This one doesn't.
 
-## Verificato e non verificato
+## Verified and not verified
 
 | | |
 | --- | --- |
-| Verificato | repo, licenza, commit e percorso del file (clonato e letto l'18 dicembre 2026); le 23 skill del repo (`--list`, senza installare); le opzioni del CLI (`--help`); le sezioni della skill (lette per intero); i valori di Nidō citati (letti in `desktop/src/`) |
-| Non verificato | i talk WWDC; l'effetto di installare la skill in un progetto reale; l'invocazione `/apple-design`; cosa scrive il CLI nel repo; qualunque effetto della skill sulla pillola in esecuzione |
+| Verified | repo, license, commit and file path (cloned and read on 18 December 2026); the repo's 23 skills (`--list`, without installing); the CLI options (`--help`); the skill's sections (read in full); the Nidō values cited (read in `desktop/src/`) |
+| Not verified | the WWDC talks; the effect of installing the skill in a real project; the `/apple-design` invocation; what the CLI writes in the repo; any effect of the skill on the running pill |
