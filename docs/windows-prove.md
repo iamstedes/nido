@@ -1,17 +1,17 @@
-# Prove di Nidō su Windows 11
+# Testing Nidō on Windows 11
 
-Cosa c'è già: il daemon con Claude Code vero su un Windows 11 vero (fase 0, 13 dicembre: hook, permessi, domande,
-subagenti, [rapporto](phase0/report.md#windows-11-verifica-del-daemon)) e l'app compilata e avviata in una macchina
-virtuale senza Claude Code (19 dicembre, [registro](../desktop/README.md#windows-11-in-macchina-virtuale)).
-L'app intera con Claude Code vero è stata provata solo in una macchina virtuale, con RSCode al posto di VS Code
-([risultati](../desktop/README.md#windows-11-in-macchina-virtuale-prove-con-claude-code-e-rscode-19-dicembre-2026)).
-**Sul PC di lavoro e con VS Code non è ancora stata provata.** Questa è la lista delle prove, in
-ordine: se una delle prime tre fallisce, fermati lì e segna l'errore. Usa una cartella di prova senza dati di
-lavoro (per esempio `C:\nido-prova\alfa` e `C:\nido-prova\beta`).
+What already exists: the daemon with a real Claude Code on a real Windows 11 (phase 0, 13 December: hooks, permissions,
+questions, subagents, [report](phase0/report.md)) and the app built and started in a virtual
+machine without Claude Code (19 December, [log](../desktop/README.md)).
+The whole app with a real Claude Code has been tried only in a virtual machine, with RSCode instead of VS Code
+([results](../desktop/README.md)).
+**It has not been tried yet on the work PC or with VS Code.** This is the list of tests, in
+order: if one of the first three fails, stop there and note the error. Use a test folder with no work
+data (for example `C:\nido-test\alfa` and `C:\nido-test\beta`).
 
-## 0. Cosa serve sul PC
+## 0. What the PC needs
 
-In PowerShell (salta quello che hai già):
+In PowerShell (skip what you already have):
 
 ```powershell
 winget install Git.Git
@@ -23,10 +23,10 @@ winget install Kitware.CMake
 winget install LLVM.LLVM
 ```
 
-Nel programma di installazione dei Build Tools scegli **«Sviluppo di applicazioni desktop con C++»**. CMake e LLVM
-servono solo per la dettatura. WebView2 in Windows 11 c'è già. Chiudi e riapri PowerShell alla fine.
+In the Build Tools installer choose **"Desktop development with C++"**. CMake and LLVM
+are needed only for dictation. Windows 11 already has WebView2. Close and reopen PowerShell at the end.
 
-## 1. Compilare
+## 1. Build
 
 ```powershell
 git clone https://github.com/iamstedes/nido.git
@@ -36,98 +36,98 @@ npm run sidecar
 npm run tauri build -- --debug --no-bundle --features voice-audio,voice-whisper-rs,voice-download
 ```
 
-`voice-download` scarica il modello di whisper al primo uso (circa 490 MB per `small`) e lo tiene solo se
-l'hash è quello fissato nel codice. L'app è `src-tauri\target\debug\nido.exe`, con `agentctl.exe`
-accanto.
+`voice-download` downloads the whisper model on first use (about 490 MB for `small`) and keeps it only if
+its hash is the one pinned in the code. The app is `src-tauri\target\debug\nido.exe`, with `agentctl.exe`
+next to it.
 
 ### Installer
 
-`npm run tauri build -- --bundles nsis` (con le stesse `--features` se vuoi la dettatura) crea
-`src-tauri\target\release\bundle\nsis\Nido_<versione>_x64-setup.exe`: per utente, senza amministratore, **non
-firmato**, in italiano o in inglese secondo la lingua di Windows. Nome, icona e immagini stanno in
-`desktop/src-tauri/tauri.windows.conf.json` e `desktop/src-tauri/installer/`. La cartella è `Nido`, senza «ō»,
-perché il percorso finisce negli hook di Claude e un percorso con quel carattere non è provato.
+`npm run tauri build -- --bundles nsis` (with the same `--features` if you want dictation) creates
+`src-tauri\target\release\bundle\nsis\Nido_<version>_x64-setup.exe`: per user, without administrator, **not
+signed**, in Italian or English depending on the language of Windows. Name, icon and images are in
+`desktop/src-tauri/tauri.windows.conf.json` and `desktop/src-tauri/installer/`. The folder is `Nido`, without "ō",
+because the path ends up in Claude's hooks and a path with that character hasn't been tried.
 
-La disinstallazione **non toglie gli hook**: prima lancia
+Uninstalling **does not remove the hooks**: first run
 `& "$env:LOCALAPPDATA\Nido\agentctl.exe" uninstall-hooks claude`.
 
-**Provato il 21 dicembre 2026:** installer creato su Linux con `cargo-xwin`; le prime due pagine viste in Wine, in
-italiano e in inglese. L'installazione completa, la disinstallazione e l'app **non sono provate su Windows**.
-Per la dettatura, da Linux servono Clang 19 o successivo e il runtime C++ statico per tutto (`+crt-static`,
-`build.windows.staticVCRuntime: false` e whisper.cpp con `/MT`).
+**Tested on 21 December 2026:** installer built on Linux with `cargo-xwin`; the first two pages seen in Wine, in
+Italian and in English. The complete installation, the uninstallation and the app **have not been tried on Windows**.
+For dictation, from Linux you need Clang 19 or later and the static C++ runtime for everything (`+crt-static`,
+`build.windows.staticVCRuntime: false` and whisper.cpp with `/MT`).
 
-## Prova guidata: le cinque prove importanti
+## Guided test: the five important tests
 
-Dentro Nidō: **Impostazioni → «Prova guidata» → «Comincia»**. Non parte mai da sola. Mostra una prova per volta e
-copre le righe 5–6, 11, 12, 18 e 19 della tabella qui sotto, nella parte che riguarda queste azioni:
+Inside Nidō: **Settings → "Guided test" → "Start"**. It never starts by itself. It shows one test at a time and
+covers rows 5–6, 11, 12, 18 and 19 of the table below, in the part that concerns these actions:
 
-1. apri una sessione e Nidō la vede (per il primo giro: plugin Claude di VS Code);
-2. rispondi da Nidō a un permesso;
-3. rispondi a una domanda a scelta;
-4. manda un messaggio con due sessioni aperte, cambiando finestra;
-5. «Porta in primo piano».
+1. open a session and Nidō sees it (first round: Claude plugin of VS Code);
+2. answer a permission from Nidō;
+3. answer a multiple choice question;
+4. send a message with two sessions open, switching window;
+5. "Bring to front".
 
-La guida osserva e basta: invii, approvi e rispondi tu, con i soliti pulsanti. Puoi saltare una prova, uscire e
-riprendere dalle impostazioni, anche dopo aver chiuso Nidō.
+The guide only watches: you send, approve and answer, with the usual buttons. You can skip a test, leave and
+resume from the settings, also after closing Nidō.
 
-- **«Verificato da Nidō»** è solo ciò che dicono gli eventi: la sessione è comparsa, il permesso è stato deciso da
-  qui, la domanda si è chiusa, il daemon dà il messaggio per consegnato.
-- **«Detto da te»** è il resto: quante volte è arrivato il messaggio, se l'altra sessione l'ha ricevuto, quale
-  finestra è venuta avanti. Un messaggio partito non basta mai per dire «riuscita».
-- **«Non possibile qui»** è un limite che Nidō conosce. Nel plugin di VS Code è atteso per la domanda (si legge, si
-  risponde in Claude) e, se la casella non funziona, per l'invio (solo copia).
+- **"Verified by Nidō"** is only what the events say: the session appeared, the permission was decided from
+  here, the question closed, the daemon reports the message as delivered.
+- **"Told by you"** is the rest: how many times the message arrived, whether the other session got it, which
+  window came forward. A message that left is never enough to say "passed".
+- **"Not possible here"** is a limit Nidō knows. In the VS Code plugin it is expected for the question (you read it,
+  you answer in Claude) and, if the inbox doesn't work, for sending (copy only).
 
-Alla fine premi **«Copia il riepilogo»** e incollalo dove tieni gli esiti. Contiene sistema, versioni di Nidō e di
-Claude Code, stato degli hook, tipo di sessione, esito e motivo di ogni prova. Non contiene testi, comandi, titoli,
-cartelle, percorsi, nomi o identificativi, e Nidō non lo spedisce. Con la demo c'è scritto «FINTA»: non vale come prova.
-Se il daemon è compilato con `npm run sidecar`, la sua versione è «dev»: aggiungi tu il commit.
+At the end press **"Copy the report"** and paste it where you keep the results. It holds system, versions of Nidō and
+Claude Code, state of the hooks, session type, outcome and reason of each test. It holds no texts, commands, titles,
+folders, paths, names or identifiers, and Nidō doesn't send it. With the demo it says "FAKE": it doesn't count as a test.
+If the daemon is built with `npm run sidecar`, its version is "dev": add the commit yourself.
 
-**Stato: la guida è provata solo con vitest e in Chromium con `agentctl desk-mock`, non con Claude Code vero né su
-Windows.** Le altre righe della tabella si compilano ancora a mano.
+**State: the guide has been tried only with vitest and in Chromium with `agentctl desk-mock`, not with a real Claude
+Code nor on Windows.** The other rows of the table are still filled in by hand.
 
-## Prove
+## Tests
 
-Segna **ok**, **no** o **non provata**, e per i «no» copia il messaggio di errore. Non copiare il token degli hook.
+Mark **ok**, **no** or **not tried**, and for the "no" copy the error message. Don't copy the hooks' token.
 
-| # | Prova | Atteso | Esito e note |
+| # | Test | Expected | Result and notes |
 |---|---|---|---|
-| 1 | La compilazione finisce | nessun errore | |
-| 2 | L'app si apre e la pillola si vede | pillola sopra le altre finestre | |
-| 3 | Al primo avvio premi «Usa i miei agenti» | l'app si collega al daemon vero (è il punto più a rischio: il collegamento usa un socket unix mai provato su Windows) | |
-| 4 | «Mostra cosa cambia», poi «Installa gli hook di Claude Code». Valgono per **tutte** le sessioni Claude del PC | «Fatto: hook scritti in …» | |
-| 5 | Pulsante **+** sulla cartella `alfa` | si apre Windows Terminal con Claude, e la sessione compare in Nidō | |
-| 6 | Seconda sessione su `beta`. Scrivi un messaggio per `alfa`, passa a un'altra finestra, premi «Invia» | arriva **una volta** ad `alfa`, niente a `beta` | |
-| 7 | Scrivi per `beta`, chiudi la sua sessione, premi «Invia» | la bozza resta, nessuno riceve il testo | |
-| 8 | Apri `claude` a mano in un terminale e mandagli un messaggio da Nidō | senza la prova 19 **solo copia**; con gli hook installati e la prova 19, invio diretto | |
-| 9 | Aggiungi a `$PROFILE` la funzione qui sotto, apri un terminale nuovo, scrivi `claude`, invia da Nidō | invio diretto | |
-| 10 | Sessione nell'app desktop di Claude | compare al primo messaggio; segna se l'invio c'è | |
-| 11 | Fai chiedere a Claude un permesso | compare anche in Nidō e il tuo clic vale | |
-| 12 | Fai fare a Claude una domanda a scelta singola e usa «Scegli» | la risposta arriva giusta | |
-| 13 | «Oggi» e «Cosa è successo mentre ero via?» dopo un paio di lavori | gli eventi ci sono e si leggono bene | |
-| 14 | Dettatura: tieni premuta la scorciatoia con un'altra finestra davanti, di' una frase con un termine inglese | bozza giusta, inviata solo se premi «Invia» | |
-| 15 | Premi e rilascia senza parlare | nessuna bozza | |
-| 16 | Finestra: passa il puntatore sugli animaletti; scala dello schermo al 150%; secondo monitor se c'è | nome sull'animaletto giusto, niente finestre tagliate | |
-| 17 | Chiudi il daemon e usa Claude | Claude lavora normalmente | |
-| 18 | Sessione nel plugin Claude di VS Code: fai lavorare Claude, poi fagli chiedere un permesso | compare in Nidō; segna come si chiama la sessione, se il permesso si approva da Nidō, se l'invio c'è e se «Porta in primo piano» apre la finestra di VS Code giusta. Con la sessione ancora aperta lancia `agentctl.exe desk-diagnose --out nido-diagnosi.txt` e allega il file | |
-| 19 | **Casella su Windows** (invio senza `agentctl run`). Hook installati (prova 4). Apri **dopo** gli hook una sessione nel plugin Claude di RSCode/VS Code (poi, in prove separate, `claude` a mano e l'app desktop). Fai fare a Claude un primo lavoro, così gira un hook. Da Nidō invia «prova casella uno» alla sessione. Poi con due sessioni aperte, passa a un'altra finestra e invia ancora. Poi riprendi la sessione (`claude --resume`) e invia ancora. Con `claude --version` ≥ 2.1.234 | la sessione mostra «invia» (`desk-diagnose`: `sendVia: inbox`); il messaggio arriva **una volta** alla sessione scelta e a nessun'altra; Claude lo legge come messaggio di un'altra sessione; dopo la ripresa l'invio funziona solo dopo il suo primo hook. Segna: il percorso della pipe in `/status` («Peer address», senza token), se compare `fallback: check`, se `sessions/<pid>.json` ha `messagingSocketPath`. **Mai copiare il token.** | |
+| 1 | The build finishes | no errors | |
+| 2 | The app opens and the pill shows | pill above the other windows | |
+| 3 | At first run press "Use my agents" | the app connects to the real daemon (the riskiest point: the connection uses a unix socket never tried on Windows) | |
+| 4 | "Show what changes", then "Install the Claude Code hooks". They apply to **all** Claude sessions on the PC | "Done: hooks written to …" | |
+| 5 | **+** button on folder `alfa` | Windows Terminal opens with Claude, and the session appears in Nidō | |
+| 6 | Second session on `beta`. Write a message for `alfa`, switch to another window, press "Send" | arrives **once** at `alfa`, nothing at `beta` | |
+| 7 | Write for `beta`, close its session, press "Send" | the draft stays, nobody gets the text | |
+| 8 | Open `claude` by hand in a terminal and send it a message from Nidō | without test 19 **copy only**; with the hooks installed and test 19, direct send | |
+| 9 | Add the function below to `$PROFILE`, open a new terminal, type `claude`, send from Nidō | direct send | |
+| 10 | Session in the Claude desktop app | appears at the first message; note whether there is a send | |
+| 11 | Make Claude ask for a permission | it appears in Nidō too and your click counts | |
+| 12 | Make Claude ask a single choice question and use "Choose" | the answer arrives right | |
+| 13 | "Today" and "What happened while I was away?" after a couple of jobs | the events are there and read well | |
+| 14 | Dictation: hold the shortcut with another window in front, say a sentence with an English term | right draft, sent only if you press "Send" | |
+| 15 | Press and release without speaking | no draft | |
+| 16 | Window: hover over the little animals; screen scale at 150%; second monitor if there is one | name on the right animal, no cut windows | |
+| 17 | Close the daemon and use Claude | Claude works normally | |
+| 18 | Session in the Claude plugin of VS Code: make Claude work, then make it ask for a permission | appears in Nidō; note what the session is called, whether the permission can be approved from Nidō, whether there is a send and whether "Bring to front" opens the right VS Code window. With the session still open run `agentctl.exe desk-diagnose --out nido-diagnosis.txt` and attach the file | |
+| 19 | **Inbox on Windows** (send without `agentctl run`). Hooks installed (test 4). Open **after** the hooks a session in the Claude plugin of RSCode/VS Code (then, in separate tests, `claude` by hand and the desktop app). Have Claude do a first job, so a hook runs. From Nidō send "inbox test one" to the session. Then with two sessions open, switch to another window and send again. Then resume the session (`claude --resume`) and send again. With `claude --version` ≥ 2.1.234 | the session shows "send" (`desk-diagnose`: `sendVia: inbox`); the message arrives **once** at the chosen session and at no other; Claude reads it as a message from another session; after resuming, the send works only after its first hook. Note: the pipe path in `/status` ("Peer address", without token), whether `fallback: check` appears, whether `sessions/<pid>.json` has `messagingSocketPath`. **Never copy the token.** | |
 
-Funzione per la prova 9 (`notepad $PROFILE`; `agentctl` deve essere nel `PATH`, altrimenti scrivi il percorso
-completo):
+Function for test 9 (`notepad $PROFILE`; `agentctl` must be in `PATH`, otherwise write the full
+path):
 
 ```powershell
 function claude { agentctl run claude @args }
 ```
 
-Con i criteri predefiniti di Windows (`Get-ExecutionPolicy` dice `Restricted`) il profilo **non si carica** e
-PowerShell lo dice all'apertura del terminale. Scrivilo nell’esito della prova 9, senza cambiare il criterio;
-si può comunque inviare aprendo la sessione dal **+** (prova 5) o scrivendo `agentctl run claude`. Allargare
-il criterio è una scelta di chi usa il PC
-([dettagli](desk-protocol.md#invio-diretto-agentctl-run)).
+With Windows' default policy (`Get-ExecutionPolicy` says `Restricted`) the profile **does not load** and
+PowerShell says so when the terminal opens. Write it in the result of test 9, without changing the policy;
+you can still send by opening the session from **+** (test 5) or typing `agentctl run claude`. Loosening
+the policy is the choice of whoever uses the PC
+([details](desk-protocol.md)).
 
-## Alla fine
+## At the end
 
-Con la sessione VS Code ancora aperta, lancia `agentctl.exe desk-diagnose --out nido-diagnosi.txt` e allega il file: dice come Nidō vede le sessioni (hook, processi, capacità, ultimi eventi). È di sola lettura e non contiene prompt, risposte, titoli delle sessioni né il token degli hook; dai un'occhiata prima di inviarlo.
+With the VS Code session still open, run `agentctl.exe desk-diagnose --out nido-diagnosis.txt` and attach the file: it says how Nidō sees the sessions (hooks, processes, capabilities, latest events). It is read-only and holds no prompts, answers, session titles or the hooks' token; have a look before sending it.
 
-Se non vuoi tenere Nidō su quel PC, togli gli hook (`agentctl.exe uninstall-hooks claude`) e la riga aggiunta a `$PROFILE`.
+If you don't want to keep Nidō on that PC, remove the hooks (`agentctl.exe uninstall-hooks claude`) and the line added to `$PROFILE`.
 
-Con gli esiti, scrivi anche la versione di Windows, di Claude Code (`claude --version`) e quale terminale hai usato.
+With the results, also write the version of Windows, of Claude Code (`claude --version`) and which terminal you used.
