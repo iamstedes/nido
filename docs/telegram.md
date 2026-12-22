@@ -1,60 +1,61 @@
-# Nidō su Telegram
+# Nidō on Telegram
 
-Con Telegram ricevi sul telefono gli avvisi delle sessioni e rispondi da lì. È spento finché non lo
-colleghi tu. Funziona mentre Nidō è acceso sul computer, e solo con il nuovo `agentctl`
-([BACKEND-NOSTRO.md](BACKEND-NOSTRO.md)).
+With Telegram you get the sessions' notices on your phone and answer from there. It is off until you
+connect it. It works while Nidō is running on the computer, and only with the new `agentctl`
+([BACKEND-NOSTRO.md](BACKEND-NOSTRO.md)). The bot writes in the computer's language: the examples below
+are in English, and the Italian commands (`/sessioni`, `/pausa`, `/riprendi`) work too.
 
-## Collegarlo
+## Connecting it
 
-Sul computer:
+On the computer:
 
 ```sh
-agentctl telegram setup    # chiede il token del bot e mostra un codice
+agentctl telegram setup    # asks for the bot's token and shows a code
 agentctl telegram status
-agentctl telegram off      # scollega e cancella il token da questo computer
+agentctl telegram off      # disconnects and deletes the token from this computer
 ```
 
-`setup` spiega i passi: crei un bot tuo con @BotFather, incolli il token, apri il collegamento con il
-codice e confermi sul computer che sei tu. Il codice vale cinque minuti e una volta sola.
+`setup` explains the steps: you create a bot of your own with @BotFather, paste the token, open the link with
+the code and confirm on the computer that it is you. The code is valid for five minutes and works once.
 
-## Che cosa fa
+## What it does
 
-| Quando | Che cosa arriva | Che cosa puoi fare |
+| When | What arrives | What you can do |
 | --- | --- | --- |
-| Una sessione chiede un permesso | cartella, strumento, comando | **Approva** o **Nega** |
-| Una sessione fa una domanda | domanda e opzioni | scegliere un numero o rispondere a parole, se la sessione lo permette |
-| Una sessione ha finito, ha un errore o aspetta | un avviso | leggere l'ultima risposta, scrivere alla sessione |
+| A session asks for permission | folder, tool, command | **Approve** or **Deny** |
+| A session asks a question | question and options | pick a number or answer in words, if the session allows it |
+| A session has finished, has an error or is waiting | a notice | read the last answer, write to the session |
 
-- Per scrivere a una sessione **rispondi a un suo messaggio**. `/sessioni` le elenca. Un testo che non
-  risponde a niente non viene mandato.
-- «Consegnato» compare solo se il servizio conferma. Si può scrivere solo alle sessioni a cui può
-  scrivere anche l'app; per le altre, Nidō dice perché.
-- `/pausa` ferma gli avvisi, permessi compresi; `/riprendi` li riaccende.
-- Un permesso aspetta 45 secondi, poi si risponde sul computer. Per avere più tempo, in `config.json`:
-  `{"desk": {"permissionWaitSeconds": 80}}`. Oltre i 90 secondi Claude Code smette comunque di aspettare.
+- To write to a session, **reply to one of its messages**. `/sessions` lists them. A text that isn't a
+  reply to anything is not sent.
+- "Delivered" appears only if the service confirms it. You can write only to the sessions the app can
+  write to as well; for the others, Nidō says why.
+- `/pause` stops the notices, permissions included; `/resume` turns them back on.
+- A permission waits 45 seconds, then you answer on the computer. For more time, in `config.json`:
+  `{"desk": {"permissionWaitSeconds": 80}}`. Past 90 seconds Claude Code stops waiting anyway.
 
-## Sicurezza
+## Security
 
-- Nidō chiama Telegram; nessuno può chiamare Nidō. Non si apre nessuna porta.
-- Si ascolta **una sola persona, in una sola chat privata**. Tutto il resto viene ignorato.
-- Un permesso si approva solo con il bottone di quella richiesta. Se il comando è troppo lungo per
-  vederlo tutto, si può solo negare.
-- Un messaggio arrivato con più di due minuti di ritardo non viene mandato alla sessione. Dopo un
-  riavvio i vecchi bottoni non fanno più niente.
-- Se Nidō si interrompe mentre lavora un messaggio, il messaggio può perdersi ma non arriva due volte.
-- Cartella, titolo, comandi e domande **passano dai server di Telegram**, e le chat con i bot non sono
-  cifrate da un capo all'altro. Il testo delle risposte parte solo se lo chiedi. Chiavi e token
-  riconosciuti sono nascosti, ma il filtro non può riconoscerli tutti.
-- Chi ha in mano il tuo Telegram può approvare permessi. Usa il blocco del telefono e la verifica in due
-  passaggi di Telegram.
-- Il token sta in `nido-telegram.json`, nella cartella dei dati di Nidō, leggibile solo da te. Se lo perdi,
-  annullalo con `/revoke` a @BotFather.
+- Nidō calls Telegram; nobody can call Nidō. No port is opened.
+- Only **one person, in one private chat** is listened to. Everything else is ignored.
+- A permission is approved only with the button of that request. If the command is too long to see
+  in full, it can only be denied.
+- A message that arrives more than two minutes late is not sent to the session. After a
+  restart the old buttons do nothing.
+- If Nidō stops while handling a message, the message may be lost but doesn't arrive twice.
+- Folder, title, commands and questions **go through Telegram's servers**, and chats with bots are not
+  end-to-end encrypted. The text of answers is sent only if you ask for it. Recognised keys and tokens
+  are hidden, but the filter can't recognise all of them.
+- Whoever holds your Telegram can approve permissions. Use the phone's lock and Telegram's two-step
+  verification.
+- The token is in `nido-telegram.json`, in Nidō's data folder, readable only by you. If you lose it,
+  cancel it with `/revoke` to @BotFather.
 
-## Che cosa è stato provato
+## What was tested
 
-Il 22 dicembre 2026, su Linux: test automatici con un Telegram finto e il servizio vero (approvare,
-negare, leggere la risposta) e con un servizio finto (testo alla sessione giusta una volta sola, domande,
-estranei ignorati, pausa, scollegamento). Campi e limiti sono stati controllati sulla documentazione
-ufficiale.
+On 22 December 2026, on Linux: automated tests with a fake Telegram and the real service (approve,
+deny, read the answer) and with a fake service (text to the right session exactly once, questions,
+strangers ignored, pause, disconnect). Fields and limits were checked against the official
+documentation.
 
-**Non provato:** un bot vero, un telefono vero, Claude Code vero, Windows e macOS (solo compilati).
+**Not tested:** a real bot, a real phone, real Claude Code, Windows and macOS (compiled only).

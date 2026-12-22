@@ -1,60 +1,59 @@
-# Nidō: contesto per Impeccable
+# Nidō: context for Impeccable
 
-Questo file serve solo a Impeccable (vedi [docs/design-references/impeccable.md](../../docs/design-references/impeccable.md)).
-Non sostituisce [docs/PRODUCT.md](../../docs/PRODUCT.md), che resta la fonte per visione, milestone e
-stato delle prove. Se i due non concordano, vale `docs/PRODUCT.md`. Qui non c'è nessuna notizia
-sullo stato del lavoro, così non invecchia.
+This file serves only Impeccable (see [docs/design-references/impeccable.md](../../docs/design-references/impeccable.md)).
+It doesn't replace [docs/PRODUCT.md](../../docs/PRODUCT.md), which remains the source for vision, milestones
+and test status. If the two disagree, `docs/PRODUCT.md` wins. There is no news here about the state of the
+work, so it doesn't age.
 
 ## Platform
 
 web
 
-(L'interfaccia è una pagina Svelte dentro una finestra Tauri 2 su Linux, Windows 11 e macOS. Non è
-un'app nativa iOS o Android.)
+(The interface is a Svelte page inside a Tauri 2 window on Linux, Windows 11 and macOS. It is not a
+native iOS or Android app.)
 
 ## Users
 
-Chi lavora ogni giorno con più agenti AI di programmazione (Claude Code, Codex) e vuole capire con
-uno sguardo chi lavora e chi aspetta una risposta, senza cercare la finestra giusta.
+People who work every day with several AI coding agents (Claude Code, Codex) and want to see at a glance
+who is working and who is waiting for an answer, without hunting for the right window.
 
 ## Goals
 
-- Vedere a colpo d'occhio le sessioni, i subagenti, i costi e i permessi in attesa.
-- Approvare o negare un permesso, o rispondere a una domanda, dalla pillola.
-- Dettare un'indicazione a voce, controllare il testo e il destinatario, e confermare l'invio.
+- See sessions, subagents, costs and waiting permissions at a glance.
+- Approve or deny a permission, or answer a question, from the pill.
+- Dictate an instruction, check the text and the recipient, and confirm the send.
 
 ## What the interface is
 
-Una pillola scura e discreta in alto al centro dello schermo, sempre in primo piano e su una finestra
-trasparente. Si apre in un pannello con elenco, dettagli e bozza vocale. Il suo contenuto principale
-sono i personaggi Pixel e piccoli indicatori di stato. Non è un sito web e non ha
-pagine di marketing.
+A dark, discreet pill at the top centre of the screen, always on top, on a transparent window. It opens
+into a panel with list, details and voice draft. Its main content is the Pixel characters and small state
+indicators. It is not a website and has no marketing pages.
 
 ## Constraints
 
-- Durante la chiusura il centro della pillola resta fermo.
-- Il passaggio del mouse lascia chiuso il pannello. «Riduci» ed Esc conservano la bozza.
-- Nessuna azione cambia destinatario mentre l'utente lo sta scegliendo.
-- Un invio avviene solo dopo una conferma esplicita; i permessi restano separati dal testo dettato.
-- Audio e trascrizione restano in locale. Nessun annuncio parlato automatico di default.
-- Lo stato deve essere leggibile anche senza colore e senza animazioni, e l'interfaccia rispetta
-  «Riduci movimento» e «Riduci trasparenza».
-- Accanto a un'azione si mostra il limite che la riguarda, per esempio «Invio diretto non
-  disponibile per questa sessione».
-- Per le regole di finitura (molle, durate, colore per stato, vetro) vale
-  [docs/DESIGN-RULES.md](../../docs/DESIGN-RULES.md). Le sue voci «da decidere» sono ancora aperte.
+- While closing, the centre of the pill stays still.
+- Hovering leaves the panel closed. "Collapse" and Esc keep the draft.
+- No action changes the recipient while the person is choosing it.
+- A send happens only after an explicit confirmation; permissions stay separate from dictated text.
+- Audio and transcription stay local. No spoken announcements by default.
+- State must be readable without colour and without animation, and the interface respects
+  "Reduce motion" and "Reduce transparency".
+- Next to an action, show the limit that concerns it, for example "Direct send not available for this
+  session".
+- For finishing rules (springs, durations, colour per state, glass) see
+  [docs/DESIGN-RULES.md](../../docs/DESIGN-RULES.md). Its "to be decided" items are still open.
 
 ## Brand commitments
 
-- Vetro scuro, tipografia professionale e minimale (Inter e Share Tech Mono).
-- Personaggi Pixel originali: un gufo arancione identifica Claude, un uccellino blu Codex, e gli
-  accessori dei pulcini distinguono i ruoli.
-- Il testo dell'interfaccia è in italiano e dice, dal lato dell'utente, che cosa fa una cosa.
+- Dark glass, professional and minimal typography (Inter and Share Tech Mono).
+- Original Pixel characters: an orange owl identifies Claude, a blue bird Codex, and the chicks'
+  accessories tell the roles apart.
+- The interface text comes in English and Italian and says, from the person's side, what a thing does.
 
 ## Terminology
 
-- **Pillola**: la finestra compatta in alto al centro.
-- **Sessione**: un agente aperto da Nidō, in un terminale o nell'app desktop di Claude.
-- **Bozza**: il testo dettato, modificabile, prima dell'invio.
-- **Invio diretto**: la consegna del testo alla sessione scelta, distinta da copiare negli appunti o
-  portare in primo piano la finestra.
+- **Pill**: the compact window at the top centre.
+- **Session**: an agent opened by Nidō, in a terminal or in the Claude desktop app.
+- **Draft**: the dictated text, editable, before sending.
+- **Direct send**: delivery of the text to the chosen session, distinct from copying to the clipboard or
+  bringing the window to the front.
