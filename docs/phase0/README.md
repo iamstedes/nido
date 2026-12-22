@@ -1,19 +1,19 @@
-# Fase 0 — come eseguire le verifiche sui tuoi PC
+# Phase 0 — how to run the checks on your PCs
 
-Tempo stimato: circa 1 ora per computer. Per la verifica del daemon Desk su Windows 11 vai a
-[§8](#8-windows-11-verifica-del-daemon-desk-powershell). Nessun passo modifica `~/.claude/settings.json` o
-`~/.codex/hooks.json`: gli hook vanno nelle impostazioni **di progetto** di una cartella di prova
-nuova (`.claude/settings.local.json` e `.codex/hooks.json`), che valgono solo per le sessioni aperte
-in quella cartella.
+Estimated time: about 1 hour per computer. To check the Desk daemon on Windows 11 go to
+[§8](#8-windows-11-checking-the-desk-daemon-powershell). No step modifies `~/.claude/settings.json` or
+`~/.codex/hooks.json`: the hooks go into the **project** settings of a new test folder
+(`.claude/settings.local.json` and `.codex/hooks.json`), which apply only to sessions opened
+in that folder.
 
-Lo stato delle verifiche è in [report.md](report.md).
+The state of the checks is in [report.md](report.md).
 
-## 1. Preparazione
+## 1. Preparation
 
 ### Windows 11 (PowerShell)
 
 ```powershell
-winget install --id GoLang.Go -e          # Go 1.24 o più recente; poi riapri PowerShell
+winget install --id GoLang.Go -e          # Go 1.24 or newer; then reopen PowerShell
 git clone https://github.com/iamstedes/nido
 cd nido\backend
 go build -o "$HOME\nido-probe\agentctl.exe" .\cmd\agentctl
@@ -23,69 +23,69 @@ $A = "$HOME\nido-probe\agentctl.exe"
 ### macOS 26 (zsh)
 
 ```sh
-brew install go                            # oppure il pacchetto da go.dev
+brew install go                            # or the package from go.dev
 git clone https://github.com/iamstedes/nido
 cd nido/backend
 go build -o ~/nido-probe/agentctl ./cmd/nido/agentctl
 A=~/nido-probe/agentctl
 ```
 
-#### Mac senza Homebrew (per esempio Intel con macOS 26)
+#### Mac without Homebrew (for example Intel with macOS 26)
 
-Homebrew non supporta più i Mac Intel. Usa i pacchetti ufficiali; Go può stare in una cartella di
-lavoro, senza password di amministratore:
+Homebrew no longer supports Intel Macs. Use the official packages; Go can live in a work
+folder, without an administrator password:
 
 ```sh
 mkdir -p ~/nido-probe/tools && cd ~/nido-probe/tools
-# nome e SHA256 dell'archivio: https://go.dev/dl/ (darwin-amd64 per Intel, darwin-arm64 per Apple Silicon)
+# archive name and SHA256: https://go.dev/dl/ (darwin-amd64 for Intel, darwin-arm64 for Apple Silicon)
 curl -fsSLO https://go.dev/dl/go1.27.5.darwin-amd64.tar.gz
-shasum -a 256 go1.27.5.darwin-amd64.tar.gz      # confrontalo con quello della pagina
-tar -xzf go1.27.5.darwin-amd64.tar.gz           # crea ~/nido-probe/tools/go
+shasum -a 256 go1.27.5.darwin-amd64.tar.gz      # compare it with the one on the page
+tar -xzf go1.27.5.darwin-amd64.tar.gz           # creates ~/nido-probe/tools/go
 export PATH="$HOME/nido-probe/tools/go/bin:$PATH"
 export GOPATH="$HOME/nido-probe/tools/gopath" GOCACHE="$HOME/nido-probe/tools/gocache" GOTOOLCHAIN=local
 go version
 ```
 
-In alternativa c'è il pacchetto `.pkg` di go.dev (va in `/usr/local/go`, chiede la password). Per
-`gh` usa l'archivio `macOS amd64` (o `arm64`) delle [release ufficiali](https://github.com/cli/cli/releases),
-con l'eseguibile in una cartella del `PATH` (per esempio `~/.local/bin`). La CLI di Claude Code si
-installa con l'installer ufficiale:
+Alternatively there is go.dev's `.pkg` package (goes into `/usr/local/go`, asks for the password). For
+`gh` use the `macOS amd64` (or `arm64`) archive of the [official releases](https://github.com/cli/cli/releases),
+with the executable in a folder of the `PATH` (for example `~/.local/bin`). The Claude Code CLI is
+installed with the official installer:
 
 ```sh
 curl -fsSL https://claude.ai/install.sh | bash     # → ~/.local/bin/claude
 ```
 
-Attenzione: la configurazione iniziale al primo avvio di `claude` (tema, login) ha aggiornato
-`~/.claude/settings.json` (osservato dalla data di modifica). Lo fa la CLI, non la prova: se vuoi
-confrontare, fai una copia del file prima del primo avvio.
+Note: the initial setup at the first run of `claude` (theme, login) updated
+`~/.claude/settings.json` (observed from the modification date). The CLI does it, not the test: if you want
+to compare, copy the file before the first run.
 
-I test che richiedono `tmux` o mbedTLS 3 di Homebrew vengono saltati: è normale.
+Tests that need `tmux` or Homebrew's mbedTLS 3 are skipped: that's normal.
 
-## 2. Build e test del daemon
+## 2. Build and test of the daemon
 
-Dalla cartella `backend`:
+From the `backend` folder:
 
 ```sh
 go vet ./...
 go test ./... > ~/nido-probe-gotest.txt 2>&1     # PowerShell: 2>&1 | Out-File $HOME\nido-probe-gotest.txt
 ```
 
-Poi avvia un daemon **di prova**, con una cartella dati separata. Così non vede né tocca le tue
-sessioni reali, perché un deck di prova non osserva le altre app:
+Then start a **test** daemon, with a separate data folder. That way it neither sees nor touches your
+real sessions, because a test deck doesn't watch other apps:
 
 ```powershell
 # Windows
 $env:AGENTSTERM_HOME = "$HOME\nido-probe\deck"
 mkdir $env:AGENTSTERM_HOME -Force | Out-Null
 '{"localAddr":"127.0.0.1:7350","deviceAddr":""}' | Out-File -Encoding ascii "$env:AGENTSTERM_HOME\config.json"
-& $A serve                                 # resta in esecuzione: lascia aperta questa finestra
+& $A serve                                 # keeps running: leave this window open
 ```
 
-In una **seconda** finestra PowerShell, con la stessa variabile:
+In a **second** PowerShell window, with the same variable:
 
 ```powershell
 $A = "$HOME\nido-probe\agentctl.exe"; $env:AGENTSTERM_HOME = "$HOME\nido-probe\deck"
-& $A status                                # deve rispondere tramite il socket unix
+& $A status                                # must answer through the unix socket
 & $A ls
 ```
 
@@ -93,60 +93,60 @@ $A = "$HOME\nido-probe\agentctl.exe"; $env:AGENTSTERM_HOME = "$HOME\nido-probe\d
 # macOS
 export AGENTSTERM_HOME=~/nido-probe/deck; mkdir -p $AGENTSTERM_HOME
 echo '{"localAddr":"127.0.0.1:7350","deviceAddr":""}' > $AGENTSTERM_HOME/config.json
-$A serve &                                # in background nella stessa finestra
+$A serve &                                # in the background in the same window
 $A status; $A ls
 ```
 
-Annota: il daemon parte? `status` risponde (cioè il socket unix funziona)? Quali test falliscono?
-Al termine fermalo: Ctrl+C nella sua finestra (Windows), `kill %1` (macOS).
+Note: does the daemon start? Does `status` answer (that is, does the unix socket work)? Which tests fail?
+When done stop it: Ctrl+C in its window (Windows), `kill %1` (macOS).
 
-## 3. Cartella di prova e probe
+## 3. Test folder and probe
 
 ```sh
 # Windows: & $A hook-probe setup-project "$HOME\nido-probe-project" --hold 30s
 $A hook-probe setup-project ~/nido-probe-project --hold 30s
 ```
 
-Il comando crea la cartella (deve essere nuova) e stampa il comando per avviare il probe. I record
-vanno di default in `~/nido-probe`; per tenerli in una sola cartella di lavoro aggiungi
-`--dir <cartella>` sia a `setup-project` sia a `serve` (il percorso finisce anche negli hook di Codex).
-Avvialo in una finestra che resta aperta:
+The command creates the folder (it must be new) and prints the command to start the probe. Records
+go by default into `~/nido-probe`; to keep them in a single work folder add
+`--dir <folder>` to both `setup-project` and `serve` (the path also ends up in the Codex hooks).
+Start it in a window that stays open:
 
 ```sh
-$A hook-probe serve --hold 30s          # mostra ogni evento in tempo reale
+$A hook-probe serve --hold 30s          # shows every event in real time
 ```
 
-Se Windows chiede di consentire `agentctl.exe` sulla rete, rispondi di no: il probe ascolta solo su
+If Windows asks to allow `agentctl.exe` on the network, answer no: the probe listens only on
 `127.0.0.1`.
 
-## 4. Scenari
+## 4. Scenarios
 
-Apri `~/nido-probe-project` in quattro modi e segui `PROBE.md` (è nella cartella):
+Open `~/nido-probe-project` in four ways and follow `PROBE.md` (it is in the folder):
 
-| Superficie | Come aprirla |
+| Surface | How to open it |
 |---|---|
 | Claude CLI | `cd ~/nido-probe-project; claude` |
-| Claude app desktop | scheda **Code**, scegli la cartella `nido-probe-project` |
-| Codex CLI | `cd ~/nido-probe-project; codex`; quando chiede, considera la cartella **affidabile** e **approva gli hook** |
-| Codex app | apri la cartella come progetto, con la stessa approvazione |
+| Claude desktop app | **Code** tab, choose the `nido-probe-project` folder |
+| Codex CLI | `cd ~/nido-probe-project; codex`; when asked, consider the folder **trusted** and **approve the hooks** |
+| Codex app | open the folder as a project, with the same approval |
 
-Per lo scenario S2 il probe va riavviato con opzioni diverse (`PROBE.md` dice quali).
+For scenario S2 the probe must be restarted with different options (`PROBE.md` says which).
 
-Accorgimenti emersi su macOS:
+Precautions that emerged on macOS:
 
-- Nell'app desktop scegli esplicitamente la cartella di prova quando apri la sessione: altrimenti
-  parte nell'ultima cartella usata, senza hook, e il probe non riceve niente.
-- Imposta la modalità di permessi che chiede ogni volta: in `auto` le richieste di S2 non compaiono.
-- In S2 usa un nome di file nuovo a ogni variante (`note2.txt`, `note3.txt`…): se ricorda di aver
-  già creato il file, il modello risponde senza usare tool.
-- In S7 chiedi un testo lungo senza tool (per esempio un racconto) e interrompi mentre scorre:
-  i comandi brevi finiscono prima di poter premere Esc, e in `auto` un `sleep` va in background.
-- Il probe scrive il record di un `PermissionRequest` solo quando risponde (dopo `--hold`): non
-  riavviarlo prima che sia passato il tempo di attesa.
+- In the desktop app explicitly choose the test folder when you open the session: otherwise it
+  starts in the last folder used, without hooks, and the probe receives nothing.
+- Set the permission mode that asks every time: in `auto` S2's requests don't appear.
+- In S2 use a new file name for each variant (`note2.txt`, `note3.txt`…): if it remembers having
+  already created the file, the model answers without using tools.
+- In S7 ask for a long text without tools (for example a story) and interrupt while it flows:
+  short commands finish before you can press Esc, and in `auto` a `sleep` goes to the background.
+- The probe writes a `PermissionRequest` record only when it answers (after `--hold`): don't
+  restart it before the wait time has passed.
 
-## 5. Processi, finestre e transcript (solo lettura)
+## 5. Processes, windows and transcripts (read only)
 
-Con almeno una sessione per superficie aperta:
+With at least one session per surface open:
 
 ```powershell
 # Windows
@@ -155,7 +155,7 @@ Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'claude|codex|node
   Select-Object ProcessId, ParentProcessId, Name, CommandLine | Export-Csv "$HOME\nido-probe\processes.csv" -NoTypeInformation
 Get-ChildItem "$HOME\.claude\projects" -Recurse -Filter *.meta.json | Select-Object -First 5 FullName
 Get-ChildItem "$HOME\.codex\sessions" -Recurse -Filter rollout-*.jsonl | Sort-Object LastWriteTime -Descending | Select-Object -First 5 FullName
-Start-Process "codex://threads/<id di un thread>"     # H12: si apre il thread nell'app Codex?
+Start-Process "codex://threads/<id of a thread>"     # H12: does the thread open in the Codex app?
 ```
 
 ```sh
@@ -166,66 +166,66 @@ find ~/.claude/projects -name '*.meta.json' | head -5
 find ~/.codex/sessions -name 'rollout-*.jsonl' -mtime -1 | head -5
 ```
 
-## 6. Cosa mandarmi
+## 6. What to send me
 
-1. `agentctl hook-probe summary` (il testo).
-2. La tabella delle annotazioni di `PROBE.md`.
-3. `~/nido-probe-gotest.txt` e l'esito di `status`/`ls`.
-4. Per le fixture: `agentctl hook-probe anonymize --in <hooks-AAAAMMGG.jsonl> --out fixture.jsonl
-   --replace "<nome progetto>=probe-project"`. **Rileggi il file prima di mandarlo**: contiene i
-   prompt degli scenari e i percorsi già sostituiti.
+1. `agentctl hook-probe summary` (the text).
+2. The notes table of `PROBE.md`.
+3. `~/nido-probe-gotest.txt` and the result of `status`/`ls`.
+4. For the fixtures: `agentctl hook-probe anonymize --in <hooks-YYYYMMDD.jsonl> --out fixture.jsonl
+   --replace "<project name>=probe-project"`. **Reread the file before sending it**: it contains the
+   scenarios' prompts and the paths already replaced.
 
-In alternativa a tutto il punto 6, puoi collegare una cartella del tuo computer a questa sessione
-(Remote Control nell'app desktop di Claude): leggo io i file, sempre senza modificare quelli globali.
+As an alternative to all of point 6, you can link a folder of your computer to this session
+(Remote Control in the Claude desktop app): I read the files myself, still without modifying the global ones.
 
-## 7. Pulizia
+## 7. Cleanup
 
-Cancella `~/nido-probe-project`, `~/nido-probe` e `~/nido-probe`. Per Codex, rimuovi
-anche la voce di trust della cartella di prova da `~/.codex/config.toml`: è una sezione
-`[hooks.state."…nido-probe-project…"]` aggiunta da Codex quando hai approvato gli hook.
+Delete `~/nido-probe-project` and `~/nido-probe`. For Codex, also remove
+the trust entry of the test folder from `~/.codex/config.toml`: it is a
+`[hooks.state."…nido-probe-project…"]` section added by Codex when you approved the hooks.
 
-## 8. Windows 11: verifica del daemon Desk (PowerShell)
+## 8. Windows 11: checking the Desk daemon (PowerShell)
 
-Lo stesso giro della verifica su macOS ([report.md](report.md), «macOS 26 Intel: verifica del
-daemon»), su Windows 11 con Claude Code: è il flusso principale del pilota. Tempo stimato: 1 ora.
-Strumenti solo ufficiali: PowerShell di Windows, `winget` o l'installer di go.dev, `git`, `curl.exe`
-(incluso in Windows 11), Claude Code dall'installer ufficiale. **Nessun passo scrive in
-`%USERPROFILE%\.claude\settings.json`, `%USERPROFILE%\.codex\hooks.json` o in
-`%LOCALAPPDATA%\nido`**: daemon, token e socket stanno in una cartella di prova, gli
-hook nelle impostazioni di una cartella di progetto nuova.
+The same round as the check on macOS ([report.md](report.md), "macOS 26 Intel: daemon
+check"), on Windows 11 with Claude Code: it is the pilot's main flow. Estimated time: 1 hour.
+Official tools only: Windows PowerShell, `winget` or go.dev's installer, `git`, `curl.exe`
+(included in Windows 11), Claude Code from the official installer. **No step writes to
+`%USERPROFILE%\.claude\settings.json`, `%USERPROFILE%\.codex\hooks.json` or
+`%LOCALAPPDATA%\nido`**: daemon, token and socket live in a test folder, the
+hooks in the settings of a new project folder.
 
-### 8.1 Preparazione
+### 8.1 Preparation
 
 ```powershell
-winget install --id GoLang.Go -e            # oppure l'installer .msi di https://go.dev/dl/; poi riapri PowerShell
-winget install --id Git.Git -e              # se manca git
-go version                                  # 1.24.1 o più recente
+winget install --id GoLang.Go -e            # or the .msi installer from https://go.dev/dl/; then reopen PowerShell
+winget install --id Git.Git -e              # if git is missing
+go version                                  # 1.24.1 or newer
 git clone https://github.com/iamstedes/nido "$HOME\nido-desk\nido"
 cd "$HOME\nido-desk\nido\backend"
 go build -o "$HOME\nido-desk\agentctl.exe" .\cmd\agentctl
 $A = "$HOME\nido-desk\agentctl.exe"
 ```
 
-Claude Code: installalo con l'installer ufficiale (https://docs.claude.com, sezione Claude Code)
-se non c'è già. **Prima del primo avvio** prendi l'impronta delle impostazioni globali, per
-mostrare alla fine che la prova non le ha toccate (la CLI stessa le aggiorna al primo avvio: tema,
+Claude Code: install it with the official installer (https://docs.claude.com, Claude Code section)
+if it isn't there already. **Before the first run** take the fingerprint of the global settings, to
+show at the end that the test didn't touch them (the CLI itself updates them at first run: theme,
 login):
 
 ```powershell
 Get-FileHash "$HOME\.claude\settings.json" -ErrorAction SilentlyContinue | Format-List Hash, Path
 ```
 
-Annota anche:
+Also note:
 
 ```powershell
 claude --version
-[Environment]::OSVersion.Version            # build di Windows
-$env:USERNAME                               # ha lettere accentate? (vedi 8.6, socket)
-Get-Command bash -ErrorAction SilentlyContinue | Format-List Source   # c'è Git Bash nel PATH?
-curl.exe --version                          # tra le Features deve esserci UnixSockets
+[Environment]::OSVersion.Version            # Windows build
+$env:USERNAME                               # does it have accented letters? (see 8.6, socket)
+Get-Command bash -ErrorAction SilentlyContinue | Format-List Source   # is Git Bash in the PATH?
+curl.exe --version                          # Features must include UnixSockets
 ```
 
-### 8.2 Build e test
+### 8.2 Build and tests
 
 ```powershell
 cd "$HOME\nido-desk\nido\backend"
@@ -234,46 +234,46 @@ go test ./... 2>&1 | Out-File "$HOME\nido-desk\gotest.txt"
 go test ./internal/desk/... ./cmd/nido/agentctl/
 ```
 
-Su Windows alcuni test di upstream saltano per l'ambiente (tmux, Bluetooth): annota quali
-**falliscono**.
+On Windows some upstream tests are skipped for the environment (tmux, Bluetooth): note which ones
+**fail**.
 
-### 8.3 Daemon di prova
+### 8.3 Test daemon
 
-Prima finestra PowerShell:
+First PowerShell window:
 
 ```powershell
 $A = "$HOME\nido-desk\agentctl.exe"
 $env:AGENTSTERM_HOME = "$HOME\nido-desk\deck"
 New-Item -ItemType Directory -Force $env:AGENTSTERM_HOME | Out-Null
 '{"localAddr":"127.0.0.1:7350","deviceAddr":""}' | Out-File -Encoding ascii "$env:AGENTSTERM_HOME\config.json"
-& $A serve                                  # resta in esecuzione: lascia aperta la finestra
+& $A serve                                  # keeps running: leave the window open
 ```
 
-Se Windows Defender Firewall chiede di consentire `agentctl.exe`, rispondi di no: il daemon di
-prova ascolta solo su `127.0.0.1` e sul socket.
+If Windows Defender Firewall asks to allow `agentctl.exe`, answer no: the test
+daemon listens only on `127.0.0.1` and on the socket.
 
-Seconda finestra PowerShell, con le stesse variabili (servono in tutte le finestre che seguono):
+Second PowerShell window, with the same variables (needed in all the windows that follow):
 
 ```powershell
 $A = "$HOME\nido-desk\agentctl.exe"; $env:AGENTSTERM_HOME = "$HOME\nido-desk\deck"
-& $A status                                 # risponde tramite il socket unix
-$S = & $A desk-socket; $S                   # il percorso del socket
+& $A status                                 # answers through the unix socket
+$S = & $A desk-socket; $S                   # the socket path
 curl.exe -s --unix-socket $S http://x/desk/v1/tree
 ```
 
-Le decisioni del deck si mandano con `curl.exe` e un file JSON (così PowerShell non tocca le
-virgolette):
+The deck's decisions are sent with `curl.exe` and a JSON file (so PowerShell doesn't touch the
+quotes):
 
 ```powershell
 '{"decision":"allow"}' | Out-File -Encoding ascii "$HOME\nido-desk\allow.json"
-'{"decision":"deny","message":"prova"}' | Out-File -Encoding ascii "$HOME\nido-desk\deny.json"
+'{"decision":"deny","message":"test"}' | Out-File -Encoding ascii "$HOME\nido-desk\deny.json"
 ```
 
-Annota: il daemon parte? `status` risponde? `desk-socket` stampa un percorso dentro
-`nido-desk\deck` (o nella cartella temporanea, se è più lungo di 100 byte)? `curl.exe` legge il
+Note: does the daemon start? Does `status` answer? Does `desk-socket` print a path inside
+`nido-desk\deck` (or in the temporary folder, if longer than 100 bytes)? Does `curl.exe` read the
 tree?
 
-Lascia aperta una **terza** finestra che registra il journal per tutta la prova:
+Leave a **third** window open that records the journal for the whole test:
 
 ```powershell
 $A = "$HOME\nido-desk\agentctl.exe"; $env:AGENTSTERM_HOME = "$HOME\nido-desk\deck"
@@ -281,16 +281,16 @@ $S = & $A desk-socket
 curl.exe -sN --unix-socket $S http://x/desk/v1/events | Tee-Object "$HOME\nido-desk\events.txt"
 ```
 
-### 8.4 Hook di progetto da `install-hooks --dry-run`
+### 8.4 Project hooks from `install-hooks --dry-run`
 
-`install-hooks --dry-run` mostra il file che scriverebbe e non scrive niente. Puntato su una
-cartella di configurazione **vuota** (`CLAUDE_CONFIG_DIR`, solo per quel comando), il «file nuovo»
-che mostra è il blocco `hooks` completo per il daemon di prova: socket, porta e token della
-cartella `deck`. Lo si copia nelle impostazioni locali di una cartella di progetto nuova.
+`install-hooks --dry-run` shows the file it would write and writes nothing. Pointed at an
+**empty** configuration folder (`CLAUDE_CONFIG_DIR`, only for that command), the "new file"
+it shows is the complete `hooks` block for the test daemon: socket, port and token of the
+`deck` folder. You copy it into the local settings of a new project folder.
 
 ```powershell
 $P = "$HOME\nido-desk-project"
-New-Item -ItemType Directory $P | Out-Null              # deve essere nuova
+New-Item -ItemType Directory $P | Out-Null              # must be new
 New-Item -ItemType Directory "$P\.claude" | Out-Null
 $empty = "$HOME\nido-desk\claude-config-empty"
 New-Item -ItemType Directory -Force $empty | Out-Null
@@ -299,72 +299,72 @@ $out = & $A install-hooks claude --dry-run
 Remove-Item Env:CLAUDE_CONFIG_DIR
 $out | Select-Object -First 1                            # "claude: ...\claude-config-empty\settings.json"
 $json = $out | Where-Object { $_ -like '+ *' } | ForEach-Object { $_.Substring(2) }
-[IO.File]::WriteAllLines("$P\.claude\settings.local.json", [string[]]$json)   # UTF-8 senza BOM
-Get-Content "$P\.claude\settings.local.json" -Raw | ConvertFrom-Json | Out-Null   # nessun errore: JSON valido
-Get-ChildItem $empty                                     # vuota: il dry-run non ha scritto
+[IO.File]::WriteAllLines("$P\.claude\settings.local.json", [string[]]$json)   # UTF-8 without BOM
+Get-Content "$P\.claude\settings.local.json" -Raw | ConvertFrom-Json | Out-Null   # no error: valid JSON
+Get-ChildItem $empty                                     # empty: the dry-run didn't write
 ```
 
-Controlla nel file: `SessionStart` ha un hook `command` che inizia con il percorso di
-`agentctl.exe` **tra virgolette** e finisce con `--socket "<percorso del socket>"`; gli altri eventi
-hanno un hook `http` verso `http://127.0.0.1:7350/desk/v1/hooks/claude` con `X-Desk-Token`.
+Check in the file: `SessionStart` has a `command` hook that starts with the path of
+`agentctl.exe` **in quotes** and ends with `--socket "<socket path>"`; the other events
+have an `http` hook towards `http://127.0.0.1:7350/desk/v1/hooks/claude` with `X-Desk-Token`.
 
-Per Codex (facoltativo, non blocca il pilota): lo stesso con `$env:CODEX_HOME` su una cartella
-vuota, `install-hooks codex --dry-run`, e il risultato in `$P\.codex\hooks.json`. Codex chiede di
-approvare gli hook alla prima sessione.
+For Codex (optional, doesn't block the pilot): the same with `$env:CODEX_HOME` on an empty
+folder, `install-hooks codex --dry-run`, and the result in `$P\.codex\hooks.json`. Codex asks to
+approve the hooks at the first session.
 
-### 8.5 Scenari a–f
+### 8.5 Scenarios a–f
 
-Apri `$P` con la CLI (`cd $P; claude`) e, in un secondo giro, nella scheda **Code** dell'app
-desktop scegliendo esplicitamente la cartella. Imposta la modalità di permessi che chiede ogni volta.
-Per ogni scenario guarda il journal (terza finestra) e, se serve, il tree:
+Open `$P` with the CLI (`cd $P; claude`) and, in a second round, in the desktop app's **Code** tab
+explicitly choosing the folder. Set the permission mode that asks every time.
+For each scenario watch the journal (third window) and, if needed, the tree:
 
 ```powershell
 curl.exe -s --unix-socket $S http://x/desk/v1/tree | ConvertFrom-Json | ConvertTo-Json -Depth 8
 ```
 
-| Scenario | Cosa fare | Atteso |
+| Scenario | What to do | Expected |
 |---|---|---|
-| a) turno semplice | «Leggi README.md e riassumilo in due righe» (crea prima un README.md) | un `task_done`, nessun `subagent_done`; nel tree `surface` `cli` (o `desktop` nell'app), `model`, titolo |
-| b) permesso risposto nello strumento | «Crea note.txt con scritto ciao»; rispondi **Sì** nella finestra del terminale o dell'app | `needs_you(permission)` con `requestId`, poi `permission_closed` `answered_elsewhere`, nodo `working`. Poi una decisione tardiva: `curl.exe -s -w "%{http_code}" -X POST --unix-socket $S -H "Content-Type: application/json" -d "@$HOME\nido-desk\allow.json" http://x/desk/v1/permissions/<requestId>` → `409` "answered in the agent's own dialog", file scritto una volta |
-| c) deny dal deck | «Crea note2.txt…»; entro 45 s: `curl.exe -s -w "%{http_code}" -X POST --unix-socket $S -H "Content-Type: application/json" -d "@$HOME\nido-desk\deny.json" http://x/desk/v1/permissions/<requestId>` | `204`, `permission_closed` `denied`, nodo non appeso. Annota cosa fa poi l'agente: **non** deve cercare la causa nei file di `.claude` (V2) |
-| d) domanda | «Prima di fare qualsiasi cosa chiedimi con AskUserQuestion quale file leggere» | `needs_you(question)` senza `requestId`, nessuna voce in `permissions`, `attention_cleared(question)` alla risposta |
-| e1) subagenti in background | «Usa due subagenti Explore in background per contare le righe di due file» | 2 `subagent_started`/`subagent_done`, un solo `task_done` alla fine |
-| e2) comando in background | «Esegui con Bash `Start-Sleep 60` (o `sleep 60` se la shell è bash) in background e dimmi quando ha finito» | `working` con `activity` "1 background command running" per circa 60 s, poi un solo `task_done` |
-| f) interruzione | chiedi un racconto lungo e premi Esc (CLI) o stop (app) mentre scorre | nessun `task_done`; il nodo passa a `idle` circa 30 s dopo l'interruzione |
+| a) simple turn | "Read README.md and summarize it in two lines" (create a README.md first) | one `task_done`, no `subagent_done`; in the tree `surface` `cli` (or `desktop` in the app), `model`, title |
+| b) permission answered in the tool | "Create note.txt saying hello"; answer **Yes** in the terminal or app window | `needs_you(permission)` with `requestId`, then `permission_closed` `answered_elsewhere`, node `working`. Then a late decision: `curl.exe -s -w "%{http_code}" -X POST --unix-socket $S -H "Content-Type: application/json" -d "@$HOME\nido-desk\allow.json" http://x/desk/v1/permissions/<requestId>` → `409` "answered in the agent's own dialog", file written once |
+| c) deny from the deck | "Create note2.txt…"; within 45 s: `curl.exe -s -w "%{http_code}" -X POST --unix-socket $S -H "Content-Type: application/json" -d "@$HOME\nido-desk\deny.json" http://x/desk/v1/permissions/<requestId>` | `204`, `permission_closed` `denied`, node not left hanging. Note what the agent does next: it must **not** look for the cause in the `.claude` files (V2) |
+| d) question | "Before doing anything, ask me with AskUserQuestion which file to read" | `needs_you(question)` without `requestId`, no entry in `permissions`, `attention_cleared(question)` on the answer |
+| e1) background subagents | "Use two Explore subagents in the background to count the lines of two files" | 2 `subagent_started`/`subagent_done`, only one `task_done` at the end |
+| e2) background command | "Run `Start-Sleep 60` with Bash (or `sleep 60` if the shell is bash) in the background and tell me when it's done" | `working` with `activity` "1 background command running" for about 60 s, then only one `task_done` |
+| f) interruption | ask for a long story and press Esc (CLI) or stop (app) while it flows | no `task_done`; the node goes to `idle` about 30 s after the interruption |
 
-Alla fine della CLI: `/exit` → `session_ended`.
+At the end of the CLI: `/exit` → `session_ended`.
 
-Annota anche quale shell usa Claude Code per i comandi `Bash` (si vede nel tool) e se l'hook
-`SessionStart` è arrivato (nel tree la sessione compare **prima** del primo prompt, con
-`surface: unknown`, come V4 su macOS). Se non compare prima del primo prompt, l'hook `command` non è
-partito: annota l'errore che mostra Claude Code (`claude --debug` lo stampa).
+Also note which shell Claude Code uses for `Bash` commands (seen in the tool) and whether the
+`SessionStart` hook arrived (in the tree the session appears **before** the first prompt, with
+`surface: unknown`, like V4 on macOS). If it doesn't appear before the first prompt, the `command` hook didn't
+start: note the error Claude Code shows (`claude --debug` prints it).
 
-### 8.6 Controlli specifici di Windows
+### 8.6 Windows-specific checks
 
-- **Socket con un nome utente accentato**: se `$env:USERNAME` ha lettere accentate e `status` o
-  `curl.exe --unix-socket` falliscono, annota il messaggio e il percorso di `desk-socket`.
-- **Catena dei processi** (focus): con la sessione della CLI aperta,
-  `curl.exe -s -X POST --unix-socket $S http://x/desk/v1/nodes/<id del nodo padre>/focus-target`
-  deve dire `"kind":"terminal"` e una `processChain` che arriva a `WindowsTerminal.exe` (o
-  `OpenConsole.exe`, `conhost.exe`, `Code.exe`); per la sessione dell'app `claude-desktop`. L'id del
-  nodo padre è il `rootId` della sessione nel tree (per esempio `claude:<id della sessione>`).
-- **Processi**: con le sessioni aperte, esporta i processi con l'ora di avvio (il daemon la usa per
-  non seguire un PID padre riusato):
+- **Socket with an accented user name**: if `$env:USERNAME` has accented letters and `status` or
+  `curl.exe --unix-socket` fail, note the message and the `desk-socket` path.
+- **Process chain** (focus): with the CLI session open,
+  `curl.exe -s -X POST --unix-socket $S http://x/desk/v1/nodes/<id of the parent node>/focus-target`
+  must say `"kind":"terminal"` and a `processChain` that reaches `WindowsTerminal.exe` (or
+  `OpenConsole.exe`, `conhost.exe`, `Code.exe`); for the app session `claude-desktop`. The id of the
+  parent node is the session's `rootId` in the tree (for example `claude:<session id>`).
+- **Processes**: with the sessions open, export the processes with their start time (the daemon uses it so as
+  not to follow a reused parent PID):
 
   ```powershell
   Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'claude|codex|node|pwsh|powershell|cmd|bash|WindowsTerminal|OpenConsole|conhost|Code' } |
     Select-Object ProcessId, ParentProcessId, Name, CreationDate | Export-Csv "$HOME\nido-desk\processes.csv" -NoTypeInformation
   ```
 
-### 8.7 Controllo V3 (costo dopo l'ultimo turno)
+### 8.7 Check V3 (cost after the last turn)
 
-Subito dopo il `task_done` di e2, e di nuovo 20 s dopo, leggi il costo della sessione:
+Right after e2's `task_done`, and again 20 s later, read the session's cost:
 
 ```powershell
 (curl.exe -s --unix-socket $S http://x/desk/v1/tree | ConvertFrom-Json).sessions | Select-Object key, costUsd
 ```
 
-Poi confronta l'ora dell'ultima risposta nel transcript con quella del `task_done` nel journal:
+Then compare the time of the last answer in the transcript with that of `task_done` in the journal:
 
 ```powershell
 $t = Get-ChildItem "$HOME\.claude\projects" -Recurse -Filter *.jsonl | Where-Object { $_.FullName -notmatch '\\subagents\\' } |
@@ -374,17 +374,17 @@ Get-Content $t.FullName -Tail 3 | ForEach-Object { ($_ | ConvertFrom-Json) | Sel
 Select-String -Path "$HOME\nido-desk\events.txt" -Pattern 'task_done' | Select-Object -Last 1
 ```
 
-Annota: il costo sale tra le due letture? L'ultima riga `assistant` del transcript ha un
-`timestamp` **dopo** il `task_done`? Se sì, l'uso arriva dopo lo `Stop`, e la correzione di V3
-(il daemon rilegge per 15 s) deve far salire il costo entro quei 15 s.
+Note: does the cost rise between the two readings? Does the last `assistant` line of the transcript have a
+`timestamp` **after** `task_done`? If so, usage arrives after `Stop`, and the V3 fix
+(the daemon rereads for 15 s) must make the cost rise within those 15 s.
 
-### 8.8 Fine e pulizia
+### 8.8 End and cleanup
 
-1. Ferma il daemon (Ctrl+C nella prima finestra) e la registrazione (Ctrl+C nella terza).
-2. Ripeti `Get-FileHash "$HOME\.claude\settings.json"`: l'impronta deve essere uguale a quella di
-   8.1 (se la CLI non l'ha cambiata al primo avvio).
-3. Mandami: `gotest.txt`, le annotazioni, l'esito della tabella 8.5 per CLI e app, `processes.csv`
-   e `events.txt` **dopo averli riletti** (contiene i prompt degli scenari e percorsi locali).
-4. Cancella `$HOME\nido-desk` e `$HOME\nido-desk-project`. Per Codex, se l'hai provato,
-   togli da `%USERPROFILE%\.codex\config.toml` la sezione `[hooks.state."…nido-desk-project…"]`
-   che Codex ha aggiunto quando hai approvato gli hook.
+1. Stop the daemon (Ctrl+C in the first window) and the recording (Ctrl+C in the third).
+2. Repeat `Get-FileHash "$HOME\.claude\settings.json"`: the fingerprint must equal that of
+   8.1 (if the CLI didn't change it at first run).
+3. Send me: `gotest.txt`, the notes, the result of the 8.5 table for CLI and app, `processes.csv`
+   and `events.txt` **after rereading them** (they contain the scenarios' prompts and local paths).
+4. Delete `$HOME\nido-desk` and `$HOME\nido-desk-project`. For Codex, if you tried it,
+   remove from `%USERPROFILE%\.codex\config.toml` the `[hooks.state."…nido-desk-project…"]` section
+   that Codex added when you approved the hooks.
