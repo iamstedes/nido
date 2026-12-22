@@ -144,7 +144,7 @@ type Session struct {
 	LastActive time.Time `json:"lastActive"`       // latest event or transcript line
 	CostUSD    float64   `json:"costUsd"`          // the parent plus every subagent
 	Tokens     Tokens    `json:"tokens"`           // the same, as tokens
-	Ended      bool      `json:"ended,omitempty"`  // SessionEnd seen (kept for a while, then dropped)
+	Ended      bool      `json:"ended,omitempty"`  // SessionEnd seen, or its process gone (kept for a while, then dropped)
 
 	// Tracking says where the session's state comes from: "hooks" (its
 	// events arrive) or "seen" (found among Claude Code's open sessions, no
@@ -333,7 +333,7 @@ const (
 	JournalPermissionClosed = "permission_closed" // a permission request was decided, expired or answered in the tool: drop pending announcements
 	JournalAttentionCleared = "attention_cleared" // (1.2) a node no longer needs you for the announced reason, and no request id covered it: drop its pending needs_you of that reason
 	JournalTaskDone         = "task_done"         // the parent finished its turn and no subagent is left (Stop with no background tasks)
-	JournalSessionEnded     = "session_ended"     // SessionEnd
+	JournalSessionEnded     = "session_ended"     // SessionEnd, or its process gone
 )
 
 // FocusTarget is POST /desk/v1/nodes/{id}/focus-target: what the app needs
