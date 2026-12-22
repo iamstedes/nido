@@ -1,289 +1,289 @@
-# Un backend tutto di Nidō
+# A backend that is all Nidō's
 
-Stato: 22 dicembre 2026. Questo documento dice da dove viene il codice del backend, perché resta in
-Go, come lo si riscrive e che cosa rimane di altri. Non è un parere legale.
+Status: 22 December 2026. This document says where the backend's code comes from, why it stays in
+Go, how it is rewritten and what remains from others. It is not legal advice.
 
-> **Questo è il repo nuovo.** Il documento è stato scritto nel repo precedente, privato, ora `nido-archivio`. Il
-> vecchio backend, `scripts/repo-pulito/`, `NIDO_OLD_BACKEND` e le altre cartelle che nomina stanno là, non qui.
-> «Questo repo», più sotto, è l'archivio.
+> **This is the new repo.** The document was written in the previous, private repo, now `nido-archivio`. The
+> old backend, `scripts/repo-pulito/`, `NIDO_OLD_BACKEND` and the other folders it names are there, not here.
+> "This repo", further down, is the archive.
 
-## In breve
+## In short
 
-- Il backend è partito da `brushknight/agents-deck` (commit `7a3fd0e`), dove non è stata trovata una
-  licenza. Senza licenza, di norma, quel codice non si può ridistribuire.
-- L'app desktop ne usa una parte piccola. Le nostre 10.500 righe in `backend/internal/desk/` (test
-  esclusi) si appoggiano a pochi pacchetti di Agents Deck: sono quelli da sostituire.
-- **Scelta: restare in Go.** Rust consumerebbe meno, ma la differenza non si nota e costerebbe la
-  conversione di codice già provato con Claude Code vero.
-- Il nuovo programma è scritto e sta in `backend/cmd/nido/agentctl`, accanto al vecchio. Da questa PR l'app
-  compila quello nuovo; `NIDO_OLD_BACKEND=1 npm run sidecar` compila ancora il vecchio. Non si cancella niente.
-- Il traguardo è un **repo nuovo, con una storia nuova**, dove entra solo roba nostra o di terzi con
-  una licenza chiara. Questo repo resta privato, come archivio.
+- The backend started from `brushknight/agents-deck` (commit `7a3fd0e`), where no
+  license was found. Without a license, as a rule, that code can't be redistributed.
+- The desktop app uses a small part of it. Our 10,500 lines in `backend/internal/desk/` (tests
+  excluded) lean on a few Agents Deck packages: those are the ones to replace.
+- **Choice: stay in Go.** Rust would consume less, but the difference isn't noticeable and would cost the
+  conversion of code already tested with real Claude Code.
+- The new program is written and lives in `backend/cmd/nido/agentctl`, next to the old one. From this PR the app
+  builds the new one; `NIDO_OLD_BACKEND=1 npm run sidecar` still builds the old one. Nothing is deleted.
+- The goal is a **new repo, with a new history**, where only our own stuff or third-party stuff with
+  a clear license goes in. This repo stays private, as an archive.
 
-## Decisioni del proprietario
+## Owner's decisions
 
-Riferite il 22 dicembre 2026.
+Reported on 22 December 2026.
 
-- Si riscrive. Non si chiede una licenza all'autore di Agents Deck.
-- Si riparte da un repo pulito, da creare solo quando la riscrittura è pronta e con un sì esplicito.
-- **Restano, riscritti da zero:** Telegram e più computer.
-- **Barra dei menu:** niente app separata. Basta un pannello che si apre dall'icona di Nidō, dentro l'app
-  desktop. La vecchia app Flutter non entra nel repo nuovo.
-- **Non entrano nel repo nuovo:** schede, firmware e Deck Link, dashboard web, vecchia installazione e
-  vecchi aggiornamenti, altri terminali (tmux, iTerm2, Orca, herdr, cmux: il proprietario non li usa).
-  Qui non si cancella niente.
-- **Colori:** tema nero «Essenziale» come base, altri temi a scelta nelle impostazioni. Si fa nella PR #104.
-- **Più avanti, forse:** un'app per Apple Watch. Non si costruisce ora, ma l'accesso da altri
-  dispositivi va disegnato in modo da poterla servire.
+- It gets rewritten. No license is asked of the author of Agents Deck.
+- We start again from a clean repo, to be created only when the rewrite is ready and with an explicit yes.
+- **Kept, rewritten from scratch:** Telegram and more computers.
+- **Menu bar:** no separate app. A panel that opens from the Nidō icon, inside the desktop
+  app, is enough. The old Flutter app doesn't go into the new repo.
+- **Not going into the new repo:** boards, firmware and Deck Link, web dashboard, old installation and
+  old updates, other terminals (tmux, iTerm2, Orca, herdr, cmux: the owner doesn't use them).
+  Nothing is deleted here.
+- **Colors:** the black "Essenziale" theme as base, other themes selectable in settings. Done in PR #104.
+- **Later, maybe:** an Apple Watch app. Not built now, but access from other
+  devices must be designed so that it could serve it.
 
-## Inventario
+## Inventory
 
-Come si è controllato: `git ls-tree -r 7a3fd0e` per i file importati, la storia di ogni file, gli
-import, e un confronto riga per riga tra i nostri file e quelli importati.
+How it was checked: `git ls-tree -r 7a3fd0e` for imported files, the history of every file, the
+imports, and a line-by-line comparison between our files and the imported ones.
 
-| Parte | Da dove viene | Serve all'app desktop | Che cosa se ne fa |
+| Part | Where it comes from | Needed by the desktop app | What is done with it |
 | --- | --- | --- | --- |
-| `internal/desk/**` | nostro | sì | si tiene; si riscrivono i pochi punti simili (sotto) |
-| `cmd/agentctl/desk*.go`, `launch_streams_*.go` | nostro | sì | si tiene; ora è `internal/desk/cli` |
-| `internal/pricing/openai.go` | nostro, su tipi di Agents Deck | sì (prezzi Codex) | la tabella è ora in `internal/desk/rates` |
-| `internal/claude/settingsdoc.go`, `internal/daemon/desk.go` | nostri, ma sono ponti verso codice di Agents Deck | solo nel vecchio programma | non entrano nel nuovo |
-| `internal/{paths,proc,redact,claude,codex,model,pricing,store}` | Agents Deck | sì, in parte | **riscritti**: vedi "Fonti" |
-| `cmd/agentctl/main.go`, `internal/{daemon,server}` | Agents Deck | solo `serve`, socket e token | **riscritti** in piccolo |
-| `internal/{link,admin,telegram,node,ble,serial,firmware,flash,devices,pets,tmux,iterm2,orca,herdr,cmux…}` | Agents Deck | no | fuori dal nuovo programma |
-| `clients/`, `firmware/`, `proto/`, dashboard web | Agents Deck, con poche modifiche nostre | no | non toccati; vedi le decisioni qui sopra |
+| `internal/desk/**` | ours | yes | kept; the few similar spots are rewritten (below) |
+| `cmd/agentctl/desk*.go`, `launch_streams_*.go` | ours | yes | kept; now `internal/desk/cli` |
+| `internal/pricing/openai.go` | ours, on Agents Deck types | yes (Codex prices) | the table is now in `internal/desk/rates` |
+| `internal/claude/settingsdoc.go`, `internal/daemon/desk.go` | ours, but bridges to Agents Deck code | only in the old program | don't go into the new one |
+| `internal/{paths,proc,redact,claude,codex,model,pricing,store}` | Agents Deck | yes, in part | **rewritten**: see "Sources" |
+| `cmd/agentctl/main.go`, `internal/{daemon,server}` | Agents Deck | only `serve`, socket and token | **rewritten** small |
+| `internal/{link,admin,telegram,node,ble,serial,firmware,flash,devices,pets,tmux,iterm2,orca,herdr,cmux…}` | Agents Deck | no | out of the new program |
+| `clients/`, `firmware/`, `proto/`, web dashboard | Agents Deck, with a few changes of ours | no | untouched; see the decisions above |
 
-L'app chiama di `agentctl` solo `serve`, `desk-mock`, `desk-socket` e `open-terminal`, più
-`/desk/v1/*` e `/hooks/v1/install`. Non usa `/v1`.
+Of `agentctl` the app calls only `serve`, `desk-mock`, `desk-socket` and `open-terminal`, plus
+`/desk/v1/*` and `/hooks/v1/install`. It doesn't use `/v1`.
 
-**Punti simili nei nostri file.** Il confronto non ha trovato blocchi copiati lunghi. Le sequenze di
-righe uguali più lunghe erano di 3–6 righe: le funzioni che scrivono JSON in `http.go` e
-`mock/http.go`, l'elenco dei processi in `procs_windows.go`, l'inizio di `event.go`, qualche aiuto in
-`tree.go`, `install.go` e nei test. Sono stati riscritti. Rifatto il
-confronto, la sequenza più lunga è di 5 righe (attributi di un hook in un test); le altre sono nomi del
-contratto `/desk/v1`, campi del JSON di Claude Code o forme comuni di Go.
+**Similar spots in our files.** The comparison found no long copied blocks. The longest runs of
+identical lines were 3–6 lines: the functions that write JSON in `http.go` and
+`mock/http.go`, the process list in `procs_windows.go`, the start of `event.go`, some helpers in
+`tree.go`, `install.go` and in the tests. They were rewritten. Running the
+comparison again, the longest run is 5 lines (attributes of a hook in a test); the others are names from the
+`/desk/v1` contract, fields of Claude Code's JSON or common Go forms.
 
-## Go o Rust
+## Go or Rust
 
-Misure fatte su Linux amd64, in un contenitore, il 22 dicembre 2026, con le prime due colonne
-rimisurate insieme alla fine. Il "prototipo Rust" risponde su
-un socket e basta: non fa il lavoro vero, quindi è il **minimo** a cui Rust potrebbe arrivare.
+Measurements taken on Linux amd64, in a container, on 22 December 2026, with the first two columns
+remeasured together at the end. The "Rust prototype" answers on
+a socket and nothing else: it doesn't do the real work, so it is the **minimum** Rust could reach.
 
-| Misura | `agentctl` vecchio (Go) | `agentctl` nuovo (Go) | Prototipo Rust |
+| Measure | old `agentctl` (Go) | new `agentctl` (Go) | Rust prototype |
 | --- | --- | --- | --- |
-| Dimensione del programma | 17,9 MB | 8,5 MB | 0,9 MB |
-| Dall'avvio alla prima risposta | 30 ms | 21 ms | 8 ms |
-| Memoria a riposo (RSS) | 19,5 MB | 10,2 MB | 3,3 MB |
-| CPU a riposo | circa 0,3% di un core | circa 0,2% | circa 0,1% |
-| Hook `PreToolUse`, mediana / 95° | 4,9 / 5,7 ms | 3,2 / 4,4 ms | 1,6 / 2,1 ms |
-| Hook `SessionStart`, mediana / 95° | 10,3 / 12,5 ms | 3,9 / 4,7 ms | 2,2 / 2,6 ms |
-| Hook con servizio spento, mediana / 95° | 4,1 / 5,0 ms | 2,8 / 3,9 ms | 1,4 / 1,8 ms |
+| Program size | 17.9 MB | 8.5 MB | 0.9 MB |
+| From start to first response | 30 ms | 21 ms | 8 ms |
+| Memory at rest (RSS) | 19.5 MB | 10.2 MB | 3.3 MB |
+| CPU at rest | about 0.3% of a core | about 0.2% | about 0.1% |
+| `PreToolUse` hook, median / 95th | 4.9 / 5.7 ms | 3.2 / 4.4 ms | 1.6 / 2.1 ms |
+| `SessionStart` hook, median / 95th | 10.3 / 12.5 ms | 3.9 / 4.7 ms | 2.2 / 2.6 ms |
+| Hook with service off, median / 95th | 4.1 / 5.0 ms | 2.8 / 3.9 ms | 1.4 / 1.8 ms |
 
-Windows e macOS non sono stati misurati.
+Windows and macOS were not measured.
 
-| Che cosa conta | Go | Rust |
+| What matters | Go | Rust |
 | --- | --- | --- |
-| Socket, pipe e pseudo-terminale su Windows, macOS, Linux | già scritti da noi e provati | da riscrivere, ConPTY compreso |
-| Compilare per sei sistemi da un solo computer | sì, senza compilatore C | serve una macchina o strumenti per sistema |
-| Daemon dentro l'app | no, processo a parte | possibile; ma gli hook e `agentctl run` devono funzionare anche ad app chiusa, quindi un programma a parte serve comunque |
-| Lavoro (stima) | sostituire i pacchetti di Agents Deck | lo stesso, più circa 10.500 righe di codice e 8.500 di test da convertire |
-| Rischio | basso: la logica provata resta quella | alto: permessi, invio e riconoscimento sessioni da riprovare tutti su Windows, macOS e Linux |
+| Socket, pipe and pseudo-terminal on Windows, macOS, Linux | already written by us and tested | to be rewritten, ConPTY included |
+| Building for six systems from one computer | yes, without a C compiler | needs a machine or tools per system |
+| Daemon inside the app | no, separate process | possible; but hooks and `agentctl run` must work with the app closed too, so a separate program is needed anyway |
+| Work (estimate) | replace the Agents Deck packages | the same, plus about 10,500 lines of code and 8,500 of tests to convert |
+| Risk | low: the tested logic stays the same | high: permissions, sending and session recognition all to be retested on Windows, macOS and Linux |
 
-Altri linguaggi: C# e Node portano con sé un ambiente di esecuzione più pesante; Zig e C++ non danno
-qui niente più di Rust. Non sono stati provati.
+Other languages: C# and Node carry a heavier runtime; Zig and C++ give
+nothing more than Rust here. They weren't tried.
 
-**Raccomandazione: Go.** Uno o due millisecondi per hook e circa 7 MB non si notano accanto a Claude
-Code. Buona parte del peso del vecchio programma non era Go: erano le parti di Agents Deck che Nidō non
-usa. Tolte quelle, dimensione e memoria si sono dimezzate.
+**Recommendation: Go.** One or two milliseconds per hook and about 7 MB aren't noticeable next to Claude
+Code. A good part of the old program's weight wasn't Go: it was the Agents Deck parts Nidō doesn't
+use. With those removed, size and memory halved.
 
-## Come si riscrive
+## How it is rewritten
 
-Tradurre o rinominare non basta: resterebbe un'opera derivata. Perciò:
+Translating or renaming isn't enough: it would remain a derived work. So:
 
-- ogni parte nuova nasce dal comportamento richiesto (contratto `/desk/v1`, nostri test e documenti,
-  documentazione ufficiale, formati osservati con dati inventati);
-- il file originale non si tiene aperto mentre si scrive il sostituto; per l'inventario si sono
-  guardati provenienza, import e firme usate;
-- il vecchio programma si può **eseguire** per confrontare i risultati, non leggere;
-- un test fallisce se il nuovo programma importa, anche indirettamente, un pacchetto di Agents Deck.
+- every new part starts from the required behavior (the `/desk/v1` contract, our tests and documents,
+  official documentation, formats observed with invented data);
+- the original file isn't kept open while writing the replacement; for the inventory
+  provenance, imports and signatures used were looked at;
+- the old program may be **run** to compare results, not read;
+- a test fails if the new program imports, even indirectly, an Agents Deck package.
 
-Un limite da dire chiaramente: chi scrive ha visto nomi, firme e documenti del vecchio codice, e i
-nostri file lo usavano già. Non è una "camera pulita" con due squadre separate.
+A limit to state clearly: whoever writes has seen names, signatures and documents of the old code, and our
+files already used it. It is not a "clean room" with two separate teams.
 
-### Fonti di ogni parte
+### Sources of each part
 
-Percorsi dentro `backend/internal/desk/`, salvo l'ultimo.
+Paths inside `backend/internal/desk/`, except the last.
 
-| Parte nuova | Che cosa fa | Da dove nasce |
+| New part | What it does | Where it comes from |
 | --- | --- | --- |
-| `home` | cartella dei dati, socket, `config.json` | percorsi che l'app e gli utenti usano già, documenti nostri |
-| `secrets` | nasconde chiavi e token nei testi | formati pubblici delle chiavi; confronto dei risultati eseguendo la vecchia funzione |
-| `jsondoc` | cambia un file di impostazioni senza toccare il resto | specifica JSON, nostri test di installazione degli hook |
-| `procs` | elenco dei processi, programmi senza finestra | documentazione di Linux `/proc`, `ps`, API Win32 |
-| `wording` | testi delle richieste di permesso | contratto `/desk/v1`, documentazione degli hook di Claude Code (campi di `tool_input`) |
-| `rates` | prezzi e costi | pagina ufficiale dei prezzi Claude del 22 dicembre 2026; tabella OpenAI già nostra, **non** riverificata (sito non raggiungibile) |
-| `claudelog`, `codexlog` | token, modello, titolo e fine turno dai registri | `docs/phase0/report.md`, registrazioni anonimizzate nostre, righe inventate |
-| `webio` | risposte JSON e flusso di eventi | `docs/desk-protocol.md`, specifica SSE |
-| `service` | il servizio: socket, istanza unica, vecchi hook http | `docs/desk-protocol.md`, `sidecar.rs`, comportamento del vecchio programma eseguito |
-| `cli` | comandi | nostri `cmd/agentctl/desk*.go`, spostati |
-| `telegram`, `cli/telegram.go` | avvisi e risposte su Telegram | [documentazione ufficiale dei bot](https://core.telegram.org/bots/api), contratto `/desk/v1`; il vecchio codice Telegram non è stato aperto |
-| `client`, `computers`, `cli/computers.go` | più computer | contratto `/desk/v1`, documentazione della libreria standard di Go (`crypto/tls`); il vecchio codice (`node`, `devices`, `server`) non è stato aperto |
-| `backend/cmd/nido/agentctl` | il programma | comandi usati dall'app e dagli hook |
+| `home` | data folder, socket, `config.json` | paths the app and users already use, our documents |
+| `secrets` | hides keys and tokens in texts | public key formats; results compared by running the old function |
+| `jsondoc` | changes a settings file without touching the rest | JSON specification, our hook installation tests |
+| `procs` | process list, programs without a window | documentation of Linux `/proc`, `ps`, Win32 APIs |
+| `wording` | permission request texts | `/desk/v1` contract, Claude Code hook documentation (`tool_input` fields) |
+| `rates` | prices and costs | official Claude pricing page of 22 December 2026; OpenAI table already ours, **not** reverified (site unreachable) |
+| `claudelog`, `codexlog` | tokens, model, title and end of turn from logs | `docs/phase0/report.md`, our anonymized recordings, invented lines |
+| `webio` | JSON responses and event stream | `docs/desk-protocol.md`, SSE specification |
+| `service` | the service: socket, single instance, old http hooks | `docs/desk-protocol.md`, `sidecar.rs`, behavior of the old program when run |
+| `cli` | commands | our `cmd/agentctl/desk*.go`, moved |
+| `telegram`, `cli/telegram.go` | notices and replies on Telegram | [official bot documentation](https://core.telegram.org/bots/api), `/desk/v1` contract; the old Telegram code wasn't opened |
+| `client`, `computers`, `cli/computers.go` | more computers | `/desk/v1` contract, Go standard library documentation (`crypto/tls`); the old code (`node`, `devices`, `server`) wasn't opened |
+| `backend/cmd/nido/agentctl` | the program | commands used by the app and the hooks |
 
-### Sicurezza del nuovo servizio
+### Security of the new service
 
-- Ascolta solo su un socket del computer, chiuso agli altri utenti (su Windows vale la protezione della
-  cartella dell'utente). Apre una porta di rete solo dopo `agentctl computers share`, e risponde solo ai
-  computer abbinati ([sicurezza](computers.md#sicurezza)). `--network-opt-in` è accettato e non fa niente.
-- Se esiste già il token degli hook http di un vecchio Nidō, ascolta anche su `127.0.0.1` solo per
-  quegli hook, con token e controllo di `Host` e `Origin`. Senza token non ascolta.
-- Chiama Telegram solo dopo l'abbinamento di una chat ([sicurezza](telegram.md#sicurezza)).
-- I permessi restano come prima: senza una risposta dell'utente decide Claude Code.
+- It listens only on a socket of the computer, closed to other users (on Windows the protection of the
+  user's folder applies). It opens a network port only after `agentctl computers share`, and answers only to
+  paired computers ([security](computers.md#security)). `--network-opt-in` is accepted and does nothing.
+- If the token of an old Nidō's http hooks already exists, it also listens on `127.0.0.1` only for
+  those hooks, with token and `Host` and `Origin` checks. Without a token it doesn't listen.
+- It calls Telegram only after pairing a chat ([security](telegram.md#security)).
+- Permissions work as before: without an answer from the user, Claude Code decides.
 
-### Tappe
+### Stages
 
-1. **Fatta.** Pacchetti di base e lettura dei registri di Claude Code e Codex, con i loro test.
-2. **Fatta.** `internal/desk` usa solo i nuovi pacchetti; riscritti i punti simili.
-3. **Fatta.** Nuovo servizio e nuovo programma, con il test di confine (`boundary_test.go`).
-4. **Fatta in parte.** Prove su Linux e misure (sotto). Mancano le prove con Claude Code vero.
-5. **Fatta.** L'app compila il nuovo programma. Il proprietario ha chiesto il 22 dicembre di completare il lavoro
-   senza aspettare le prove su Windows 11, che restano da fare prima di fidarsi.
-6. **Scritta, da provare con un bot vero.** [Telegram](telegram.md): spento finché l'utente non lo accende;
-   un permesso si approva solo dalla chat abbinata.
-7. **Scritta, da provare tra due computer veri.** [Più computer](computers.md): spento di partenza, abbinati uno
-   per uno, collegamento autenticato e cifrato.
-8. **Fatta** nella PR #104: pannello aperto dall'icona di Nidō.
-9. **Preparata.** Repo nuovo: `scripts/repo-pulito/esporta.py` crea la copia ([come](#creare-il-repo-nuovo)).
-   Deciso dal proprietario il 22 dicembre: il repo nuovo si chiama `nido`, privato, e questo diventa
-   `nido-archivio`. Si fa dopo aver unito questa PR e quando nessun altro lavoro usa questo repo.
+1. **Done.** Base packages and reading of the Claude Code and Codex logs, with their tests.
+2. **Done.** `internal/desk` uses only the new packages; similar spots rewritten.
+3. **Done.** New service and new program, with the boundary test (`boundary_test.go`).
+4. **Partly done.** Tests on Linux and measurements (below). Tests with real Claude Code are missing.
+5. **Done.** The app builds the new program. On 22 December the owner asked to finish the work
+   without waiting for the Windows 11 tests, which are still to be done before trusting it.
+6. **Written, to be tried with a real bot.** [Telegram](telegram.md): off until the user turns it on;
+   a permission is approved only from the paired chat.
+7. **Written, to be tried between two real computers.** [More computers](computers.md): off at first, paired one
+   by one, authenticated and encrypted link.
+8. **Done** in PR #104: panel opened from the Nidō icon.
+9. **Prepared.** New repo: `scripts/repo-pulito/esporta.py` creates the copy ([how](#creating-the-new-repo)).
+   Decided by the owner on 22 December: the new repo is called `nido`, private, and this one becomes
+   `nido-archivio`. To be done after merging this PR and when no other work is using this repo.
 
-## Che cosa entra nel repo nuovo
+## What goes into the new repo
 
-Entra solo ciò che è in questo elenco. "Nostro" vuol dire che il file non c'era nel commit importato e
-che il confronto riga per riga con tutti i file importati non ha trovato parti copiate, salvo dove è scritto.
-Il confronto trova le copie, non le parafrasi.
+Only what is on this list goes in. "Ours" means the file wasn't in the imported commit and
+the line-by-line comparison with all imported files found no copied parts, except where written.
+The comparison finds copies, not paraphrases.
 
-| Che cosa | Provenienza | Prima di copiarlo |
+| What | Provenance | Before copying it |
 | --- | --- | --- |
-| `backend/internal/desk/` | nostro | niente: copiato da solo compila e passa i test |
-| `backend/cmd/nido/` | nostro | niente |
-| `backend/go.mod` | da scrivere nuovo | nessuna dipendenza esterna; nuovo percorso del modulo |
-| `desktop/`, tranne le righe sotto | nostro | controllare il README quando si copia |
-| `desktop/src/app.css`, `desktop/src/themes.css` | nostri: la tavolozza di Agents Deck è stata sostituita dai tre temi (PR #104) | niente |
-| `desktop/src/lib/pixel/avatar.ts` | nostro: la scelta delle pose è riscritta e `poses.ts` non c'è più (PR #111) | niente |
-| i quattro font in `desktop/` | terzi, licenza OFL | portare anche il testo della licenza |
-| icone in `desktop/src-tauri/icons/` | ridisegnate per Nidō | niente |
-| `docs/`: PRODUCT, PLAN, VOICE-PILOT, DESIGN-RULES, CLOUD-SESSIONS, BACKEND-NOSTRO, desk-protocol, desk-backend, desk-voice-app, telegram, computers, github-claude, ram-mac-test, voice-mic-test, windows-prove, `phase0/` | nostri | togliere i rimandi a ciò che non entra |
-| `docs/design-references/` | nostri; citano progetti con licenza MIT e Apache-2.0 | `icone-prima-dopo/`: le immagini "prima" mostrano le vecchie icone, non entrano. `decepticon-vincoli.md` è uno studio nostro, utile ma non necessario |
-| `.github/workflows/`: `desktop.yml`, `desktop-release.yml`, `claude.yml`; `.github/scripts/desktop_release.py` e il suo test; di `docs/releasing.md` solo la parte sull'app | nostri | lo fa lo strumento |
-| `.agents/` | nostro | niente |
-| `README.md`, `LICENSE`, `THIRD-PARTY-LICENSES.md` | nostri, dalla PR #104; il confronto non trova parti originali | lo strumento toglie le righe su ciò che non entra |
-| `AGENTS.md`, `REPO-MAP.md`, `.gitignore`, modello delle PR | in tutto o in parte di Agents Deck, o pieni di rimandi a ciò che non entra | scritti nuovi, in `scripts/repo-pulito/file/`. `ci.yml` non serve: basta `desktop.yml` |
+| `backend/internal/desk/` | ours | nothing: copied alone it builds and passes the tests |
+| `backend/cmd/nido/` | ours | nothing |
+| `backend/go.mod` | to be written new | no external dependency; new module path |
+| `desktop/`, except the rows below | ours | check the README when copying |
+| `desktop/src/app.css`, `desktop/src/themes.css` | ours: the Agents Deck palette was replaced by the three themes (PR #104) | nothing |
+| `desktop/src/lib/pixel/avatar.ts` | ours: pose selection is rewritten and `poses.ts` is gone (PR #111) | nothing |
+| the four fonts in `desktop/` | third party, OFL license | bring the license text too |
+| icons in `desktop/src-tauri/icons/` | redrawn for Nidō | nothing |
+| `docs/`: PRODUCT, PLAN, VOICE-PILOT, DESIGN-RULES, CLOUD-SESSIONS, BACKEND-NOSTRO, desk-protocol, desk-backend, desk-voice-app, telegram, computers, github-claude, ram-mac-test, voice-mic-test, windows-prove, `phase0/` | ours | remove references to what doesn't go in |
+| `docs/design-references/` | ours; they cite projects with MIT and Apache-2.0 licenses | `icone-prima-dopo/`: the "before" images show the old icons, they don't go in. `decepticon-vincoli.md` is a study of ours, useful but not necessary |
+| `.github/workflows/`: `desktop.yml`, `desktop-release.yml`, `claude.yml`; `.github/scripts/desktop_release.py` and its test; of `docs/releasing.md` only the part about the app | ours | the tool does it |
+| `.agents/` | ours | nothing |
+| `README.md`, `LICENSE`, `THIRD-PARTY-LICENSES.md` | ours, since PR #104; the comparison finds no original parts | the tool removes the lines about what doesn't go in |
+| `AGENTS.md`, `REPO-MAP.md`, `.gitignore`, PR template | wholly or partly Agents Deck's, or full of references to what doesn't go in | written new, in `scripts/repo-pulito/file/`. `ci.yml` isn't needed: `desktop.yml` is enough |
 
-Tutto il resto non entra. In particolare:
+Everything else doesn't go in. In particular:
 
-- `backend/` fuori dalle due cartelle sopra, `clients/`, `firmware/`, `proto/`, `packaging/`,
-  `docs/images/` e i documenti su schede, telefono, link e rilasci: vengono da Agents Deck.
-  Lo dice anche il loro `packaging/linux/copyright`: «License: none-yet».
-- `DECK.md` è il README originale di Agents Deck con il nome cambiato: 337 righe uguali su 337.
-- `install.sh` e `backend/internal/update/release.pub` contengono la **chiave pubblica con cui Agents
-  Deck firma i suoi aggiornamenti**. Nel repo nuovo non deve esserci: un programma che la usa si fida
-  degli aggiornamenti di altri.
+- `backend/` outside the two folders above, `clients/`, `firmware/`, `proto/`, `packaging/`,
+  `docs/images/` and the documents about boards, phone, link and releases: they come from Agents Deck.
+  Their `packaging/linux/copyright` says so too: "License: none-yet".
+- `DECK.md` is Agents Deck's original README with the name changed: 337 identical lines out of 337.
+- `install.sh` and `backend/internal/update/release.pub` contain the **public key with which Agents
+  Deck signs its updates**. It must not be in the new repo: a program that uses it trusts
+  other people's updates.
 
-### Creare il repo nuovo
+### Creating the new repo
 
 ```sh
 python3 scripts/repo-pulito/esporta.py ../nido-pulito --repo iamstedes/nido
 ```
 
-Copia i file dell'elenco, cambia il percorso del modulo Go e mette i file scritti nuovi. Si ferma con un
-errore se trova un file importato, otto righe di fila uguali a uno di quelli, un link rotto o un rimando al
-vecchio programma. Non crea repo e non manda niente in rete. Poi, dentro la cartella: test del backend, dell'app e
-della parte Rust, `git init` e un primo commit senza la storia di qui.
+It copies the files on the list, changes the Go module path and puts in the newly written files. It stops with an
+error if it finds an imported file, eight consecutive lines identical to one of those, a broken link or a reference to the
+old program. It creates no repo and sends nothing over the network. Then, inside the folder: backend, app and
+Rust tests, `git init` and a first commit without the history from here.
 
-## Che cosa è stato provato
+## What has been tested
 
-| Sistema | Provato | Non provato |
+| System | Tested | Not tested |
 | --- | --- | --- |
-| Linux (contenitore) | test di tutto il backend; test del client Rust contro il mock del nuovo programma; nuovo programma copiato da solo in un'altra cartella: compila e passa i test; le 216 registrazioni di hook in `testdata/` mandate al vecchio e al nuovo servizio; copia per il repo nuovo: compila e passa i test di backend e interfaccia; app vera su Xvfb con XFCE e il nuovo servizio, avviato da lei: un permesso di un hook finto, arrivato da un secondo servizio abbinato, compare e si approva con un clic | Claude Code e Codex veri |
-| Windows 11 | solo compilazione e controllo statico | tutto il resto; da provare per primi l'elenco dei processi e l'istanza unica, che sono nuovi |
-| macOS | solo compilazione e controllo statico | tutto il resto |
+| Linux (container) | tests of the whole backend; Rust client tests against the new program's mock; new program copied alone into another folder: builds and passes the tests; the 216 hook recordings in `testdata/` sent to the old and new service; copy for the new repo: builds and passes backend and interface tests; real app on Xvfb with XFCE and the new service, started by it: a permission from a fake hook, arriving from a second paired service, appears and is approved with a click | real Claude Code and Codex |
+| Windows 11 | only compilation and static checks | everything else; the process list and single instance, which are new, should be tried first |
+| macOS | only compilation and static checks | everything else |
 
-Nel confronto sulle registrazioni l'albero delle sessioni, i token, le risposte agli hook e lo storico
-sono risultati uguali dopo ogni evento, senza contare orari e identificativi. Cambiano due testi,
-riscritti apposta: la domanda per creare un file e la frase durante la compattazione.
+In the comparison over the recordings the session tree, tokens, hook responses and history
+were equal after every event, not counting times and identifiers. Two texts differ,
+rewritten on purpose: the question to create a file and the sentence during compaction.
 
-### Prova su Windows 11
+### Test on Windows 11
 
-In PowerShell, con gli strumenti di [windows-prove.md](windows-prove.md#0-cosa-serve-sul-pc) (CMake e LLVM non
-servono: qui non c'è la dettatura). Fermati al primo passo che non dà il risultato atteso e copia
-l'errore.
+In PowerShell, with the tools of [windows-prove.md](windows-prove.md) (CMake and LLVM aren't
+needed: there's no dictation here). Stop at the first step that doesn't give the expected result and copy
+the error.
 
-**A. Preparare**
+**A. Prepare**
 
-| # | Che cosa fai | Che cosa devi vedere |
+| # | What you do | What you must see |
 | --- | --- | --- |
-| 1 | Chiudi Nidō dalla sua icona («Esci») e chiudi le sessioni Claude Code | la pillola sparisce |
-| 2 | Dalla cartella del repo: `git fetch origin`, `git switch main`, `git pull` | nessun errore |
-| 3 | `cd desktop`, poi `npm ci` | nessun errore |
-| 4 | `npm run sidecar` | una riga con `./cmd/nido/agentctl`. Se c'è `./cmd/agentctl`, è il vecchio |
-| 5 | `npm run tauri build -- --debug --no-bundle` | finisce senza errori |
-| 6 | `$a = ".\src-tauri\target\debug\agentctl.exe"; & $a help` | la prima riga è «agentctl: Nidō on this computer» |
-| 7 | `& $a status` | «the service is not running». Se dice che è attivo, il vecchio servizio gira ancora |
+| 1 | Close Nidō from its icon ("Quit") and close the Claude Code sessions | the pill disappears |
+| 2 | From the repo folder: `git fetch origin`, `git switch main`, `git pull` | no error |
+| 3 | `cd desktop`, then `npm ci` | no error |
+| 4 | `npm run sidecar` | a line with `./cmd/nido/agentctl`. If there is `./cmd/agentctl`, it is the old one |
+| 5 | `npm run tauri build -- --debug --no-bundle` | finishes without errors |
+| 6 | `$a = ".\src-tauri\target\debug\agentctl.exe"; & $a help` | the first line is "agentctl: Nidō on this computer" |
+| 7 | `& $a status` | "the service is not running". If it says it is running, the old service is still going |
 
-**B. Nuovo servizio con Claude Code nel plugin di VS Code**
+**B. New service with Claude Code in the VS Code plugin**
 
-| # | Che cosa fai | Che cosa devi vedere |
+| # | What you do | What you must see |
 | --- | --- | --- |
-| 8 | `.\src-tauri\target\debug\nido.exe`; se lo chiede, «Usa i miei agenti» | la pillola si apre e non segnala errori di collegamento |
-| 9 | In un'altra finestra di PowerShell, sempre da `desktop`: ridai `$a = …` del passo 6, poi `& $a status` | «the service is running» |
-| 10 | `& $a install-hooks claude`, leggi la modifica e rispondi `y` | «written». Vale per tutte le sessioni Claude Code del PC |
-| 11 | Apri VS Code su una cartella di prova e fai fare a Claude un lavoro breve | la sessione compare in Nidō, al lavoro e poi finita |
-| 12 | Fai chiedere un permesso, per esempio «crea il file prova.txt», e approva da Nidō | Claude prosegue senza chiedere di nuovo |
-| 13 | Ripeti e nega da Nidō | il file non viene creato |
-| 14 | Con due sessioni aperte, scrivi a una da Nidō | arriva una volta, solo a quella. Se l'invio non è possibile, Nidō lo dice |
-| 15 | Chiudi Nidō con «Esci» e usa Claude in VS Code | Claude lavora come sempre |
-| 16 | Riapri Nidō come al passo 8. Clic sull'icona di Nidō vicino all'orologio, poi un altro clic | il primo apre il pannello con gli agenti, il secondo lo chiude |
-| 17 | Tasto destro sull'icona, «Impostazioni», cambia «Tema» | i colori cambiano subito |
-| 18 | Chiudi Nidō con «Esci» e riaprilo | le sessioni aperte tornano e il tema è quello scelto |
+| 8 | `.\src-tauri\target\debug\nido.exe`; if asked, "Use my agents" | the pill opens and reports no connection errors |
+| 9 | In another PowerShell window, again from `desktop`: type `$a = …` from step 6 again, then `& $a status` | "the service is running" |
+| 10 | `& $a install-hooks claude`, read the change and answer `y` | "written". Applies to all Claude Code sessions on the PC |
+| 11 | Open VS Code on a test folder and have Claude do a short job | the session appears in Nidō, working and then done |
+| 12 | Have it ask a permission, for example "create the file prova.txt", and approve from Nidō | Claude carries on without asking again |
+| 13 | Repeat and deny from Nidō | the file isn't created |
+| 14 | With two sessions open, write to one from Nidō | it arrives once, only to that one. If sending isn't possible, Nidō says so |
+| 15 | Close Nidō with "Quit" and use Claude in VS Code | Claude works as always |
+| 16 | Reopen Nidō as in step 8. Click the Nidō icon near the clock, then click again | the first opens the panel with the agents, the second closes it |
+| 17 | Right-click the icon, "Settings", change "Theme" | the colors change right away |
+| 18 | Close Nidō with "Quit" and reopen it | the open sessions come back and the theme is the chosen one |
 
-**C. Telegram**, solo se la parte B è andata bene. Nidō deve essere aperto.
+**C. Telegram**, only if part B went well. Nidō must be open.
 
-| # | Che cosa fai | Che cosa devi vedere |
+| # | What you do | What you must see |
 | --- | --- | --- |
-| 19 | `& $a telegram setup` e segui i passi | sul computer «Collegato», sul telefono «Collegato a Nidō» |
-| 20 | Fai chiedere un permesso a Claude e premi **Approva** sul telefono entro 45 secondi | Claude prosegue; il messaggio diventa «Approvato» |
-| 21 | Ripeti e premi **Nega** | Claude non lo fa; il messaggio diventa «Negato» |
-| 22 | Fai chiedere un permesso e non rispondere | dopo 45 secondi «Tempo scaduto»; si risponde in VS Code |
-| 23 | Fai finire un lavoro e premi «Leggi la risposta» | arriva il testo dell'ultima risposta |
-| 24 | Rispondi a quel messaggio con un testo | «Consegnato» e il testo arriva una volta, oppure il motivo per cui non è partito |
-| 25 | `/pausa`, poi un altro lavoro, poi `/riprendi` | nessun avviso durante la pausa |
+| 19 | `& $a telegram setup` and follow the steps | on the computer "Connected", on the phone "Connected to Nidō" |
+| 20 | Have Claude ask a permission and press **Approve** on the phone within 45 seconds | Claude carries on; the message becomes "Approved" |
+| 21 | Repeat and press **Deny** | Claude doesn't do it; the message becomes "Denied" |
+| 22 | Have it ask a permission and don't answer | after 45 seconds "Time's up"; you answer in VS Code |
+| 23 | Have a job finish and press "Read the answer" | the text of the last answer arrives |
+| 24 | Reply to that message with a text | "Delivered" and the text arrives once, or the reason it wasn't sent |
+| 25 | `/pause`, then another job, then `/resume` | no notice during the pause |
 
-**D. Tornare come prima**
+**D. Go back to how it was**
 
-| # | Che cosa fai | Che cosa devi vedere |
+| # | What you do | What you must see |
 | --- | --- | --- |
-| 26 | Se non vuoi tenere Telegram: `& $a telegram off` | «Telegram è scollegato» |
-| 27 | `& $a uninstall-hooks claude`, rispondi `y`, poi chiudi Nidō | «written» |
-| 28 | Apri il Nidō di prima e reinstalla gli hook da «Impostazioni», sezione «Claude Code» | le sessioni tornano a comparire |
+| 26 | If you don't want to keep Telegram: `& $a telegram off` | "Telegram is disconnected" |
+| 27 | `& $a uninstall-hooks claude`, answer `y`, then close Nidō | "written" |
+| 28 | Open the previous Nidō and reinstall the hooks from "Settings", "Claude Code" section | the sessions appear again |
 
-Con gli esiti segna versione di Windows, `claude --version` e versione del plugin. Non copiare il token
-del bot.
+With the results, note the Windows version, `claude --version` and the plugin version. Don't copy the bot
+token.
 
-Su macOS e Linux, da `desktop/`: `npm run sidecar && npm run tauri dev`.
+On macOS and Linux, from `desktop/`: `npm run sidecar && npm run tauri dev`.
 
-**E. Più computer**, se ne hai due: segui [computers.md](computers.md#collegarli). Fai chiedere un permesso sul
-primo e approvalo dal secondo; poi `computers revoke`, e controlla che le sessioni spariscano.
+**E. More computers**, if you have two: follow [computers.md](computers.md). Have the
+first ask a permission and approve it from the second; then `computers revoke`, and check that the sessions disappear.
 
-## Che cosa si perde passando al nuovo programma
+## What is lost moving to the new program
 
-Il nuovo `agentctl` serve solo l'app desktop. La vecchia app della barra dei menu, telefono, schede e
-dashboard web parlano con il vecchio e senza di lui non funzionano. Telegram e i computer collegati sono nuovi e vanno
-ricollegati con `agentctl telegram setup` e `agentctl computers`. I due
-servizi usano la stessa cartella e lo stesso socket, quindi ne gira uno alla volta.
+The new `agentctl` only serves the desktop app. The old menu bar app, phone, boards and
+web dashboard talk to the old one and don't work without it. Telegram and linked computers are new and must be
+connected again with `agentctl telegram setup` and `agentctl computers`. The two
+services use the same folder and the same socket, so only one runs at a time.
 
-## Che cosa resta aperto
+## What remains open
 
-- La storia di git di questo repo contiene ancora il codice originale, e così le cartelle che non sono
-  state toccate. Per questo serve il repo nuovo.
-- Il vecchio `agentctl` resta un'opera basata su Agents Deck, anche se ora usa i nostri pacchetti.
-- Questo lavoro riduce il problema; che lo risolva del tutto può dirlo solo un legale.
+- The git history of this repo still contains the original code, as do the folders that weren't
+  touched. That is why the new repo is needed.
+- The old `agentctl` remains a work based on Agents Deck, even though it now uses our packages.
+- This work reduces the problem; only a lawyer can say whether it solves it entirely.
