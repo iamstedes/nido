@@ -197,6 +197,21 @@
     "terminal": "terminale",
     "unknown": "finestra sconosciuta"
   },
+  "change": {
+    "label": "Modifica proposta",
+    "all": "in tutto il file",
+    "create": "File nuovo",
+    "overwrite": "Sostituisce tutto il file",
+    "write": "Riscrive il file: qui c'è solo il testo nuovo, non confrontato con quello attuale",
+    "cell": "Contenuto nuovo della cella",
+    "none": "Nessuna riga cambia, al massimo gli a capo",
+    "empty": "Il file resta vuoto",
+    "added": "aggiunta",
+    "removed": "tolta",
+    "hiddenOne": "1 riga cambiata non si vede per intero: controllala nello strumento prima di approvare",
+    "hiddenMany": "{n} righe cambiate non si vedono per intero: controllale nello strumento prima di approvare",
+    "counts": "{added} aggiunte, {removed} tolte"
+  },
   "permission": {
     "approve": "Approva",
     "deny": "Nega",

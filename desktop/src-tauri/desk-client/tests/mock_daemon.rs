@@ -60,7 +60,7 @@ async fn talks_to_desk_mock() {
     ] {
         let c = DeskClient::new(ep);
         let tree = wait_tree(&c).await;
-        assert_eq!(tree["server"]["apiVersion"], "1.13");
+        assert_eq!(tree["server"]["apiVersion"], "1.14");
         let root = tree["sessions"][0]["nodes"][0]["id"]
             .as_str()
             .unwrap()

@@ -14,7 +14,7 @@ import (
 
 // Version of the /desk/v1 contract. Bump the minor for additions, the major
 // for anything a client could trip on.
-const Version = "1.13"
+const Version = "1.14"
 
 // State of a node, as the app shows it.
 type State string
@@ -283,7 +283,42 @@ type PermissionRequest struct {
 	ExpiresAt  time.Time `json:"expiresAt"`           // CreatedAt + the configured wait (default 45 s)
 	State      string    `json:"state"`               // open | allowed | denied | expired | answered_elsewhere
 	DecidedBy  string    `json:"decidedBy,omitempty"` // "deck", "voice", "app" (answered in the tool), "timeout"
+	Change     *Change   `json:"change,omitempty"`    // what the call would do to a file; absent when it touches none, or the daemon can't say. 1.14
 }
+
+// Change is what a file tool would write, as a diff to read before deciding.
+// Secrets are hidden as in Detail. 1.14
+type Change struct {
+	Kind    string       `json:"kind"`             // edit | edit_all | create | overwrite | write | cell
+	Added   int          `json:"added"`            // lines, in the whole change
+	Removed int          `json:"removed"`          //
+	Lines   []ChangeLine `json:"lines"`            // in order, the unchanged ones only around a change
+	Hidden  int          `json:"hidden,omitempty"` // changed lines not in Lines, or cut there: the person has not seen the whole change
+}
+
+// ChangeLine is a line of a Change.
+type ChangeLine struct {
+	Op   string `json:"op"`   // same | add | remove | gap (unchanged lines left out here)
+	Text string `json:"text"` // without the line end; "" for a gap
+}
+
+// Kinds of Change.
+const (
+	ChangeEdit      = "edit"      // replaces a passage
+	ChangeEditAll   = "edit_all"  // replaces it everywhere in the file
+	ChangeCreate    = "create"    // a file that isn't there yet
+	ChangeOverwrite = "overwrite" // a whole file, compared with the one on disk
+	ChangeWrite     = "write"     // a whole file, not compared: Lines is only what it will hold
+	ChangeCell      = "cell"      // a notebook cell: only what it will hold
+)
+
+// Ops of ChangeLine.
+const (
+	LineSame   = "same"
+	LineAdd    = "add"
+	LineRemove = "remove"
+	LineGap    = "gap"
+)
 
 // Permission request states.
 const (

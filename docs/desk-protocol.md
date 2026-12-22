@@ -1,7 +1,7 @@
 # Nidō — the `/desk/v1` protocol
 
 The contract between the daemon (`agentctl`) and the desktop app: what it serves and what it accepts. It is versioned
-(`apiVersion` **1.13**) and lives in three places that must change together, **in a single PR to
+(`apiVersion` **1.14**) and lives in three places that must change together, **in a single PR to
 `main`, with a single owner**:
 
 - `backend/internal/desk/api/api.go`: the Go types;
@@ -36,7 +36,8 @@ session linked to a folder of this computer, and `sendBlock: "cloud"` (§4, "Clo
 the list of tested versions (`Server.claudeTested`): all optional fields (§4, "Claude Code version"). New
 in 1.12: `surface: "editor"`, the Claude Code plugin in VS Code or a derived editor (§4, "Editor
 plugin"). New in 1.13: `Node.repeat`, optional, a hint that an agent keeps repeating the same command
-that keeps failing (§4, "Spinning its wheels").
+that keeps failing (§4, "Spinning its wheels"). New in 1.14: `PermissionRequest.change`, optional, the lines a file
+tool would add and remove (§4, "What a permission would change").
 
 For development there's a mock daemon that follows this contract: `agentctl desk-mock` (§6).
 
@@ -113,7 +114,7 @@ for voice, notifications and animations. State is not rebuilt from events.
 <!-- example: Tree -->
 ```json
 {
-  "server": { "version": "0.3.0", "apiVersion": "1.13", "claudeTested": "2.1.346, 2.1.352, 2.1.353", "time": "2026-12-10T14:34:36Z", "agentctl": "/usr/local/bin/agentctl",
+  "server": { "version": "0.3.0", "apiVersion": "1.14", "claudeTested": "2.1.346, 2.1.352, 2.1.353", "time": "2026-12-10T14:34:36Z", "agentctl": "/usr/local/bin/agentctl",
               "hooksClaude": "installed", "hooksCodex": "untrusted",
               "agents": [ { "harness": "claude", "found": true, "version": "2.1.353", "versionTested": "yes" }, { "harness": "codex", "found": false } ] },
   "sessions": [
@@ -413,6 +414,39 @@ the agent proceeds earlier, because the user answered in the app, it becomes `an
 <!-- example: Decision -->
 ```json
 { "decision": "deny", "message": "Don't run the tests now", "by": "voice" }
+```
+
+### What a permission would change (`PermissionRequest.change`, 1.14)
+
+For `Edit`, `Write` and `NotebookEdit` (not a cell's deletion) the request carries the change, to read before deciding.
+`detail` stays the file's path.
+
+| `kind` | `lines` |
+|---|---|
+| `edit`, `edit_all` | the passage replaced, once or everywhere in the file; `added` and `removed` count one replacement |
+| `create` | the content of a file that isn't there yet |
+| `overwrite` | the new content compared with the file on disk |
+| `write` | only the new content: the file couldn't be compared (over 1 MB, not UTF-8 text, a relative or network path, not readable) |
+| `cell` | only the notebook cell's new content: its old one isn't in the call |
+
+- `op` is `same`, `add`, `remove` or `gap` (unchanged lines left out). Two unchanged lines are kept around each change.
+- At most 200 lines, 12,000 characters, 400 per line. `hidden` counts the changed lines left out or cut: the app says so.
+- Secrets are hidden as in `detail`; characters that reorder or hide text are written as `<U+202E>`. Line ends aren't compared.
+- The daemon reads the file only when the request arrives: it says what would change then.
+- It isn't in the journal, in the history or in Telegram's messages. A paired computer that sees the request sees it too.
+- Absent for the other tools, for Codex (its patch is in `detail`) and in daemons older than 1.14: the app shows the path only.
+
+<!-- example: Change -->
+```json
+{
+  "kind": "edit", "added": 1, "removed": 1,
+  "lines": [
+    { "op": "same", "text": "for (const item of items) {" },
+    { "op": "remove", "text": "  sum += item.price;" },
+    { "op": "add", "text": "  sum += item.price * item.quantity;" },
+    { "op": "same", "text": "}" }
+  ]
+}
 ```
 
 ### JournalEvent

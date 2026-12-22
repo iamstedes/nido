@@ -416,6 +416,21 @@ func TestCapabilitiesOfAnEditorSession(t *testing.T) {
 	}
 }
 
+// AddEdit's request carries the change to read, and can be answered (1.14).
+func TestMockEdit(t *testing.T) {
+	now := time.Now()
+	m := New(now, 1)
+	m.AddEdit()
+	m.Step(now.Add(5 * time.Second))
+	p := m.Tree().Permissions
+	if len(p) != 1 || p[0].Change == nil || p[0].Change.Added != 3 || p[0].Change.Removed != 2 {
+		t.Fatalf("%+v", p)
+	}
+	if code, err := m.Decide(p[0].ID, api.Decision{Decision: "allow"}); err != nil || len(m.Tree().Permissions) != 0 {
+		t.Fatalf("%d %v", code, err)
+	}
+}
+
 // AddLoop's session shows the hint at once, counts up, drops it after an edit
 // and never needs the person (1.13).
 func TestMockLoop(t *testing.T) {

@@ -3,7 +3,7 @@
 // docs/desk-protocol.md describes it. Change all three together, in the
 // integration branch only.
 
-export const DESK_API_VERSION = "1.13";
+export const DESK_API_VERSION = "1.14";
 
 /** Times are RFC 3339 strings (UTC). For live timers use Server.time, not the local clock. */
 export type Time = string;
@@ -201,6 +201,22 @@ export interface PermissionRequest {
   expiresAt: Time; // after it, the tool's own dialog takes over
   state: PermissionState;
   decidedBy?: "deck" | "voice" | "app" | "timeout";
+  change?: Change; // 1.14: what the call would do to a file; absent when it touches none, or the daemon can't say
+}
+
+/** What a file tool would write, as a diff to read before deciding. Secrets are hidden as in `detail`. 1.14 */
+export interface Change {
+  /** `overwrite` is compared with the file on disk; `write` could not be, and `cell` is a notebook's: only what they will hold. */
+  kind: "edit" | "edit_all" | "create" | "overwrite" | "write" | "cell";
+  added: number; // lines, in the whole change
+  removed: number;
+  lines: ChangeLine[];
+  hidden?: number; // changed lines not in `lines`, or cut there
+}
+
+export interface ChangeLine {
+  op: "same" | "add" | "remove" | "gap"; // gap: unchanged lines left out here
+  text: string;
 }
 
 /** POST /desk/v1/permissions/{id} → 204; 404 unknown; 409 no longer open; 400 bad decision. */

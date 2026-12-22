@@ -73,6 +73,9 @@ type Event struct {
 	// openCalls: calls waiting in a dialog that the transcript shows without a
 	// result (readDialogs).
 	openCalls map[string]bool
+
+	// change is what a PermissionRequest would do to a file (serveHook).
+	change *api.Change
 }
 
 // BackgroundTask is one entry of Stop's and SubagentStop's background_tasks.
