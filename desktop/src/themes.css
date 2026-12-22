@@ -1,0 +1,137 @@
+/* The colours and shapes of the app, one block per theme (lib/theme.svelte.ts sets
+   data-theme on <html>). Every theme defines every token: a component never writes a
+   colour of its own. theme.test.ts checks that, and that the texts can be read.
+
+   --orange  someone waits for you      --ok    at work      --done  finished
+   --muted   at rest, small labels      --err   errors
+   --main    the filled button          --tag   the «N ti aspetta» label
+   --island* the pill itself            --hair  lines on it  --wash  under the pointer */
+
+:root, :root[data-theme='essenziale'] {
+  color-scheme: dark;
+  --ground: #000000;
+  --panel: #000000;
+  --raised: #1c1c1c;
+  --hover: #121212;
+  --rule: #2b2b2b;
+  --line: #222222;
+  --edge: #5a5a5a;
+  --term: #141414;
+  --ink: #ffffff;
+  --text: #d6d6d6;
+  --soft: #b8b8b8;
+  --muted: #8f8f8f;
+  --orange: #ff7a1a;
+  --ok: #ffffff;
+  --err: #ff8a8a;
+  --done: #8f8f8f;
+  --main: #ffffff;
+  --main-hover: #dedede;
+  --on-main: #000000;
+  --on-orange: #000000;
+  --tag: transparent;
+  --on-tag: #ff7a1a;
+  --tag-pad: 3px 0;
+  --tag-round: 0;
+  --focus: #8ec5ff;
+  --island: #000000;
+  --island-solid: #000000;
+  --island-edge: #4d4d4d;
+  --island-near: #8f8f8f;
+  --hair: #ffffff26;
+  --wash: #ffffff14;
+  --glow: #ffffffa0;
+  --shadow: #0006;
+  --sheet-edge: transparent;
+  --card: transparent;
+  --card-border: 0;
+  --card-bottom: 1px solid var(--line);
+  --card-round: 0;
+  --card-gap: 0;
+}
+
+:root[data-theme='carta'] {
+  color-scheme: light;
+  --ground: #fffdf8;
+  --panel: #fffdf8;
+  --raised: #f1eadd;
+  --hover: #f7f1e6;
+  --rule: #ddd1bd;
+  --line: #ebe2d2;
+  --edge: #a8977d;
+  --term: #f4edde;
+  --ink: #241c12;
+  --text: #443a2c;
+  --soft: #5c5142;
+  --muted: #6f6350;
+  --orange: #b93c0a;
+  --ok: #15803d;
+  --err: #b91c1c;
+  --done: #443a2c;
+  --main: #241c12;
+  --main-hover: #43382a;
+  --on-main: #fffdf8;
+  --on-orange: #ffffff;
+  --tag: #b93c0a;
+  --on-tag: #ffffff;
+  --tag-pad: 4px 9px;
+  --tag-round: 20px;
+  --focus: #1d4ed8;
+  --island: #fbf6ec;
+  --island-solid: #fbf6ec;
+  --island-edge: #cbbda5;
+  --island-near: #a8977d;
+  --hair: #241c1226;
+  --wash: #241c1212;
+  --glow: #241c1240;
+  --shadow: #0005;
+  --sheet-edge: var(--rule);
+  --card: #ffffff;
+  --card-border: 1px solid var(--line);
+  --card-bottom: 1px solid var(--line);
+  --card-round: 14px;
+  --card-gap: 4px 8px;
+}
+
+:root[data-theme='tramonto'] {
+  color-scheme: dark;
+  --ground: #38277f;
+  --panel: #38277f;
+  --raised: #5641b3;
+  --hover: #4b37a3;
+  --rule: #6f5acb;
+  --line: #553fae;
+  --edge: #9a8aec;
+  --term: #21154f;
+  --ink: #ffffff;
+  --text: #ece6ff;
+  --soft: #dcd4fb;
+  --muted: #c9bef5;
+  --orange: #ffc53d;
+  --ok: #6ff0c0;
+  --err: #ffc0ca;
+  --done: #ffffff;
+  --main: #ffc53d;
+  --main-hover: #ffd673;
+  --on-main: #241546;
+  --on-orange: #241546;
+  --tag: #ffc53d;
+  --on-tag: #241546;
+  --tag-pad: 4px 8px;
+  --tag-round: 8px;
+  --focus: #9fd8ff;
+  --island: linear-gradient(170deg, #4a2fa8, #2b1a69 70%);
+  --island-solid: #35257a;
+  --island-edge: #a895ff;
+  --island-near: #cbbfff;
+  --hair: #ffffff30;
+  --wash: #ffffff1a;
+  --glow: #ffffffa0;
+  --shadow: #0006;
+  --sheet-edge: var(--rule);
+  --card: #432f94;
+  --card-border: 1px solid var(--rule);
+  --card-bottom: 1px solid var(--rule);
+  --card-round: 16px;
+  --card-gap: 4px 8px;
+}

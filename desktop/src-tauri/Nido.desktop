@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nidō
+Comment=Monitor Claude Code and Codex sessions
+Exec=nido
+Icon=nido
+StartupWMClass=nido
+Categories=Development;Utility;
+Terminal=false

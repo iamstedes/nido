@@ -1,0 +1,106 @@
+# Nidō: the checks for the desktop app's own code, on Linux
+# only. Manual (Actions → desktop → Run workflow, on any branch): the repo is
+# private and the free plan's minutes are kept for desktop-release.yml. Nothing
+# runs by itself on a pull request, so run these checks before merging. The
+# upstream jobs (macOS, Windows, Flutter, firmware) are in ci.yml, also manual.
+#
+#   go       go vet on the whole backend, the Desk tests (daemon, contract,
+#            mock, probe) and agentctl cross-compiled for macOS and Windows
+#   desktop  the Svelte UI (svelte-check, vitest, build), the Tauri core and
+#            the desk client (cargo test against agentctl desk-mock, clippy)
+#   voice    the deck-voice crate without optional audio features
+name: desktop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run still going.
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache: false # standard library only: nothing to cache
+      - name: vet and Desk tests
+        working-directory: backend
+        run: |
+          go vet ./...
+          go test ./internal/desk/...
+      - name: cross-compile agentctl for the desktop targets
+        working-directory: backend
+        run: |
+          for t in darwin/arm64 darwin/amd64 windows/amd64; do
+            GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go build -o /dev/null ./cmd/nido/agentctl
+          done
+
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - name: system libraries for Tauri
+        working-directory: .
+        run: |
+          sudo apt-get update -qq # the runner image's package lists go stale: install alone can 404
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev >/dev/null
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - name: UI
+        run: |
+          npm ci
+          npm run check
+          npm test
+          npm run build
+      - name: Tauri core and desk client
+        run: |
+          npm run sidecar
+          cd src-tauri
+          AGENTCTL="$PWD/binaries/agentctl-x86_64-unknown-linux-gnu" cargo test --workspace
+          cargo clippy --workspace --all-targets -- -D warnings
+
+  voice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: desktop/crates/deck-voice
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/crates/deck-voice
+      - name: test and clippy (no audio features)
+        run: |
+          cargo test
+          cargo clippy --all-targets -- -D warnings

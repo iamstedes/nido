@@ -1,0 +1,6 @@
+dist/
+node_modules/
+src-tauri/binaries/agentctl-*
+src-tauri/desk-client/target/
+src-tauri/gen/
+src-tauri/target/

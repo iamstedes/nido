@@ -1,0 +1,15 @@
+@import './lib/pixel/avatar.css';
+@import './themes.css';
+
+@font-face { font-family: 'Inter'; src: url('./assets/fonts/Inter.woff2') format('woff2'); font-weight: 400 600; }
+@font-face { font-family: 'Share Tech Mono'; src: url('./assets/fonts/ShareTechMono-Regular.ttf') format('truetype'); }
+
+:root { --f-ui: 'Inter', system-ui, sans-serif; --f-mono: 'Share Tech Mono', ui-monospace, monospace; }
+/* The window is transparent (an overlay): only the deck itself is painted. */
+html, body { margin: 0; padding: 0; background: transparent; height: 100%; overflow: hidden; }
+body { font-family: var(--f-ui); color: var(--ink); -webkit-font-smoothing: antialiased; user-select: none; }
+#app { height: 100%; }
+input, textarea { user-select: text; }
+button { font-family: var(--f-ui); }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: var(--rule); }

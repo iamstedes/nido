@@ -1,0 +1,11 @@
+{
+  "productName": "Nido",
+  "bundle": {
+    "linux": {
+      "deb": {
+        "desktopTemplate": "Nido.desktop",
+        "section": "utils"
+      }
+    }
+  }
+}

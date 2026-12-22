@@ -1,0 +1,27 @@
+[package]
+name = "desk-client"
+version = "0.1.0"
+edition = "2021"
+description = "Client of the Nidō daemon (/desk/v1): HTTP and SSE over its unix socket or loopback"
+publish = false
+
+[dependencies]
+bytes = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["net", "rt", "time", "sync", "macros", "io-util"] }
+
+[target.'cfg(windows)'.dependencies]
+# Windows 10 1803+ has AF_UNIX sockets but tokio has no type for them:
+# uds_windows opens them, async-io polls them, tokio-util bridges the traits.
+async-io = "2"
+uds_windows = "1"
+tokio-util = { version = "0.7", features = ["compat"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full", "test-util"] }

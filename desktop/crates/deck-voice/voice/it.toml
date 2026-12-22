@@ -1,0 +1,179 @@
+# Frasi della voce in italiano.
+#
+# Un file dell'utente con le stesse tabelle sovrascrive solo le chiavi che contiene.
+# Segnaposto disponibili (tra graffe):
+#   {ruolo}        il ruolo dell'agente, dalla tabella [ruoli] ("l'esploratore")
+#   {agente}       la frase [frasi].agente ("l'esploratore di checkout api")
+#   {titolo_breve} il titolo del compito, accorciato a [opzioni].parole_titolo parole
+#   {titolo}       il titolo intero
+#   {progetto}     la cartella del progetto
+#   {tipo}         il tipo di agente (agentType)
+#   {durata}       "un minuto e cinque secondi"
+#   {costo}        "otto centesimi"
+#   {azione}       cosa chiede di fare, dalla tabella [azioni] ("eseguire enne pi emme test")
+#   {dettaglio}    il dettaglio della richiesta, accorciato
+#   {numero}       un numero in lettere ("tre")
+#   {numero_progetti}
+#   {cerca}        quello che l'utente ha chiesto ("a che punto siamo con il checkout": "checkout")
+#   {elenco}       le sessioni tra cui scegliere
+#   {testo}        il testo letto (ultima risposta)
+# Nelle [azioni]: {comando}, {file}, {sito}, {strumento}.
+# Testi, titoli e comandi passano dalla tabella [pronuncia] prima di essere letti.
+
+[opzioni]
+parole_titolo = 8
+parole_dettaglio = 6
+parole_comando = 3
+
+[ruoli]
+main = "l'agente principale"
+explore = "l'esploratore"
+coder = "il programmatore"
+reviewer = "il revisore"
+planner = "il pianificatore"
+generic = "un subagente"
+
+[frasi]
+agente = "{ruolo} di {progetto}"
+subagent_started = "{ruolo} è partito: {titolo_breve}."
+subagent_started_senza_titolo = "{ruolo} è partito."
+subagent_done = "{ruolo} ha finito: {titolo_breve}."
+subagent_done_senza_titolo = "{ruolo} ha finito."
+subagent_done_raffica = "{numero} subagenti di {progetto} hanno finito."
+subagent_done_raffica_progetti = "{numero} subagenti hanno finito, in {numero_progetti} progetti."
+needs_you_permission = "{agente} chiede il permesso di {azione}."
+needs_you_question = "{agente} ti fa una domanda."
+needs_you_input = "{agente} aspetta una tua risposta."
+needs_you_error = "{agente} si è fermato per un errore."
+needs_you = "{agente} ha bisogno di te."
+task_done = "Il task principale di {progetto} è finito, in {durata}."
+task_done_costo = "Il task principale di {progetto} è finito, in {durata}. Costo: {costo}."
+session_ended = "La sessione di {progetto} è chiusa."
+
+# Cosa chiede un permesso, in base allo strumento.
+[azioni]
+Bash = "eseguire {comando}"
+PowerShell = "eseguire {comando}"
+Edit = "modificare {file}"
+MultiEdit = "modificare {file}"
+Write = "scrivere {file}"
+NotebookEdit = "modificare {file}"
+Read = "leggere {file}"
+WebFetch = "aprire {sito}"
+WebSearch = "cercare sul web"
+Task = "avviare un subagente"
+apply_patch = "modificare {file}"
+shell = "eseguire {comando}"
+# Strumento sconosciuto, richiesta senza strumento con un dettaglio, richiesta vuota.
+default = "usare {strumento}"
+senza_strumento = "eseguire {comando}"
+generica = "continuare"
+
+# Stato di una sessione, chiesto a voce ("a che punto siamo?").
+[stato]
+working = "{agente} è al lavoro: {titolo_breve}."
+needs_attention = "{agente} aspetta te: {titolo_breve}."
+completed = "{agente} ha finito: {titolo_breve}."
+idle = "{agente} è fermo, in attesa di un nuovo compito."
+unknown = "Lo stato di {agente} non è disponibile."
+nessuna = "Non trovo sessioni per {cerca}."
+nessuna_sessione = "Non c'è nessuna sessione aperta."
+ambiguo = "Ci sono {numero} sessioni: {elenco}. Quale intendi?"
+
+# Lettura dell'ultima risposta, chiesta a voce. Il daemon oggi dà solo un'anteprima.
+[lettura]
+anteprima = "Ho solo un'anteprima dell'ultima risposta di {agente}. {testo}"
+completa = "Ultima risposta di {agente}. {testo}"
+vuota = "{agente} non ha ancora una risposta da leggere."
+codice = "(qui c'è del codice, non lo leggo)"
+
+# Risposte della voce ai comandi vocali.
+[risposte]
+approvato = "Approvato."
+negato = "Negato."
+nessun_permesso = "Non c'è nessun permesso aperto."
+nessun_nodo = "Prima seleziona un agente."
+conferma_tutto = "Approvo {numero} permessi? Di' conferma oppure annulla."
+annullato = "Annullato."
+niente_da_confermare = "Non c'è niente da confermare."
+silenzio = "Va bene, silenzio per {durata}."
+silenzio_fino_a_nuovo_ordine = "Va bene, silenzio."
+voce_riattivata = "Voce riattivata."
+niente_da_ripetere = "Non ho niente da ripetere."
+bozza_pronta = "Bozza per {agente}. Controllala e di' invia."
+bozza_senza_destinatario = "Ho preparato la bozza, ma non so a chi mandarla: seleziona il destinatario."
+destinatario_sparito = "Il destinatario non c'è più. Tengo la bozza: selezionalo di nuovo."
+nessuna_bozza = "Non c'è nessuna bozza da inviare."
+bozza_annullata = "Bozza annullata."
+approvazioni_spente = "Le approvazioni a voce non sono attive: rispondi dal deck."
+# Da dire solo quando l'app sa che il testo è arrivato alla sessione giusta.
+testo_inviato = "Inviato."
+# Il daemon non può consegnarlo a quella sessione (`fallback: clipboard`). Si dice «copiato» solo
+# dopo una copia riuscita; senza copia nel core (la copia la fa la UI) non si parla di copia.
+testo_copiato = "Non posso inviarlo io a questa sessione: l'ho copiato negli appunti, incollalo tu. La bozza resta."
+copia_fallita = "Non posso inviarlo io a questa sessione e non sono riuscito a copiarlo. La bozza resta."
+testo_non_inviato = "Non posso inviarlo io a questa sessione. La bozza resta."
+# Errore o nessuna risposta dal daemon: non si riprova da soli, la bozza resta.
+invio_fallito = "Non sono riuscito a inviarlo. La bozza resta."
+invio_da_controllare = "Non ho la conferma che sia arrivato. Guarda quella sessione prima di mandarlo di nuovo. La bozza resta."
+non_capito = "Non ho capito."
+
+# Come si leggono parole tecniche. Chiavi minuscole: qualsiasi maiuscola.
+# Chiavi con maiuscole: solo così come sono scritte (API sì, "api" no).
+[pronuncia]
+npm = "enne pi emme"
+npx = "enne pi ics"
+pnpm = "pi enne pi emme"
+yarn = "iarn"
+git = "ghit"
+github = "ghit hab"
+gh = "gi acca"
+ts = "ti esse"
+tsx = "ti esse ics"
+js = "gei esse"
+jsx = "gei esse ics"
+json = "gei son"
+yaml = "iàmel"
+yml = "iàmel"
+toml = "tòmel"
+md = "emme di"
+rs = "erre esse"
+py = "pai"
+sh = "esse acca"
+src = "sorgenti"
+pytest = "pai test"
+vitest = "vai test"
+jest = "gest"
+eslint = "i es lint"
+tsc = "ti esse ci"
+cargo = "cargo"
+rustc = "rast ci"
+kubectl = "kiub control"
+sudo = "su du"
+rm = "erre emme"
+ls = "elle esse"
+cd = "ci di"
+mkdir = "make dir"
+curl = "chèrl"
+README = "rid mi"
+readme = "rid mi"
+todo = "tu du"
+pr = "pi erre"
+ui = "u i"
+url = "u erre elle"
+http = "acca ti ti pi"
+https = "acca ti ti pi esse"
+ssh = "esse esse acca"
+sql = "esse cu elle"
+css = "ci esse esse"
+html = "acca ti emme elle"
+mcp = "emme ci pi"
+API = "a pi i"
+CLI = "ci elle i"
+cli = "ci elle i"
+CI = "ci i"
+Claude = "clod"
+claude = "clod"
+Codex = "còdex"
+codex = "còdex"
+Bash = "bash"

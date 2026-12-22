@@ -1,0 +1,61 @@
+[package]
+name = "nido"
+version = "0.1.0"
+description = "Nidō: an always-on-top deck of your coding agents and their subagents"
+edition = "2021"
+publish = false
+
+[lib]
+name = "nido_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[features]
+default = []
+# Voice audio (desktop/crates/deck-voice): each needs its system libraries
+# and is off by default; the core runs with silent engines without them.
+voice-playback = ["deck-voice/playback"]
+voice-capture = ["deck-voice/capture"]
+voice-whisper-rs = ["deck-voice/whisper-rs"]
+voice-download = ["deck-voice/download"]
+# What a pilot build turns on: speakers and microphone (whisper-cli and
+# piper are external programs found at run time).
+voice-audio = ["voice-playback", "voice-capture"]
+
+[dependencies]
+deck-voice = { path = "../crates/deck-voice" }
+desk-client = { path = "desk-client" }
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon", "image-png", "macos-private-api"] }
+tauri-plugin-clipboard-manager = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-log = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+
+# The overlay over full-screen apps (window.rs): collection behavior and
+# window level of the NSWindow. Same versions Tauri already uses.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSWindow", "NSView", "NSResponder", "NSGraphics", "NSRunningApplication"] }
+
+# Native focus on Windows (focus/win32.rs) and the pill's window (window.rs).
+# Same version Tauri already uses.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "time", "sync", "macros", "net", "io-util"] }
+
+[workspace]
+members = [".", "desk-client"]

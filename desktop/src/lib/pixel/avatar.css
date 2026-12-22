@@ -1,0 +1,20 @@
+/* The avatar's speech bubble and its motion. */
+
+.avatar { position: relative; display: inline-flex; align-items: flex-end; justify-content: center; flex: none; line-height: 0; }
+/* Speaking (voice://speaking): a pixel speech bubble with three bars that
+   pulse, and the pet bobs a pixel, in whole steps like every pet motion. */
+@keyframes talkbob { 0%, 49% { transform: translateY(0) } 50%, 100% { transform: translateY(-2px) } }
+@keyframes talkbar { 0%, 100% { transform: scaleY(.35) } 50% { transform: scaleY(1) } }
+.avatar.talking canvas { animation: talkbob .3s steps(1) infinite; }
+.avatar .talk {
+  position: absolute; top: -6px; right: -10px; display: flex; gap: 2px; align-items: flex-end;
+  padding: 3px 4px; background: #F4F0E6; border: 2px solid #000; box-sizing: content-box; height: 8px;
+}
+.avatar .talk::after { content: ''; position: absolute; left: 2px; bottom: -6px; width: 4px; height: 4px; background: #F4F0E6; border: 2px solid #000; border-top: none; border-right: none; }
+.avatar .talk i { display: block; width: 2px; height: 8px; background: #141412; transform-origin: 50% 100%; animation: talkbar .45s steps(3) infinite; }
+.avatar .talk i:nth-child(2) { animation-delay: -.15s; }
+.avatar .talk i:nth-child(3) { animation-delay: -.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar.talking canvas, .avatar .talk i { animation: none !important; }
+}

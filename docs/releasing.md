@@ -1,0 +1,40 @@
+# Releasing
+
+## The desktop app (Windows)
+
+This is the current app (`desktop/`). Its releases have their own tags, `desktop-vX.Y.Z`, and their own workflow,
+`.github/workflows/desktop-release.yml`. It is the only release workflow.
+
+1. For a new version, write the same `X.Y.Z` in the app's files and merge that to `main`. For another trial of
+   the same version, skip this step: only the tag changes (`-prova.2`).
+
+   ```bash
+   cd desktop
+   npm version 0.2.0 --no-git-tag-version   # package.json and package-lock.json
+   # by hand: "version" in src-tauri/tauri.conf.json, version in src-tauri/Cargo.toml, then:
+   (cd src-tauri && cargo update -p nido)   # Cargo.lock
+   python3 ../.github/scripts/desktop_release.py check
+   ```
+
+2. Tag the commit on `main` and push the tag:
+   `git tag desktop-v0.2.0-prova.1 && git push origin desktop-v0.2.0-prova.1`.
+3. When the run is done, download `Nido_<v>_x64-setup.exe` from the release and go through
+   [windows-prove.md](windows-prove.md). The release has `SHA256SUMS` and notes with the commit and what was not
+   tried.
+4. Every release starts as a pre-release. Once it has been tried, take the mark off:
+   `gh release edit desktop-v0.2.0 --prerelease=false --latest=false`.
+
+If the versions disagree, a test fails or the installer doesn't install on the runner, nothing is published. A
+release that already has files is never overwritten: use a new tag. **Run workflow** on a branch does
+the same tests and build and leaves the installer in the run for 7 days, without a release.
+
+- **Dictation.** The recommended installer has none. To add `Nido_<v>_x64-dettatura-setup.exe`, set the
+  repository variable `DESKTOP_DETTATURA` to `si` before tagging, or tick the box in **Run workflow**. If only
+  that build fails, the release goes out without it. Voice models are not in the installer: the app
+  downloads them and keeps only a file whose hash is the one in the code.
+- **Signing** is optional, with the two secrets named in the workflow.
+- **Minutes, estimated and not measured:** about 10–15 on Linux and 15–25 on Windows per run, about 0.20–0.35 USD
+  at 0.006 and 0.010 USD a minute; dictation adds about 15–25 Windows minutes. If the Linux tests fail, Windows
+  doesn't start.
+
+The workflow has not run on GitHub yet.

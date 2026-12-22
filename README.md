@@ -1,0 +1,161 @@
+<h1 align="center">Nidō</h1>
+
+<p align="center"><strong>Your coding agents, one glance away.</strong></p>
+
+<p align="center">
+A small pill at the top of your screen that shows what every Claude Code session is doing,<br>
+tells you which one is waiting, and lets you answer without leaving your editor.
+</p>
+
+<p align="center"><img src="desktop/docs/screenshots/readme/hero.webp" width="880" alt="The Nidō pill above an editor. An agent asks to run npm test, the pill opens with Approva and Nega, a click approves it and the pill closes again"></p>
+
+<p align="center">
+<a href="#what-it-does">What it does</a> ·
+<a href="#try-it">Try it</a> ·
+<a href="#what-works-today">What works today</a> ·
+<a href="#how-it-works">How it works</a> ·
+<a href="#docs">Docs</a>
+</p>
+
+> [!NOTE]
+> Nidō is an early personal project. You build it from source, and the interface is in Italian.
+
+## What it does
+
+Run three agents at once and one of them is usually stuck in a tab you aren't looking at,
+waiting for a yes. Nidō keeps them all in one place.
+
+### See who's working and who needs you
+
+<img align="right" src="desktop/docs/screenshots/readme/sessions.webp" width="340" alt="The open panel with two sessions: a Claude session with three subagents at work, and a paused Codex session">
+
+Every agent is a pixel bird. The orange owl is Claude Code, the blue bird is Codex, and the
+chicks are their subagents, dressed for their role.
+
+- **At rest** it's just the pill. Hover over a bird for its name.
+- **Click a bird** to see what it's doing.
+- **Open the list** for every session, its subagents, current tool and elapsed time.
+- **A question mark** appears over the bird that needs you, and the pill opens by itself.
+- **Choose a theme** in the settings: black, light or purple.
+
+<br clear="right">
+
+### Answer from where you are
+
+<img align="right" src="desktop/docs/screenshots/readme/question.webp" width="340" alt="A question from a session, with two options and a field to write your own answer">
+
+- **Approve or deny** a command after reading exactly what it wants to run.
+- **Pick an option** or write your own reply when Claude asks a question. This works in sessions
+  started from Nidō; for the others, you read the question here and answer in Claude.
+- **Ignore it** and the request stays open. If you don't decide in 45 seconds, Claude asks you
+  in its own window as usual.
+
+Clicks in the first moments after the pill opens by itself are ignored, to avoid approving
+something by accident.
+
+<br clear="right">
+
+### Send the next step
+
+<img align="right" src="desktop/docs/screenshots/readme/follow-up.webp" width="340" alt="A follow-up for the checkout-api session, with buttons to send it now, send it when the agent finishes, or discard it">
+
+- **Send now**, or have Nidō hold the message until the agent finishes its turn.
+- **Pass an answer along**: turn one session's last reply into a draft for another.
+- **Dictate it** if you prefer. Dictation is optional and is transcribed on your computer.
+
+A message goes only to the session you chose, never to whichever window happens to be in front.
+If that session closes, your draft stays. If Nidō can't send to a session, it says so and offers
+to copy the text.
+
+<br clear="right">
+
+## Try it
+
+You need [Go](https://go.dev/dl/), Node 22 and stable [Rust](https://rustup.rs/), plus the
+[Tauri system packages](https://v2.tauri.app/start/prerequisites/) for your system.
+
+```sh
+git clone https://github.com/iamstedes/nido.git
+cd nido/desktop
+npm ci
+npm run sidecar      # builds the Go daemon
+npm run tauri dev    # opens Nidō
+```
+
+Nidō starts with a demo, so you can look around without connecting anything. When you're ready,
+choose **Usa i miei agenti** ("use my agents"). Nidō shows you the hooks it wants to add to your
+Claude Code settings, makes a backup, and installs them only if you agree.
+
+Step-by-step guides: [Windows 11](docs/windows-prove.md) ·
+[Debian and XFCE](desktop/README.md#linux-debian-13-e-xfce) ·
+[the app in detail](desktop/README.md)
+
+## What works today
+
+Tested with real Claude Code sessions, unless noted.
+
+| | macOS (Intel) | Windows 11 | Linux (X11) |
+|---|:---:|:---:|:---:|
+| See sessions and their state | ✅ | ✅ ¹ | ✅ |
+| Approve or deny a command | ✅ | ✅ ¹ | ✅ |
+| Pick an answer to a question ² | ✅ | ✅ ¹ | ✅ |
+| Send a message to a session started from Nidō | ✅ | ✅ ¹ | ✅ |
+| Send a message to a session that was already open | ✅ | not tested | not tested |
+| Dictation | ✅ | not tested | not tested |
+
+¹ In a virtual machine, not yet on a physical PC.<br>
+² In sessions started from Nidō.
+
+**Tested only with the demo so far:** sending when the agent finishes, passing an answer to another
+session, and answering several requests in a row.
+
+**Not tested yet:** the Claude plugin in VS Code, Macs with Apple Silicon, and real Codex sessions
+beyond detecting that Codex is installed. On Wayland the pill opens, but the system decides where it goes.
+
+The full record, with dates and versions, is in [docs/PRODUCT.md](docs/PRODUCT.md#stato-delle-prove).
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Claude Code<br>Codex] -- hooks --> B[agentctl<br>Go daemon]
+  B <-- local socket --> C[Nidō<br>Tauri + Svelte]
+```
+
+Claude Code and Codex call Nidō's hooks when something happens. A small Go daemon turns those
+events into a tree of sessions and subagents, and holds each permission request until you decide.
+The app shows that tree and sends your answers back.
+
+The daemon the app starts listens only on your computer unless you turn on network access. The
+history of the day stays in memory and is gone when the daemon stops.
+
+| Folder | What's inside |
+|---|---|
+| [`desktop/`](desktop/README.md) | The app: Svelte interface, Rust core and [dictation](desktop/crates/deck-voice/README.md) |
+| [`backend/`](docs/desk-backend.md) | `agentctl`, the Go daemon and command line |
+| [`docs/`](docs) | Product direction, protocol and test records |
+
+## Docs
+
+Most of these are in Italian.
+
+- [Product direction and roadmap](docs/PRODUCT.md)
+- [The protocol between daemon and app](docs/desk-protocol.md)
+- [How the daemon works](docs/desk-backend.md)
+- [Finishing rules for the interface](docs/DESIGN-RULES.md)
+- [Notes for coding agents](AGENTS.md)
+
+To work on the interface, start the demo daemon and open it in a browser:
+
+```sh
+(cd backend && go build -o agentctl ./cmd/nido/agentctl && ./agentctl desk-mock) &
+cd desktop && npm run dev    # http://127.0.0.1:1420/?view=pill
+```
+
+## Licence and credits
+
+Nidō's own code is under the [MIT licence](LICENSE). Parts that come from other projects keep their
+own terms: see [third-party licences](THIRD-PARTY-LICENSES.md).
+
+The birds' motion uses code from [Pixelcore](https://github.com/xikhar/pixelcore).
+The images on this page show the real interface with made-up sessions.

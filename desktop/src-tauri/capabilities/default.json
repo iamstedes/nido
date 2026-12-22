@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the deck's webview may do: listen to the core's events, call its commands, drag its own window, write text to the clipboard (a draft it could not send), show system notifications (off unless the user turns them on).",
+  "windows": [
+    "deck"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "clipboard-manager:allow-write-text",
+    "notification:default"
+  ]
+}

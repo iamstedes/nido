@@ -1,0 +1,15 @@
+{
+  "productName": "Nido",
+  "bundle": {
+    "copyright": "Nidō",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "installer/sidebar.bmp",
+        "headerImage": "installer/header.bmp",
+        "languages": ["Italian", "English"]
+      }
+    }
+  }
+}

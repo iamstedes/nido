@@ -1,0 +1,10 @@
+# Built programs
+/backend/agentctl
+/backend/agentctl.exe
+*.test
+
+# Editors and systems
+.DS_Store
+.idea/
+.vscode/
+__pycache__/

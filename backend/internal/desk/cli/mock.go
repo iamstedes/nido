@@ -1,0 +1,103 @@
+package cli
+
+// agentctl desk-mock: a fake /desk/v1 daemon for building the desktop app
+// and the voice layer (internal/desk/mock, docs/desk-protocol.md).
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"time"
+
+	"github.com/iamstedes/nido/backend/internal/desk/mock"
+)
+
+func defaultMockSocket() string {
+	return filepath.Join(os.TempDir(), "nido-mock.sock")
+}
+
+func deskMock(args []string) int {
+	fs := flag.NewFlagSet("desk-mock", flag.ContinueOnError)
+	sock := fs.String("socket", defaultMockSocket(), "unix socket to serve /desk/v1 on (\"\" for none)")
+	addr := fs.String("addr", "127.0.0.1:7351", "loopback address to serve it on too (\"\" for none)")
+	speed := fs.Float64("speed", 1, "scenario speed (2: twice as fast)")
+	silentRun := fs.Bool("silent-run", false, "list a run that started 20 s ago and has not reported (pendingRuns)")
+	noCodex := fs.Bool("no-codex", false, "report Codex as not found on this computer (Server.agents)")
+	claudeVersion := fs.String("claude-version", "", "the Claude Code version to report as installed (default: a tried one; try 2.2.0 for an untried one)")
+	question := fs.Bool("question", false, "add a terminal session with a question that stays open")
+	loop := fs.Bool("loop", false, "add a terminal session that goes in circles: the same command keeps failing (Node.repeat)")
+	noHooks := fs.Bool("no-hooks", false, "start with no hooks installed; POST /hooks/v1/install flips it (writes nothing)")
+	focusPID := fs.Int("focus-pid", mock.FocusPIDFromEnv(), "a real process to put at the head of the terminal sessions' focus target (also "+mock.FocusPIDEnv+")")
+	fs.Usage = func() {
+		fmt.Fprint(os.Stderr, "agentctl desk-mock [--socket PATH] [--addr 127.0.0.1:7351] [--speed 1] [--focus-pid PID] [--silent-run] [--no-codex] [--claude-version V] [--no-hooks] [--question] [--loop]\n"+
+			"  a fake Nidō daemon: a looping scenario on the /desk/v1 API\n")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if err := runDeskMock(*sock, *addr, *speed, *focusPID, *silentRun, *noCodex, *noHooks, *question, *loop, *claudeVersion); err != nil {
+		fmt.Fprintln(os.Stderr, "agentctl desk-mock:", err)
+		return 1
+	}
+	return 0
+}
+
+func runDeskMock(sock, addr string, speed float64, focusPID int, silentRun, noCodex, noHooks, question, loop bool, claudeVersion string) error {
+	if sock == "" && addr == "" {
+		return errors.New("give --socket, --addr or both")
+	}
+	m := mock.New(time.Now(), speed)
+	m.FocusPID = focusPID
+	m.SilentRun = silentRun
+	m.NoCodex = noCodex
+	m.ClaudeVersion = claudeVersion
+	m.HooksMissing = noHooks
+	if question {
+		m.AddQuestion()
+	}
+	if loop {
+		m.AddLoop()
+	}
+	stop := make(chan struct{})
+	go m.Run(stop)
+	srv := &http.Server{Handler: m.Handler(), ReadHeaderTimeout: 5 * time.Second}
+	errc := make(chan error, 2)
+	if sock != "" {
+		_ = os.Remove(sock) // a socket left by an earlier run
+		ln, err := net.Listen("unix", sock)
+		if err != nil {
+			return err
+		}
+		defer os.Remove(sock)
+		fmt.Printf("desk-mock on unix socket %s\n", sock)
+		go func() { errc <- srv.Serve(ln) }()
+	}
+	if addr != "" {
+		host, _, err := net.SplitHostPort(addr)
+		if ip := net.ParseIP(host); err != nil || ip == nil || !ip.IsLoopback() {
+			return errors.New("--addr must be a loopback address (127.0.0.1:PORT)")
+		}
+		ln, err := net.Listen("tcp", addr)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("desk-mock on http://%s/desk/v1/tree\n", addr)
+		go func() { errc <- srv.Serve(ln) }()
+	}
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt)
+	select {
+	case <-sig:
+	case err := <-errc:
+		close(stop)
+		return err
+	}
+	close(stop)
+	return srv.Close()
+}

@@ -1,0 +1,241 @@
+# The desktop app's Windows installer (desktop/, Tauri), in a GitHub release.
+#
+#   push a tag desktop-vX.Y.Z[-suffix]   tests, builds, publishes a pre-release
+#   Run workflow on a branch             the same tests and build, nothing
+#                                        published: the files stay in the run
+#   Run workflow on a desktop-v* tag     publishes, if the tag has no files yet
+#
+#   prove     Linux: versions agree, Go, UI, Tauri core and voice tests
+#   windows   agentctl from this commit, the installer, installed and removed here
+#   publish   SHA256SUMS and the pre-release; only if the two above passed
+#
+# Private repo, billed minutes: Windows starts only after the Linux tests pass,
+# and the dictation installer (a second full build) is opt-in, with the checkbox
+# or, for tags, the repository variable DESKTOP_DETTATURA = si.
+#
+# No secret is needed. WINDOWS_CERT_PFX and WINDOWS_CERT_PASSWORD, when set, sign
+# the app, agentctl and the installer. docs/releasing.md has the steps.
+name: desktop-release
+
+on:
+  push:
+    tags: ["desktop-v*"]
+  workflow_dispatch:
+    inputs:
+      dettatura:
+        description: anche l'installer con la dettatura (raddoppia circa i minuti Windows)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RUST_VERSION: 1.97.0
+  NODE_VERSION: 22
+
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      commit: ${{ steps.v.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: versions agree, and the release has no files yet
+        id: v
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m unittest discover -s .github/scripts -p 'test_desktop_release.py'
+          version="$(python3 .github/scripts/desktop_release.py check --tag "$TAG")"
+          commit="$(git rev-parse HEAD)"
+          if [ -z "$TAG" ]; then
+            version="$version-${commit:0:7}" # a trial build: never mistaken for a release
+          elif [ "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets | length' 2>/dev/null || echo 0)" != 0 ]; then
+            echo "::error::the release $TAG already has files: they are not replaced. Use a new tag."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: daemon
+        working-directory: backend
+        run: |
+          go vet ./...
+          go test ./internal/desk/...
+      - name: UI
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run check
+          npm test
+          npm run build
+      - name: Rust and the system libraries for Tauri
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev >/dev/null
+      - name: voice, with the checks on downloaded models
+        working-directory: desktop/crates/deck-voice
+        run: cargo test --locked --features download
+      - name: Tauri core and desk client
+        working-directory: desktop
+        run: |
+          npm run sidecar
+          cd src-tauri
+          AGENTCTL="$PWD/binaries/agentctl-x86_64-unknown-linux-gnu" cargo test --locked --workspace
+
+  windows:
+    needs: prove
+    # Not windows-latest: that image moved to Visual Studio 2026.
+    runs-on: windows-2022
+    timeout-minutes: 75
+    env:
+      VERSION: ${{ needs.prove.outputs.version }}
+      COMMIT: ${{ needs.prove.outputs.commit }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prove.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Rust, npm packages, agentctl
+        working-directory: desktop
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          npm ci
+          npm run sidecar -- --target x86_64-pc-windows-msvc
+      - name: installer (signed when WINDOWS_CERT_PFX is set)
+        working-directory: desktop
+        env:
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          # Tauri calls the sign command for the app, agentctl, the uninstaller and the installer.
+          conf="$(cygpath -m "$RUNNER_TEMP")/release.conf.json"
+          sign="$(cygpath -m "$GITHUB_WORKSPACE")/packaging/windows/sign.ps1"
+          if [ -n "$WINDOWS_CERT_PFX" ]; then
+            printf '{"bundle":{"windows":{"signCommand":{"cmd":"pwsh","args":["-NoProfile","-File","%s","%%1"]}}}}' "$sign" > "$conf"
+          else
+            echo "::notice::no WINDOWS_CERT_PFX: the installer is not signed"
+            echo '{}' > "$conf"
+          fi
+          npm run tauri build -- --ci --target x86_64-pc-windows-msvc --bundles nsis --config "$conf" -- --locked
+          mkdir -p ../dist
+          # Exactly one file: mv fails if the pattern matches more.
+          mv src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe "../dist/Nido_${VERSION}_x64-setup.exe"
+      - name: install it here, check agentctl's commit, uninstall
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          # Silent, the installer may have to download WebView2 first.
+          $dir = Join-Path $env:RUNNER_TEMP 'nido-installed'
+          $p = Start-Process "dist\Nido_${env:VERSION}_x64-setup.exe" -ArgumentList '/S', "/D=$dir" -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "the installer did not finish in 5 minutes" }
+          if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
+          if (-not (Test-Path "$dir\nido.exe")) { throw "nido.exe is not installed" }
+          & "$dir\agentctl.exe" version
+          if ($LASTEXITCODE -ne 0) { throw "the installed agentctl doesn't run" }
+          $built = go version -m "$dir\agentctl.exe" | Select-String "vcs.revision=$env:COMMIT"
+          if (-not $built) { throw "the installed agentctl is not from commit $env:COMMIT" }
+          # _?= keeps the uninstaller from handing over to a copy of itself, so this waits for it.
+          $p = Start-Process "$dir\uninstall.exe" -ArgumentList '/S', "_?=$dir" -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "the uninstaller did not finish in 2 minutes" }
+          if (Test-Path "$dir\nido.exe") { throw "nido.exe left after uninstall" }
+      # A second full build: whisper.cpp needs the static C runtime everywhere, so nothing is
+      # reused. If it fails, the recommended installer still goes out and the notes list only that.
+      - name: installer with dictation (opt-in)
+        if: ${{ inputs.dettatura || vars.DESKTOP_DETTATURA == 'si' }}
+        continue-on-error: true
+        timeout-minutes: 40
+        working-directory: desktop
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+          # whisper-rs-sys passes CMAKE_* on to whisper.cpp: same runtime, optimized. Dashes, not
+          # slashes: Git Bash would turn /MT into a path.
+          CMAKE_C_FLAGS_RELEASE: -MT -O2 -Ob2 -DNDEBUG
+          CMAKE_CXX_FLAGS_RELEASE: -MT -O2 -Ob2 -DNDEBUG
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          tmp="$(cygpath -m "$RUNNER_TEMP")"
+          echo '{"build":{"windows":{"staticVCRuntime":false}}}' > "$tmp/dettatura.conf.json"
+          npm run tauri build -- --ci --target x86_64-pc-windows-msvc --bundles nsis \
+            --config "$tmp/release.conf.json" --config "$tmp/dettatura.conf.json" \
+            --features voice-audio,voice-whisper-rs,voice-download -- --locked
+          mv src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe "../dist/Nido_${VERSION}_x64-dettatura-setup.exe"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: [prove, windows]
+    if: ${{ github.ref_type == 'tag' }} # and both jobs passed: no status function here
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      COMMIT: ${{ needs.prove.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prove.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-installer
+          path: dist
+      - name: checksums, notes, pre-release
+        run: |
+          (cd dist && sha256sum -- *.exe > SHA256SUMS && cat SHA256SUMS)
+          python3 .github/scripts/desktop_release.py notes --tag "$TAG" --commit "$COMMIT" \
+            --repo "$GITHUB_REPOSITORY" --dir dist > notes.md
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" != "$COMMIT" ]; then
+            echo "::error::$TAG no longer points at the tested commit $COMMIT: nothing published"
+            exit 1
+          fi
+          # Always a pre-release: a person takes the mark off once the version is tried.
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Made by hand on GitHub, without files: fill it.
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --prerelease --notes-file notes.md
+            gh release upload "$TAG" -R "$GITHUB_REPOSITORY" dist/*
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+              --title "Nidō desktop ${TAG#desktop-v}" --notes-file notes.md dist/*
+          fi
