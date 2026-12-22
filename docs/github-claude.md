@@ -1,50 +1,50 @@
-# Claude su GitHub: @claude
+# Claude on GitHub: @claude
 
-La review automatica di ogni PR con Claude (`claude-code-review.yml`) è stata tolta: le PR le rivede
-Codex, già attivo sul repository. Resta un workflow:
+The automatic review of every PR with Claude (`claude-code-review.yml`) was removed: PRs are reviewed by
+Codex, already active on the repository. One workflow remains:
 
-| File | Quando parte | Cosa fa |
+| File | When it runs | What it does |
 |---|---|---|
-| `.github/workflows/claude.yml` | quando qualcuno con permesso di scrittura scrive `@claude` in una issue, in un commento o in una review | risponde, spiega, rifà la review o, se glielo chiedi, fa le modifiche e le pusha sul branch della PR |
+| `.github/workflows/claude.yml` | when someone with write access writes `@claude` in an issue, a comment or a review | answers, explains, reviews again or, if you ask, makes the changes and pushes them to the PR's branch |
 
-Usa `anthropics/claude-code-action@v1` e il tuo abbonamento Claude (Pro, Max, Team…),
-non una chiave API a consumo.
+It uses `anthropics/claude-code-action@v1` and your Claude subscription (Pro, Max, Team…),
+not a pay-per-use API key.
 
-## Da fare una volta sola
+## To do once
 
-1. **Installa la Claude GitHub App** sul repository `nido`:
-   https://github.com/apps/claude, poi *Configure*, poi seleziona il repository. Se l'hai già
-   installata per questa sessione cloud, controlla solo che il repository sia incluso.
-2. **Crea il token** sul tuo computer, nel terminale:
+1. **Install the Claude GitHub App** on the `nido` repository:
+   https://github.com/apps/claude, then *Configure*, then select the repository. If you already
+   installed it for this cloud session, just check the repository is included.
+2. **Create the token** on your computer, in the terminal:
    ```sh
    claude setup-token
    ```
-   Stampa un token legato al tuo abbonamento. Non incollarlo in chat né in un file del repo.
-3. **Aggiungi il segreto** su GitHub: *Settings → Secrets and variables → Actions → New repository
-   secret*, con nome `CLAUDE_CODE_OAUTH_TOKEN` e come valore il token.
-4. **Porta il workflow su `main`.** Parte solo dal branch predefinito (GitHub esegue i workflow dei
-   commenti da `main`).
+   It prints a token tied to your subscription. Don't paste it into a chat or a file in the repository.
+3. **Add the secret** on GitHub: *Settings → Secrets and variables → Actions → New repository
+   secret*, named `CLAUDE_CODE_OAUTH_TOKEN`, with the token as its value.
+4. **Get the workflow onto `main`.** It runs only from the default branch (GitHub runs comment
+   workflows from `main`).
 
-In alternativa ai passi 1–3: in un terminale nella cartella del repo esegui `claude` e poi
-`/install-github-app`. Fa tutto da sé e apre una PR con i suoi workflow; in quel caso tieni i suoi
-o questi, non entrambi.
+Instead of steps 1–3: in a terminal in the repository folder run `claude` and then
+`/install-github-app`. It does everything itself and opens a PR with its own workflows; in that case keep
+theirs or these, not both.
 
-## Come si usa
+## How to use it
 
-- In un commento della PR: `@claude perché questo è un problema?`, `@claude correggi il punto 2`,
-  `@claude rifai la review`.
+- In a PR comment: `@claude why is this a problem?`, `@claude fix point 2`,
+  `@claude review again`.
 
-## Da sapere
+## Good to know
 
-- **Consumo:** ogni `@claude` usa la quota del tuo abbonamento.
-- **Token personale:** il token è legato a chi ha eseguito `claude setup-token`. Se un giorno il
-  repository sarà condiviso con altri, conviene una chiave API (`ANTHROPIC_API_KEY`).
-- **CI, solo a mano:** Actions → `desktop` → Run workflow, scegliendo il branch. Gira su Linux: Go (vet,
-  test di Desk, compilazione per macOS e Windows), app desktop (UI e core Tauri) e crate della voce. Dal 22
-  dicembre 2026 non parte più da sola su `main` e sulle PR, per tenere i minuti del piano gratuito per
-  gli exe (`desktop-release`). Su una PR quindi non compare nessun controllo: **prima di unire, i test si
-  lanciano in locale** (comandi in [AGENTS.md](../AGENTS.md), sezione «Verification»).
-  La CI di upstream `ci.yml` (macOS, Windows, Flutter, firmware) è anch'essa manuale: i minuti macOS
-  contano dieci volte.
-- Esiste anche la **Code Review gestita** di Anthropic, senza workflow, ma solo per i piani Team ed
-  Enterprise.
+- **Usage:** every `@claude` uses your subscription's quota.
+- **Personal token:** the token is tied to whoever ran `claude setup-token`. If the repository is ever
+  shared with others, an API key (`ANTHROPIC_API_KEY`) is better.
+- **CI, by hand only:** Actions → `desktop` → Run workflow, choosing the branch. It runs on Linux: Go (vet,
+  Desk tests, builds for macOS and Windows), desktop app (UI and Tauri core) and voice crate. Since 22
+  December 2026 it no longer starts by itself on `main` and on PRs, to keep the free plan's minutes for
+  the exes (`desktop-release`). So no check appears on a PR: **before merging, tests are run
+  locally** (commands in [AGENTS.md](../AGENTS.md), section "Before a pull request").
+  The upstream CI `ci.yml` (macOS, Windows, Flutter, firmware) is manual too: macOS minutes
+  count tenfold.
+- Anthropic also offers a **managed Code Review**, with no workflow, but only for Team and
+  Enterprise plans.

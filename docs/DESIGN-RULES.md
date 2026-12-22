@@ -1,278 +1,279 @@
-# Nidō — regole di finitura
+# Nidō — finishing rules
 
-> **Stato: approvata dal responsabile del prodotto il 18 dicembre 2026**, così com'è. Le sei regole
-> valgono come principi. Le voci **da decidere** non elencate sotto restano aperte: finché non sono decise,
-> nessun numero è obbligatorio e una modifica non può citarle per giustificarsi. I valori nelle
-> tabelle sono quelli che il codice usa oggi (con il file di origine), non valori di arrivo.
-> Nessun numero qui è nuovo. Non ho verificato nulla di questo documento su un desktop vero.
+> **Status: approved by the product owner on 18 December 2026**, as is. The six rules
+> hold as principles. The **to be decided** items not listed below remain open: until they are decided,
+> no number is mandatory and a change can't cite them to justify itself. The values in the
+> tables are the ones the code uses today (with the source file), not target values.
+> No number here is new. I verified nothing in this document on a real desktop.
 >
-> **Decise il 18 dicembre 2026** dal responsabile: le durate (sezione 2), il colore dello stato
-> «altro» e l'anello di focus (sezione 3). Sono decisioni di documento: **il codice dell'app non è
-> ancora allineato** e conserva i valori in uso elencati nelle tabelle. Allinearlo è un lavoro a
-> parte, non fatto qui.
+> **Decided on 18 December 2026** by the owner: the durations (section 2), the colour of the
+> "other" state and the focus ring (section 3). These are document decisions: **the app's code is not
+> aligned yet** and keeps the values in use listed in the tables. Aligning it is separate
+> work, not done here.
 >
-> **Decise il 18 dicembre 2026, dalle note scritte a mano del responsabile**, e **già nel codice**
-> (PR #47, non ancora visto su un desktop vero): i colori di «Consenti»/«Nega» (sezione 3), la lista
-> di cosa si toglie dalla pillola (sezione 6), la barra di scadenza sul bordo e l'apertura per una
-> domanda (sezione 4). Dove una tabella dice «oggi nel codice», ora descrive quel codice.
+> **Decided on 18 December 2026, from the owner's handwritten notes**, and **already in the code**
+> (PR #47, not yet seen on a real desktop): the colours of "Approve"/"Deny" (section 3), the list
+> of what is removed from the pill (section 6), the expiry bar on the edge and the opening for a
+> question (section 4). Where a table says "today in the code", it now describes that code.
 
-Servono a una cosa: confrontare con qualcosa di scritto i riferimenti di design
-(vedi la sezione «Design references» di [AGENTS.md](../AGENTS.md)) e le modifiche future alla
-pillola. Il prodotto e le sue interazioni restano in [PRODUCT.md](PRODUCT.md).
+They serve one thing: to compare design references against something written
+(see [docs/design-references](design-references)) and future changes to the
+pill. The product and its interactions stay in [PRODUCT.md](PRODUCT.md).
 
-Legenda, la stessa di [PLAN.md](PLAN.md): **[V-codice]** letto nel codice del repo (file indicato).
-**[Non verificato]** non l'ho misurato né provato su un desktop vero. Nessuna riga di questo
-documento è stata verificata guardando la pillola in esecuzione.
+Legend, the same as [PLAN.md](PLAN.md): **[V-code]** read in the repository's code (file given).
+**[Not verified]** I neither measured it nor tried it on a real desktop. No line of this
+document was verified by watching the pill run.
 
-## 1. Molle invece di curve
+## 1. Springs instead of curves
 
-**Regola proposta.** Il movimento di apertura e di risposta al tocco è breve e a molla, non una
-curva a durata fissa. È già l'intento dichiarato in PRODUCT.md («movimento breve a molla»).
+**Proposed rule.** Opening and touch response motion is short and springy, not a
+fixed-duration curve. It is already the intent stated in PRODUCT.md ("short springy motion").
 
-**Oggi nel codice.**
-- Nessuna molla vera. Non c'è una funzione `spring` né una libreria di molle. [V-codice]
-- Apertura e chiusura della pillola: `cubicOut` di Svelte, 310 ms, con scorrimento da −10 px a 0 e
-  opacità da 0 a 1 (`reveal` in `desktop/src/components/Pill.svelte`).
-- L'unica curva con rimbalzo è l'ingrandimento del personaggio puntato:
+**Today in the code.**
+- No real spring. There is no `spring` function nor spring library. [V-code]
+- Opening and closing of the pill: Svelte's `cubicOut`, 310 ms, sliding from −10 px to 0 and
+  opacity from 0 to 1 (`reveal` in `desktop/src/components/Pill.svelte`).
+- The only curve with overshoot is the enlargement of the pointed character:
   `cubic-bezier(.2,1.42,.4,1)`, 250 ms, `translateY(-1px) scale(1.25)`
-  (`PillStrip.svelte`). Il valore 1,42 supera 1: è un'imitazione di molla, non una molla.
-- Tutto il resto usa `ease-out`, `ease-in-out`, `linear` o l'easing predefinito del browser.
-- I personaggi non usano curve: cambiano fotogramma a scatti (vedi regola 6).
+  (`PillStrip.svelte`). The value 1.42 is over 1: it imitates a spring, it isn't one.
+- Everything else uses `ease-out`, `ease-in-out`, `linear` or the browser's default easing.
+- The characters use no curves: they change frame in steps (see rule 6).
 
-**Da decidere.**
-- Se una molla vera (rigidità, smorzamento) sostituisce `cubicOut` e il bezier con rimbalzo, o se
-  le curve restano.
-- Se le molle si usano anche nei pulsanti dei permessi.
-- Come una molla si interrompe a metà: PRODUCT.md chiede che la chiusura lasci il centro fermo; la
-  funzione `reveal` oggi si inverte sul posto, da mantenere.
+**To be decided.**
+- Whether a real spring (stiffness, damping) replaces `cubicOut` and the overshoot bezier, or whether
+  the curves stay.
+- Whether springs are used in the permission buttons too.
+- How a spring is interrupted halfway: PRODUCT.md requires the closing to leave the centre still; the
+  `reveal` function today reverses in place, which must be kept.
 
-## 2. Durate coerenti
+## 2. Consistent durations
 
-**Regola proposta.** Poche durate, scelte per ruolo (reazione al tocco, cambio di stato,
-apertura del pannello), non una per componente.
+**Proposed rule.** Few durations, chosen by role (touch response, state change,
+panel opening), not one per component.
 
-**Oggi nel codice** [V-codice]:
+**Today in the code** [V-code]:
 
-| Dove | Durata | Easing | Cosa |
+| Where | Duration | Easing | What |
 | --- | --- | --- | --- |
-| `Pill.svelte` `reveal` | 310 ms | `cubicOut` | apertura e chiusura del pannello |
-| `Pill.svelte` timer | 360 ms | — | ritardo prima di richiudere dopo il mouse |
-| `Pill.svelte` timer | 370 ms | — | rilascio dell'area cliccabile nativa se l'uscita si interrompe (0 con «Riduci movimento») |
-| `Pill.svelte` `.island` | 180 ms · 200 ms | `ease-out` · predefinito | spaziatura · colore del bordo |
-| `Pill.svelte` `.hint` | 110 ms | `ease-out` | comparsa del nome sotto la pillola |
-| `Pill.svelte` colori | 260 ms | `ease-out` | colore di `.node`, `.dot`, `.line` |
-| `PillStrip.svelte` | 180 ms · 250 ms · 240 ms | `ease-out` · bezier · predefinito | ritorno · ingrandimento · larghezza e colore del segno di stato |
-| `PermissionActions.svelte` | 180 ms · 150 ms | `ease-out` | colore e opacità · scala a −4% alla pressione |
-| `PermissionActions.svelte` barra | 0,5 s | `linear` | scadenza della richiesta, nella riga (elenco, dettagli) |
-| `Pill.svelte` `.expiry` | 0,5 s | `linear` | scadenza della richiesta, sul bordo inferiore della pillola (pannello rapido) |
-| `PillStrip.svelte` chevron | 150 ms | — | rotazione di 180° quando il pannello è aperto |
+| `Pill.svelte` `reveal` | 310 ms | `cubicOut` | panel opening and closing |
+| `Pill.svelte` timer | 360 ms | — | delay before closing again after the mouse |
+| `Pill.svelte` timer | 370 ms | — | release of the native clickable area if leaving is interrupted (0 with "Reduce motion") |
+| `Pill.svelte` `.island` | 180 ms · 200 ms | `ease-out` · default | spacing · border colour |
+| `Pill.svelte` `.hint` | 110 ms | `ease-out` | the name appearing under the pill |
+| `Pill.svelte` colours | 260 ms | `ease-out` | colour of `.node`, `.dot`, `.line` |
+| `PillStrip.svelte` | 180 ms · 250 ms · 240 ms | `ease-out` · bezier · default | return · enlargement · width and colour of the state mark |
+| `PermissionActions.svelte` | 180 ms · 150 ms | `ease-out` | colour and opacity · scale −4% on press |
+| `PermissionActions.svelte` bar | 0.5 s | `linear` | request expiry, in the row (list, details) |
+| `Pill.svelte` `.expiry` | 0.5 s | `linear` | request expiry, on the pill's bottom edge (quick panel) |
+| `PillStrip.svelte` chevron | 150 ms | — | 180° rotation when the panel is open |
 
-Sono otto durate diverse per la reazione (110, 150, 180, 200, 240, 250, 260, 310 ms).
+That is eight different durations for response (110, 150, 180, 200, 240, 250, 260, 310 ms).
 
-**Deciso (18 dicembre 2026).** Tre durate, scelte per ruolo. Sono tutte già presenti nel codice:
+**Decided (18 December 2026).** Three durations, chosen by role. All already present in the code:
 
-| Ruolo | Durata | Cosa ci rientra (valore in uso oggi → valore deciso) |
+| Role | Duration | What falls in it (value in use today → decided value) |
 | --- | --- | --- |
-| Reazione al tocco | **150 ms** | pressione dei pulsanti dei permessi (150 ms, già così); colore e opacità dei pulsanti (180 → 150); comparsa del nome (110 → 150); ritorno del personaggio dopo l'ingrandimento (180 → 150); spaziatura della pillola (180 → 150) |
-| Cambio di stato | **260 ms** | colore di `.node`, `.dot` e `.line` (260, già così); colore del bordo della pillola (200 → 260); larghezza e colore del segno di stato nella striscia (240 → 260) |
-| Apertura e chiusura del pannello | **310 ms** | `reveal` (310 ms, già così) |
+| Touch response | **150 ms** | pressing the permission buttons (150 ms, already so); colour and opacity of buttons (180 → 150); the name appearing (110 → 150); the character returning after enlargement (180 → 150); pill spacing (180 → 150) |
+| State change | **260 ms** | colour of `.node`, `.dot` and `.line` (260, already so); colour of the pill's border (200 → 260); width and colour of the state mark in the strip (240 → 260) |
+| Panel opening and closing | **310 ms** | `reveal` (310 ms, already so) |
 
-Cosa la regola **non** copre:
-- **L'ingrandimento del personaggio (250 ms con `cubic-bezier(.2,1.42,.4,1)`)** resta com'è finché
-  non si decidono molle e curve (sezione 1, ancora aperta).
-- **I timer** (360 e 370 ms in `Pill.svelte`): sono attese, non transizioni.
-- **Le barre di scadenza** dei permessi (0,5 s lineare, nella riga e sul bordo): sono un conto alla rovescia.
-- **I cicli continui** (respiro, lampeggi, fotogrammi dei personaggi): sono nella sezione 6.
+What the rule **doesn't** cover:
+- **The character's enlargement (250 ms with `cubic-bezier(.2,1.42,.4,1)`)** stays as it is until
+  springs and curves are decided (section 1, still open).
+- **The timers** (360 and 370 ms in `Pill.svelte`): they are waits, not transitions.
+- **The permissions' expiry bars** (0.5 s linear, in the row and on the edge): they are a countdown.
+- **The continuous loops** (breathing, blinking, character frames): they are in section 6.
 
-**Ancora da decidere.** Le curve di queste durate (`ease-out` o altro) e se una molla le sostituisce.
+**Still to be decided.** The curves of these durations (`ease-out` or other) and whether a spring replaces them.
 
-## 3. Un colore significativo per stato
+## 3. One meaningful colour per state
 
-**Regola proposta.** Il colore dice lo stato e non decora. Ogni stato ha un colore e lo stato
-resta leggibile anche senza colore (PRODUCT.md: «stato leggibile anche senza colore o animazioni»).
+**Proposed rule.** Colour says the state and doesn't decorate. Each state has a colour and the state
+stays readable without colour (PRODUCT.md: "state readable even without colour or animation").
 
-**Temi (22 dicembre 2026).** Il responsabile ha scelto il tema nero come base e altri temi a scelta
-dell'utente, in Impostazioni → Tema. I colori stanno in `desktop/src/themes.css`, un blocco per tema;
-i componenti usano solo i token. `theme.test.ts` controlla che ogni tema li abbia tutti e che i testi
-si leggano (contrasto 4,5:1; 3:1 per segni e anello di focus).
+**Themes (22 December 2026).** The owner chose the black theme as the base and other themes the
+person can pick, in Settings → Theme. The colours are in `desktop/src/themes.css`, one block per theme;
+components use only the tokens. `theme.test.ts` checks that every theme has all of them and that texts
+are readable (contrast 4.5:1; 3:1 for marks and focus ring). The themes are shown in the app as
+Essential, Paper and Sunset; their identifiers are `essenziale`, `carta`, `tramonto`.
 
-| Stato | Token | Essenziale (base) | Carta | Tramonto | Forma, per leggerlo senza colore |
+| State | Token | Essential (base) | Paper | Sunset | Shape, to read it without colour |
 | --- | --- | --- | --- | --- | --- |
-| In lavoro | `--ok` | `#ffffff` | `#15803d` | `#6ff0c0` | segno largo 11 px nella striscia |
-| Serve l'utente | `--orange` | `#ff7a1a` | `#b93c0a` | `#ffc53d` | segno largo 15 px, bordo e respiro della pillola |
-| Completato | `--done` | `#8f8f8f` | `#443a2c` | `#ffffff` | segno di 4 px |
-| Altro / a riposo | `--muted` | `#8f8f8f` | `#6f6350` | `#c9bef5` | segno di 4 px |
-| Errore (testi) | `--err` | `#ff8a8a` | `#b91c1c` | `#ffc0ca` | solo testo |
+| Working | `--ok` | `#ffffff` | `#15803d` | `#6ff0c0` | 11 px wide mark in the strip |
+| Needs the person | `--orange` | `#ff7a1a` | `#b93c0a` | `#ffc53d` | 15 px wide mark, the pill's border and breathing |
+| Completed | `--done` | `#8f8f8f` | `#443a2c` | `#ffffff` | 4 px mark |
+| Other / resting | `--muted` | `#8f8f8f` | `#6f6350` | `#c9bef5` | 4 px mark |
+| Error (texts) | `--err` | `#ff8a8a` | `#b91c1c` | `#ffc0ca` | text only |
 
-In Essenziale «completato» e «a riposo» hanno lo stesso grigio: li distinguono il testo e la posa.
-In Tramonto «Approva» è giallo come «serve l'utente»: scelta del tema, il pulsante resta riconoscibile
-da icona ed etichetta.
+In Essential, "completed" and "resting" have the same grey: text and pose tell them apart.
+In Sunset, "Approve" is yellow like "needs the person": a choice of the theme, the button stays recognisable
+by icon and label.
 
-Incoerenze trovate:
-- Lo stato «altro» ha due colori diversi: `--muted` in `PillStrip.svelte`, `--rule` in
+Inconsistencies found:
+- The "other" state has two different colours: `--muted` in `PillStrip.svelte`, `--rule` in
   `AgentNode.svelte`.
-- (Risolta il 18 dicembre 2026: «Consenti» era blu fisso `#0063d8` e «Nega» grigio `#35353a`, fuori
-  dai token. Vedi «Deciso» sotto.)
-- L'arancione indica anche Claude (`.harness.claude` in `SessionCard.svelte` e `SilentRun.svelte`)
-  oltre a «serve l'utente». PRODUCT.md dice che il gufo arancione identifica Claude.
-- L'anello di focus è `#a6d9ff` fisso in due posti (`Pill.svelte`, `PermissionActions.svelte`);
-  l'elenco usa invece `1px solid var(--edge)` (`AgentNode.svelte`).
+- (Resolved on 18 December 2026: "Approve" was a fixed blue `#0063d8` and "Deny" a grey `#35353a`, outside
+  the tokens. See "Decided" below.)
+- Orange also means Claude (`.harness.claude` in `SessionCard.svelte` and `SilentRun.svelte`)
+  besides "needs the person". PRODUCT.md says the orange owl identifies Claude.
+- The focus ring is a fixed `#a6d9ff` in two places (`Pill.svelte`, `PermissionActions.svelte`);
+  the list uses `1px solid var(--edge)` instead (`AgentNode.svelte`).
 
-**Deciso (18 dicembre 2026).**
-- **Stato «altro / a riposo»: `--muted` dappertutto.** Oggi l'elenco usa `--rule`
-  (`#3B3A36`), che è il colore dei bordi.
-- **Un solo anello di focus: 2 px `--focus`** (era `#a6d9ff`), quello già usato in `Pill.svelte` e
-  `PermissionActions.svelte`. L'elenco (`AgentNode.svelte`) oggi usa `1px solid var(--edge)`.
-- **«Consenti» pieno `--main`, testo `--on-main`; «Nega» trasparente con bordo `--edge`.** Solo token della
-  pillola: il verde è «in lavoro» e l'arancione è «serve l'utente», quindi nessuno dei due sul
-  pulsante di conferma. Restano le icone ✓ e ✕ e le etichette, così non si distinguono solo per
-  colore. Nel codice: `PermissionActions.svelte`.
+**Decided (18 December 2026).**
+- **"Other / resting" state: `--muted` everywhere.** Today the list uses `--rule`
+  (`#3B3A36`), which is the colour of borders.
+- **A single focus ring: 2 px `--focus`** (was `#a6d9ff`), the one already used in `Pill.svelte` and
+  `PermissionActions.svelte`. The list (`AgentNode.svelte`) today uses `1px solid var(--edge)`.
+- **"Approve" filled `--main`, text `--on-main`; "Deny" transparent with `--edge` border.** Only the pill's
+  tokens: green is "working" and orange is "needs the person", so neither on the
+  confirm button. The ✓ and ✕ icons and the labels remain, so they aren't told apart by
+  colour only. In the code: `PermissionActions.svelte`.
 
-**Ancora da decidere.**
-- Se l'arancione può indicare sia Claude sia «serve l'utente», o se uno dei due cambia.
+**Still to be decided.**
+- Whether orange can mean both Claude and "needs the person", or one of the two changes.
 
-## 4. Niente che si sposti mentre l'utente guarda
+## 4. Nothing moves while the person is looking
 
-**Regola proposta.** Quello che l'utente sta guardando o sta per toccare non cambia posto né
-destinatario. Regole di interazione già in PRODUCT.md: il passaggio del mouse lascia chiuso il
-pannello; durante la chiusura il centro resta fermo; nessuna azione cambia destinatario mentre
-l'utente sceglie.
+**Proposed rule.** What the person is looking at or about to touch doesn't change place or
+recipient. Interaction rules already in PRODUCT.md: hovering leaves the panel
+closed; during closing the centre stays still; no action changes the recipient while
+the person is choosing.
 
-**Oggi nel codice** [V-codice]:
-- La finestra è sempre in alto al centro per impostazione (`nido.centered`, vale «sì» se non
-  impostato; dal 18 dicembre 2026 si cambia solo dalle impostazioni, non più da una riga nella pillola). La dimensione cambia con `transport.fit(altezza, larghezza, blocco)`, raggruppata in
-  un `requestAnimationFrame` (`Pill.svelte`).
-- L'avatar puntato cresce di 25% e sale di 1 px; gli altri restano fermi. Ha `pointer-events: none`
+**Today in the code** [V-code]:
+- The window is always at the top centre by setting (`nido.centered`, "yes" if not
+  set; since 18 December 2026 it changes only from the settings, no longer from a row in the pill). The size changes with `transport.fit(height, width, lock)`, grouped in
+  a `requestAnimationFrame` (`Pill.svelte`).
+- The pointed avatar grows 25% and rises 1 px; the others stay still. It has `pointer-events: none`
   (`PillStrip.svelte`).
-- La finestra Tauri è senza bordi, trasparente, sempre in primo piano e con `focus: false`
-  (`desktop/src-tauri/tauri.conf.json`): non prende il focus all'avvio. Se prenda il focus in
-  altri momenti non l'ho verificato.
-- Il nome sotto la pillola compare con −3 px → 0 in 110 ms (`.hint`).
-- Il pannello rapido si apre da solo per un permesso in attesa e, dal 18 dicembre 2026, per una
-  domanda dell'agente (`attention.kind: question`), quando nessun permesso aspetta. Non si apre per un
-  `input` libero (il prompt di una sessione ferma lo aprirebbe di continuo), né per un
-  completamento: questo pulsa soltanto (sezione 6). Nidō mostra la domanda e le opzioni come righe
-  leggere; dove il daemon lo permette (`capabilities.choose`) un clic risponde subito e l'ultima riga
-  accetta una risposta scritta (`chooseText`), altrimenti si risponde in Claude (`Question.svelte`,
-  deciso il 19 dicembre 2026). Esc la chiude; una domanda nuova la riapre.
+- The Tauri window is borderless, transparent, always on top and with `focus: false`
+  (`desktop/src-tauri/tauri.conf.json`): it doesn't take focus at start. Whether it takes focus at
+  other times I haven't verified.
+- The name under the pill appears with −3 px → 0 in 110 ms (`.hint`).
+- The quick panel opens by itself for a waiting permission and, since 18 December 2026, for an agent's
+  question (`attention.kind: question`), when no permission is waiting. It doesn't open for a
+  free `input` (the prompt of a resting session would open it continually), nor for a
+  completion: that only pulses (section 6). Nidō shows the question and the options as light
+  rows; where the daemon allows it (`capabilities.choose`) one click answers at once and the last row
+  takes a written answer (`chooseText`), otherwise you answer in Claude (`Question.svelte`,
+  decided on 19 December 2026). Esc closes it; a new question reopens it.
 
-**Da decidere.**
-- Quanto può spostarsi un elemento mentre l'utente guarda: oggi il codice mostra −10 px, −3 px e
-  −1 px, ma nessuna soglia scritta.
-- Se la finestra si può ridimensionare mentre il puntatore è sopra la pillola.
-- Il comportamento sugli altri sistemi: **[Non verificato]** su macOS e Windows; il riferimento
-  del repo è Linux/X11.
+**To be decided.**
+- How far an element may move while the person is looking: today the code shows −10 px, −3 px and
+  −1 px, but no written threshold.
+- Whether the window may resize while the pointer is over the pill.
+- Behaviour on the other systems: **[Not verified]** on macOS and Windows; the repository's
+  reference is Linux/X11.
 
-## 5. Ombra e vetro giusti
+## 5. The right shadow and glass
 
-**Regola proposta.** Il vetro e l'ombra stanno solo sulla superficie principale (la pillola);
-dentro, i pannelli sono piatti. Con trasparenza o movimento ridotti, il vetro si spegne.
+**Proposed rule.** Glass and shadow are only on the main surface (the pill);
+inside, the panels are flat. With reduced transparency or motion, the glass turns off.
 
-**Oggi nel codice** [V-codice, `Pill.svelte`, classe `.island`]:
-- Sfondo `--island` (pieno in Essenziale e Carta, sfumato in Tramonto), sfocatura `blur(20px) saturate(145%)`, raggio 24 px.
-- Bordo 1 px `--island-edge`; con il puntatore vicino `--island-near`.
-- Ombra `inset 0 1px 0 #ffffff17, 0 5px 18px var(--shadow)`.
-- La finestra ha `shadow: false`: l'ombra di sistema è spenta, resta solo quella in CSS.
-- Con `prefers-reduced-transparency` o `prefers-contrast: more` lo sfondo diventa `--island-solid` e
-  la sfocatura sparisce.
-- Pannelli interni: bordi `1px solid var(--rule)`, nessuna ombra. Eccezioni: i pulsanti
-  «Consenti»/«Nega» (`inset 0 1px 0 #ffffff17, 0 2px 5px #0002`) e l'indicatore in `CompactView.svelte`.
-- Raggi in uso: 24 px (pillola), 14 px (pulsanti dei comandi), 12 px (striscia e nome), 999 px
-  («Consenti»/«Nega»), 6 px (`Welcome.svelte`), angoli vivi nelle schede.
+**Today in the code** [V-code, `Pill.svelte`, class `.island`]:
+- Background `--island` (solid in Essential and Paper, gradient in Sunset), blur `blur(20px) saturate(145%)`, radius 24 px.
+- 1 px border `--island-edge`; with the pointer near `--island-near`.
+- Shadow `inset 0 1px 0 #ffffff17, 0 5px 18px var(--shadow)`.
+- The window has `shadow: false`: the system shadow is off, only the CSS one remains.
+- With `prefers-reduced-transparency` or `prefers-contrast: more` the background becomes `--island-solid` and
+  the blur disappears.
+- Inner panels: `1px solid var(--rule)` borders, no shadow. Exceptions: the
+  "Approve"/"Deny" buttons (`inset 0 1px 0 #ffffff17, 0 2px 5px #0002`) and the indicator in `CompactView.svelte`.
+- Radii in use: 24 px (pill), 14 px (command buttons), 12 px (strip and name), 999 px
+  ("Approve"/"Deny"), 6 px (`Welcome.svelte`), sharp corners in cards.
 
-**Osservazione, non misurata.** Con lo sfondo al 96% di opacità la sfocatura dietro la pillola
-si vede poco. **[Non verificato]** su un desktop vero.
+**Observation, not measured.** With the background at 96% opacity the blur behind the pill
+is hardly visible. **[Not verified]** on a real desktop.
 
-**Da decidere.**
-- Se il vetro deve lasciar intravedere lo sfondo (e quindi l'opacità cala) o è una finitura.
-- Un solo insieme di raggi.
-- Se i pulsanti dei permessi tengono un'ombra propria.
-- Il risultato di sfocatura e trasparenza su macOS e Windows: **[Non verificato]**; il codice è
-  lo stesso, ma non l'ho visto sui due sistemi.
+**To be decided.**
+- Whether the glass must let the background show through (so opacity drops) or is a finish.
+- A single set of radii.
+- Whether the permission buttons keep their own shadow.
+- The result of blur and transparency on macOS and Windows: **[Not verified]**; the code is
+  the same, but I haven't seen it on the two systems.
 
-## 6. Tutto il resto tolto
+## 6. Everything else removed
 
-**Regola proposta.** Ogni elemento della pillola deve dire qualcosa o permettere un gesto. Il
-movimento decorativo si ferma con «Riduci movimento». Un'animazione continua serve solo a
-dire che serve l'utente o che qualcosa sta succedendo.
+**Proposed rule.** Every element of the pill must say something or allow a gesture. Decorative
+motion stops with "Reduce motion". A continuous animation serves only to
+say that the person is needed or that something is happening.
 
-**Oggi nel codice** [V-codice]:
-- Animazioni continue: respiro del bordo mentre si aspetta l'utente (1,8 s, opacità 0,25–0,95,
-  `Pill.svelte`); lampeggio del punto di attenzione (1 s, `steps(2)`, `CompactView.svelte`);
-  lampeggio del microfono in ascolto (1 s, `steps(2)`, `PttButton.svelte`); fumetto e movimento
-  del personaggio che parla (0,3 s e 0,45 s a scatti, `avatar.css`).
-- I personaggi cambiano fotogramma a scatti: `frameMs = 80` (12,5 fotogrammi al secondo)
-  (`desktop/src/lib/pixel/avatar.ts`). Dimensioni: 32 px nella striscia, 40 px nelle schede,
-  60 px nei dettagli.
-- «Riduci movimento» (`prefers-reduced-motion`) è gestito: nella pillola `animation` e `transition`
-  vanno a zero per tutto `.shell`; l'avatar mostra il primo fotogramma e non parte il timer
-  (`Avatar.svelte`); i pulsanti dei permessi non si ingrandiscono alla pressione; la durata di
-  `reveal` è 0. Vale anche per le pulsazioni sotto: senza movimento restano solo le larghezze del
-  segno di stato (4, 11 e 15 px).
-- Pulsazioni per le notifiche (dal 18 dicembre 2026, `PillStrip.svelte`, `lib/desk/pulse.ts`): un nodo
-  che passa a «completato» o «in pausa» pulsa due volte (700 ms ciascuna) sul suo segno e poi si
-  ferma, **senza aprire la pillola**; un nodo che «serve l'utente» fa respirare il suo segno (1,8 s),
-  in più del respiro del bordo; un nodo «in lavoro» non pulsa. Non pulsa nulla al primo
-  caricamento. La pulsazione dice un evento, non uno stato.
-- Sono presenti: il nome sotto la pillola, il segno di stato, il pulsante di ascolto, il chevron
-  (che apre e chiude). La riga «Fissa in alto al centro» + «Riduci» è stata tolta.
+**Today in the code** [V-code]:
+- Continuous animations: the border breathing while waiting for the person (1.8 s, opacity 0.25–0.95,
+  `Pill.svelte`); the attention dot blinking (1 s, `steps(2)`, `CompactView.svelte`);
+  the listening microphone blinking (1 s, `steps(2)`, `PttButton.svelte`); the speech bubble and movement
+  of the speaking character (0.3 s and 0.45 s in steps, `avatar.css`).
+- The characters change frame in steps: `frameMs = 80` (12.5 frames per second)
+  (`desktop/src/lib/pixel/avatar.ts`). Sizes: 32 px in the strip, 40 px in cards,
+  60 px in details.
+- "Reduce motion" (`prefers-reduced-motion`) is handled: in the pill `animation` and `transition`
+  go to zero for all of `.shell`; the avatar shows the first frame and the timer doesn't start
+  (`Avatar.svelte`); the permission buttons don't grow on press; `reveal`'s
+  duration is 0. It applies to the pulses below too: without motion only the widths of the
+  state mark remain (4, 11 and 15 px).
+- Notification pulses (since 18 December 2026, `PillStrip.svelte`, `lib/desk/pulse.ts`): a node
+  that becomes "completed" or "paused" pulses twice (700 ms each) on its mark and then
+  stops, **without opening the pill**; a node that "needs the person" makes its mark breathe (1.8 s),
+  besides the border's breathing; a "working" node doesn't pulse. Nothing pulses at the first
+  load. The pulse tells of an event, not a state.
+- Present: the name under the pill, the state mark, the listening button, the chevron
+  (which opens and closes). The row "Pin to top center" + "Collapse" was removed.
 
-**Deciso (18 dicembre 2026).** Cosa si toglie dalla pillola e dalle schede, e il criterio: se non
-dice qualcosa che serve a decidere o a fare un gesto, va via.
-- Tolti: la riga «Fissa in alto al centro» / «Riduci» (la voce passa alle impostazioni); ogni cifra
-  in dollari (molti utenti non pagano a consumo, la stima era fuorviante); la tabella «Cosa può fare
-  il deck», le chip di capacità e la frase «questa sessione non riceve testo dal deck» nelle schede e
-  nei dettagli (la tabella resta nelle impostazioni, `AgentsPanel`).
-- Non si perde l'onestà sull'invio: senza invio diretto il pulsante dice «Copia negli appunti», mai
-  «Invia», e dopo il clic resta il messaggio «Copiato… incollalo tu. La bozza resta qui.».
-- Si aggiunge, come contenuto: l'ultima risposta resa in markdown nei dettagli (anteprima solo se
-  lo è). Niente cronologia di sessione.
+**Decided (18 December 2026).** What is removed from the pill and the cards, and the criterion: if it
+doesn't say something that helps decide or make a gesture, it goes.
+- Removed: the row "Pin to top center" / "Collapse" (the item moves to the settings); every figure
+  in dollars (many people don't pay per use, the estimate was misleading); the table "What the deck
+  can do", the capability chips and the sentence "this session takes no text from the deck" in cards and
+  details (the table stays in the settings, `AgentsPanel`).
+- Honesty about sending isn't lost: without direct send the button says "Copy to clipboard", never
+  "Send", and after the click the message "Copied… paste it yourself. The draft stays here." remains.
+- Added, as content: the last answer rendered as markdown in the details (a preview only if
+  it is one). No session history.
 
-**Deciso (22 dicembre 2026).** Il pannello di una sessione (`Inspector.svelte`) mostra una cosa da fare per
-volta; il resto è a un clic.
-- Sotto il titolo una riga sola: cartella, stato e da quanto dura (in minuti).
-- Quando la sessione ti aspetta: solo la richiesta e le sue risposte, senza riquadro arancione (lo stato e il
-  bordo della finestra lo dicono già). Il campo per scrivere sparisce, tranne se ci stai scrivendo o c'è una
-  bozza dettata; un'altra bozza lascia la riga «Hai una bozza» con «Apri».
-- Quando lavora: cosa sta facendo e il campo per scrivere. Quando ha finito: la risposta e il campo.
-- «…»: porta in primo piano, passa a, quando finisce, dimmi lo stato.
-- «Dettagli», chiuso: tipo, durata, modello, destinatario per intero, token, nota sulla versione.
-- Restano sempre in vista: comando e cartella di un permesso, esito di un invio, messaggio in attesa, indizio
-  «gira a vuoto», «anteprima», e il nome intero del destinatario se due sessioni aperte hanno la stessa cartella.
+**Decided (22 December 2026).** A session's panel (`Inspector.svelte`) shows one thing to do at a
+time; the rest is one click away.
+- Under the title a single row: folder, state and for how long (in minutes).
+- When the session is waiting for you: only the request and its answers, with no orange box (the state and the
+  window's border already say it). The field to write disappears, unless you are writing in it or there is a
+  dictated draft; another draft leaves the row "You have a draft" with "Open".
+- When it works: what it is doing and the field to write. When it has finished: the answer and the field.
+- "…": bring to front, pass to, when it finishes, tell me the status.
+- "Details", closed: type, duration, model, full recipient, tokens, version note.
+- Always in view: a permission's command and folder, a send's outcome, the waiting message, the
+  "going in circles" hint, "preview", and the recipient's full name if two open sessions have the same folder.
 
-**Deciso (22 dicembre 2026).** L'elenco delle sessioni (`SessionCard.svelte`, `AgentNode.svelte`) segue lo stesso criterio.
-- Una riga per sessione: nome, cartella, stato e da quanto dura. Tutte in vista, anche quelle in pausa.
-- Chi ti aspetta mostra la richiesta: per un permesso cosa vuole fare, comando, cartella, pulsanti; per una domanda
-  il testo, e le opzioni si aprono con «Rispondi». Resta il filo arancione a sinistra, senza sfondo.
-- I subagenti che non ti aspettano stanno dietro una riga («Altri 2 subagenti, al lavoro»).
-- La riga dice anche «forse gira a vuoto» e «hai una bozza»; il messaggio in attesa resta intero sotto la sua sessione.
-- Tolti: l'etichetta Claude/Codex (la dicono il gufo e l'uccellino, e il suggerimento del mouse), i riquadri, il
-  ruolo, lo strumento in uso e i secondi, che stanno nel pannello della sessione.
-- Senza sessioni: cosa fare e il pulsante «Nuova sessione».
+**Decided (22 December 2026).** The list of sessions (`SessionCard.svelte`, `AgentNode.svelte`) follows the same criterion.
+- One row per session: name, folder, state and for how long. All in view, paused ones too.
+- Whoever is waiting for you shows the request: for a permission what it wants to do, command, folder, buttons; for a question
+  the text, and the options open with "Answer". The thin orange line on the left remains, with no background.
+- Subagents that aren't waiting for you are behind a row ("2 more subagents, working").
+- The row also says "may be going in circles" and "you have a draft"; the waiting message stays whole under its session.
+- Removed: the Claude/Codex label (the owl and the bird say it, and the tooltip), the boxes, the
+  role, the tool in use and the seconds, which are in the session's panel.
+- With no sessions: what to do and the "New session" button.
 
-**Deciso (22 dicembre 2026).** Impostazioni (`SettingsPanel.svelte`, `Section.svelte`) e «Oggi» (`Today.svelte`,
-`Summary.svelte`) seguono lo stesso criterio.
-- Impostazioni: in vista le due scelte di tutti i giorni, posizione e notifiche. Il resto sta in righe chiuse che
-  dicono com'è adesso: Claude Code, Codex, Dettatura, Daemon e collegamento, Prova guidata.
-- Quello che non va resta scritto sotto la riga chiusa: hook da sistemare, versione non provata, scorciatoia o
-  dettatura non attive, daemon fermo.
-- Le notifiche si salvano al clic. Notifiche e modelli della voce non ricollegano il daemon; «Salva e ricollega» sì.
-- «Oggi»: un solo periodo per tutto. Prima chi ti aspetta ancora, errori e lavori finiti; gli altri conteggi in
-  «Altro». Poi gli ultimi 8 eventi principali; un permesso e il suo esito sono una riga sola.
-- «Tutti, con ricerca» apre l'elenco completo con i filtri. Resta scritto da quando parte la lista.
+**Decided (22 December 2026).** Settings (`SettingsPanel.svelte`, `Section.svelte`) and "Today" (`Today.svelte`,
+`Summary.svelte`) follow the same criterion.
+- Settings: in view the everyday choices, position, language and notifications. The rest is in closed rows that
+  say how things are now: Claude Code, Codex, Dictation, Daemon and connection, Guided test.
+- What isn't right stays written under the closed row: hooks to fix, untested version, shortcut or
+  dictation not active, daemon stopped.
+- Notifications are saved on click. Notifications and voice models don't reconnect the daemon; "Save and reconnect" does.
+- "Today": a single period for everything. First who is still waiting for you, errors and finished work; the other counts in
+  "More". Then the last 8 main events; a permission and its outcome are a single row.
+- "All, with search" opens the full list with filters. Since when the list starts stays written.
 
-**Da decidere.**
-- Quanti elementi con animazione continua possono essere visibili insieme (oggi: respiro del
-  bordo, respiro del segno, punto di attenzione, microfono e personaggi in parallelo).
-- Il controllo di «Riduci movimento» sul desktop vero: **[Non verificato]**; è confermato solo
-  leggendo il codice.
+**To be decided.**
+- How many elements with continuous animation may be visible together (today: border
+  breathing, mark breathing, attention dot, microphone and characters in parallel).
+- Checking "Reduce motion" on a real desktop: **[Not verified]**; it is confirmed only by
+  reading the code.
 
-## Come usare questo documento
+## How to use this document
 
-- Una modifica alla pillola indica quale regola tocca e se cambia un valore della tabella.
-- Una voce **da decidere** si chiude con una modifica di questo documento approvata dal responsabile,
-  non dentro un'altra PR.
-- Se un riferimento di design contraddice una regola (dopo l'approvazione), il documento di quel
-  riferimento lo segnala.
-- Questo documento non sostituisce [PRODUCT.md](PRODUCT.md) né
-  [desk-protocol.md](desk-protocol.md): non cambia contratto, voce o permessi.
+- A change to the pill says which rule it touches and whether it changes a value in a table.
+- A **to be decided** item is closed with a change to this document approved by the owner,
+  not inside another PR.
+- If a design reference contradicts a rule (after approval), that reference's document
+  says so.
+- This document doesn't replace [PRODUCT.md](PRODUCT.md) nor
+  [desk-protocol.md](desk-protocol.md): it doesn't change the contract, voice or permissions.

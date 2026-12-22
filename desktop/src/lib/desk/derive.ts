@@ -2,6 +2,7 @@
 // DOM and no Svelte, so vitest covers them (derive.test.ts). The daemon's
 // tree is the only source of state (docs/desk-protocol.md §3); this file
 // only orders, counts and formats it.
+import { numberLocale } from '$lib/i18n';
 
 import type { Attention, Harness, History, JournalEvent, JournalKind, Node, PendingRun, PermissionRequest, SendBlock, SessionTree, State, Tokens, Tree } from '$contract/desk-api';
 import type { Settings } from './transport';
@@ -69,7 +70,7 @@ export function totalInput(t: Tokens): number {
 /** 950 · 1,6k · 67k · 1,2M */
 export function formatTokens(n: number): string {
   const v = Number.isFinite(n) ? Math.max(0, n) : 0;
-  const unit = (x: number, u: string) => `${new Intl.NumberFormat('it-IT', { maximumFractionDigits: x >= 100 ? 0 : 1 }).format(x)}${u}`;
+  const unit = (x: number, u: string) => `${new Intl.NumberFormat(numberLocale(), { maximumFractionDigits: x >= 100 ? 0 : 1 }).format(x)}${u}`;
   if (v >= 1e6) return unit(v / 1e6, 'M');
   if (v >= 1e3) return unit(v / 1e3, 'k');
   return String(Math.round(v));
@@ -267,8 +268,8 @@ export function capabilities(tree: Pick<Tree, 'server'> | null, s: SessionTree, 
  * for the settings and the first start. Built only from what the daemon says
  * (`server.agents`, the hooks) and from what this app can do itself. It never says
  * «yes» for Codex: no real Codex has been tried yet (docs/PRODUCT.md), so what would
- * be a yes is «da verificare». A tool the daemon did not find is «non trovato», not
- * «non installato»: it may be somewhere the daemon does not look.
+ * be a yes is “to be verified”. A tool the daemon did not find is “not found”, not
+ * “not installed”: it may be somewhere the daemon does not look.
  */
 export function agentCapabilities(
   tree: Pick<Tree, 'server'> | null,

@@ -58,7 +58,7 @@ pub(crate) fn voice_engines(app: &AppHandle, s: &Settings) {
     cfg.models_dir = app.path().app_data_dir().ok().map(|d| d.join("models"));
     let app = app.clone();
     app.state::<Arc<voice::Voice>>()
-        .set_stt_note("sto preparando il modello di trascrizione (al primo uso lo scarica): riprova tra poco");
+        .set_stt_note(&i18n::t("core.sttPreparing", &[]));
     // Opening the microphone and checking the files can take a moment.
     std::thread::spawn(move || {
         let engines = voice::engines::Engines::build(&cfg);
@@ -163,6 +163,7 @@ pub fn run() {
             let mut settings = Settings::load(&settings_path);
             // Older profiles may still name the compact or expanded window.
             settings.view = settings::ViewMode::Pill;
+            i18n::init(&settings.language);
             let view = settings.view;
             let initial = settings.clone();
             app.manage(AppState {
@@ -199,6 +200,7 @@ pub fn run() {
             commands::get_settings,
             commands::save_settings,
             commands::hide_window,
+            commands::set_language,
             voice::commands::voice_snapshot,
             voice::commands::voice_settings,
             voice::commands::voice_select,

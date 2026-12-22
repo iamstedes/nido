@@ -1,96 +1,96 @@
-# Pilot di Nidō: stato e risposta rapida
+# Nidō pilot: status and quick replies
 
-> Il nome del file resta `VOICE-PILOT.md` per non rompere i link. Dal 19 dicembre 2026 la voce non è più il centro del pilot.
+> The file is still called `VOICE-PILOT.md` so links don't break. Since 19 December 2026 voice is no longer the centre of the pilot.
 
-Nota di prodotto a complemento del [piano di implementazione](PLAN.md) e del [contratto del daemon](desk-protocol.md). Dice cosa provare per primo, quali sessioni deve coprire il prodotto e quando il pilot è finito. Non sostituisce le decisioni tecniche del piano. Per lo **stato delle prove** non c'è nessun risultato qui: vale la matrice «In breve» di [PRODUCT.md](PRODUCT.md#stato-delle-prove).
+A product note that complements the [implementation plan](PLAN.md) and the [daemon contract](desk-protocol.md). It says what to try first, which sessions the product must cover and when the pilot is over. It doesn't replace the technical decisions of the plan. There are no results here about **what was tested**: the "In short" matrix in [PRODUCT.md](PRODUCT.md#test-status) is the reference.
 
-## Obiettivo
+## Goal
 
-Nidō è un posto comodo dove vedere lo stato delle sessioni Claude Code e rispondere in fretta, **senza spostarsi da una scheda all'altra**. Rispondere vuol dire:
+Nidō is a comfortable place to see the state of your Claude Code sessions and answer quickly, **without moving from one tab to another**. Answering means:
 
-- approvare o negare un permesso;
-- rispondere a una domanda;
-- mandare un breve seguito («Continua con i test»).
+- approving or denying a permission;
+- answering a question;
+- sending a short follow-up ("Continue with the tests").
 
-È un progetto personale, per sviluppatori: chiunque lo voglia può provarlo. Non è un pilot aziendale e non ha vincoli di ufficio o di colleghi.
+It is a personal project, for developers: anyone who wants to can try it. It is not a company pilot and has no office or colleague constraints.
 
-La voce è un aiuto, non il centro:
+Voice is a help, not the centre:
 
-- **Dettatura**: resta, come scorciatoia facoltativa per il seguito. Secondaria.
-- **Lettura a voce**: spenta dal 19 dicembre 2026, perché nessuna voce provata è stata accettata. In pausa.
+- **Dictation**: stays, as an optional shortcut for the follow-up. Secondary.
+- **Reading aloud**: off since 19 December 2026, because no voice that was tried was accepted. Paused.
 
-Il sistema principale del manutentore è **Windows 11**, e lavora con il plugin Claude per VS Code. Per questo il primo traguardo è Windows 11 + VS Code. macOS e Linux restano supportati.
+The maintainer's main system is **Windows 11**, working with the Claude plugin for VS Code. So the first target is Windows 11 + VS Code. macOS and Linux remain supported.
 
-## Quali sessioni deve coprire il prodotto
+## Which sessions the product must cover
 
-Le sessioni sono quelle di **Claude Code**. Codex fa parte dell'obiettivo di prodotto, ma non blocca il pilot.
+The sessions are **Claude Code** ones. Codex is part of the product goal but doesn't block the pilot.
 
-| Sessione Claude Code | Osservazione (stato) | Risposta a permessi e domande | Invio di un seguito |
+| Claude Code session | Observation (state) | Answering permissions and questions | Sending a follow-up |
 | --- | --- | --- | --- |
-| Avviata da Nidō (pulsante + o `agentctl run`) | Compare con stato e tempo. | Approvare, negare, leggere la domanda e scegliere un'opzione. | Invio diretto: è la prima strada da provare. |
-| Già aperta in un terminale | Va riconosciuta senza riaprirla da Nidō (hook globali, o elenco delle sessioni aperte). | Con gli hook, come sopra. Senza `agentctl run`, scegliere un'opzione non è possibile: si risponde nel terminale. | Verificare l'invio alla **scheda e sessione esatte**, soprattutto su Windows. |
-| App desktop di Claude, **locale** o **cloud** | Locale: va riconosciuta. Cloud: compare solo se collegata a una cartella del computer; dove stato o risposta mancano, la UI lo dice. | Con gli hook, per le sessioni che li eseguono. | Locale: verificare se si indirizza la **conversazione esatta**. Cloud: nel contratto l'invio è bloccato. Portare l'app in primo piano e incollare è un ripiego manuale, non una consegna. |
-| **Plugin Claude per VS Code** | **Non previsto né provato oggi.** Da scoprire come Nidō lo classifica e come lo chiama. | Da provare: il permesso compare in Nidō e si approva da lì? | Da provare: l'invio arriva alla sessione giusta? «Porta in primo piano» trova la finestra di VS Code giusta? |
+| Started by Nidō (+ button or `agentctl run`) | Shows up with state and time. | Approve, deny, read the question and pick an option. | Direct send: the first route to try. |
+| Already open in a terminal | Must be recognised without reopening it from Nidō (global hooks, or the list of open sessions). | With the hooks, as above. Without `agentctl run`, picking an option isn't possible: you answer in the terminal. | Check that it reaches the **exact tab and session**, especially on Windows. |
+| Claude desktop app, **local** or **cloud** | Local: must be recognised. Cloud: shows up only if connected to a folder on the computer; where state or answer are missing, the UI says so. | With the hooks, for the sessions that run them. | Local: check whether the **exact conversation** can be addressed. Cloud: sending is blocked in the contract. Bringing the app to the front and pasting is a manual fallback, not a delivery. |
+| **Claude plugin for VS Code** | **Neither planned for nor tested today.** To find out how Nidō classifies it and what it calls it. | To test: does the permission show up in Nidō and can it be approved there? | To test: does the send reach the right session? Does "Bring to front" find the right VS Code window? |
 
-Le celle senza una prova scritta restano domande, non promesse. Per cosa è vero oggi, sistema per sistema, vedi la matrice di [PRODUCT.md](PRODUCT.md#stato-delle-prove).
+Cells without a written test remain questions, not promises. For what is true today, system by system, see the matrix in [PRODUCT.md](PRODUCT.md#test-status).
 
-Rilevamento, stato, risposta ai permessi, focus, copia e invio diretto sono capacità **distinte**. La UI deve mostrare quali sono disponibili per ciascuna sessione, e dire il motivo quando una manca.
+Detection, state, answering permissions, focus, copy and direct send are **distinct** capabilities. The UI must show which are available for each session, and say why when one is missing.
 
-### Regole di consegna (restano valide)
+### Delivery rules (still valid)
 
-- Un messaggio confermato arriva **una volta** alla sessione scelta.
-- Niente invio alla finestra in primo piano come ripiego automatico.
-- Copia, focus e incolla non contano come invio.
-- Se la sessione sparisce o il destinatario non è univoco, la bozza resta e si chiede di sceglierla di nuovo.
-- Le approvazioni dei permessi restano separate dal testo dettato.
+- A confirmed message arrives **once** at the chosen session.
+- No sending to the front window as an automatic fallback.
+- Copy, focus and paste don't count as sending.
+- If the session is gone or the recipient isn't unique, the draft stays and you are asked to choose again.
+- Permission approvals stay separate from dictated text.
 
-Per provarle con le sessioni esterne: aprire due sessioni nello stesso terminale (o due conversazioni nell'app, o due finestre di VS Code), scegliere un destinatario in Nidō, cambiare finestra o scheda, confermare un breve messaggio innocuo. Passa solo se il messaggio arriva una volta alla sessione prevista e non compare in quella sbagliata.
+To test them with external sessions: open two sessions in the same terminal (or two conversations in the app, or two VS Code windows), choose a recipient in Nidō, change window or tab, confirm a short harmless message. It passes only if the message arrives once at the intended session and doesn't appear in the wrong one.
 
-## Flusso del pilot
+## Pilot flow
 
-1. **Stato.** Con uno sguardo vedo chi lavora, chi ha finito e chi aspetta me. Più sessioni dello stesso progetto restano distinte.
-2. **Rispondere.** Se una sessione aspetta, vedo progetto, agente e motivo. Approvo o nego un permesso, scelgo un'opzione o scrivo una risposta, tutto dalla pillola. Le approvazioni non passano mai dal testo dettato.
-3. **Seguito.** Scrivo un breve messaggio, controllo il destinatario e premo «Invia». Se l'invio diretto non c'è per quella sessione, la UI lo dice e offre una copia dichiarata come tale.
+1. **State.** At a glance I see who is working, who has finished and who is waiting for me. Several sessions of the same project stay distinct.
+2. **Answering.** If a session is waiting, I see project, agent and reason. I approve or deny a permission, pick an option or write an answer, all from the pill. Approvals never go through dictated text.
+3. **Follow-up.** I write a short message, check the recipient and press "Send". If direct send isn't there for that session, the UI says so and offers a copy that is labelled as such.
 
-**Messaggio nel nido.** Mentre la sessione lavora, «Invia quando finisce» tiene il messaggio in Nidō fino a fine turno, per quel solo destinatario. Uno per sessione, da modificare o annullare finché aspetta. Resta solo in memoria: se Nidō si chiude, si perde. Se il turno finisce male, la sessione sparisce o la consegna non è confermata, torna bozza con il motivo e non riparte da solo. A fine turno Nidō non scrive mai negli appunti.
+**Message held in Nidō.** While the session works, "Send when it finishes" keeps the message in Nidō until the end of the turn, for that recipient only. One per session, to edit or cancel while it waits. It lives in memory only: if Nidō closes, it is lost. If the turn ends badly, the session disappears or delivery isn't confirmed, it becomes a draft again with the reason and doesn't go out on its own. At the end of a turn Nidō never writes to the clipboard.
 
-**Scorciatoia facoltativa: la dettatura.** Al posto di scrivere, tengo premuta la scorciatoia e parlo. Nidō mostra una trascrizione modificabile con il destinatario ben visibile, e non invia finché non lo confermo. Audio e trascrizione restano sul computer. Gli annunci vocali automatici restano spenti.
+**Optional shortcut: dictation.** Instead of typing, I hold the shortcut and speak. Nidō shows an editable transcription with the recipient clearly visible, and doesn't send until I confirm. Audio and transcription stay on the computer. Automatic voice announcements stay off.
 
-## Ordine delle prove
+## Order of the tests
 
-1. **Windows 11 + plugin VS Code, per primo.** Segui [docs/windows-prove.md](windows-prove.md); la prova 18 riguarda proprio VS Code. Prima si fermano le prove di base (compilazione, collegamento al daemon, hook), poi la sessione in VS Code: nome, permesso, invio, focus. Con due finestre di VS Code aperte, come per le altre sessioni esterne.
-2. **Windows 11 con terminale e app desktop di Claude**, locale e poi cloud. È il resto di `windows-prove.md`.
-3. **macOS e Linux**, per non perdere quello che già funziona. Stessa revisione, risultati registrati a parte. Una verifica minima con Codex è facoltativa.
+1. **Windows 11 + VS Code plugin, first.** Follow [docs/windows-prove.md](windows-prove.md); test 18 is about VS Code. First the basic tests settle (build, connection to the daemon, hooks), then the session in VS Code: name, permission, send, focus. With two VS Code windows open, as for the other external sessions.
+2. **Windows 11 with a terminal and the Claude desktop app**, local and then cloud. This is the rest of `windows-prove.md`.
+3. **macOS and Linux**, so as not to lose what already works. Same revision, results recorded separately. A minimal check with Codex is optional.
 
-I risultati di ogni giro vanno nella matrice di [PRODUCT.md](PRODUCT.md#stato-delle-prove) e, con i dettagli riproducibili, nel [registro desktop](../desktop/README.md).
+The results of each round go into the matrix in [PRODUCT.md](PRODUCT.md#test-status) and, with reproducible details, into the [desktop log](../desktop/README.md).
 
-## Criteri di uscita
+## Exit criteria
 
-Il pilot è finito quando tutte queste cose sono vere:
+The pilot is over when all of these are true:
 
-- Il manutentore usa Nidō per **una settimana di lavoro vera** su Windows 11 con il plugin VS Code, senza tornare indietro.
-- Una **risposta a un permesso** arriva alla sessione giusta **senza cambiare finestra**.
-- Nessun messaggio arriva alla sessione sbagliata, né due volte, in tutta la settimana. Una sola eccezione fa ripartire il conteggio.
-- Per ciascuno dei quattro tipi di sessione la UI dice onestamente cosa si può fare e cosa no.
-- La stessa prova di base è stata ripetuta su macOS e su Linux, senza peggiorare.
+- The maintainer uses Nidō for **a real working week** on Windows 11 with the VS Code plugin, without going back.
+- An **answer to a permission** reaches the right session **without changing window**.
+- No message reaches the wrong session, or arrives twice, in the whole week. A single exception restarts the count.
+- For each of the four session types the UI says honestly what can and can't be done.
+- The same basic test was repeated on macOS and Linux, without getting worse.
 
-Sono criteri di uscita, non risultati: nessuno è provato oggi.
+These are exit criteria, not results: none is proven today.
 
-## Cosa resta fuori
+## What stays out
 
-- **Lettura a voce** e annunci vocali: in pausa dal 19 dicembre 2026.
-- **Parola di attivazione** e approvazioni a voce.
-- **Firma del codice.** Niente certificati (né Apple Developer ID né Windows). Per ora build **non firmate**, pensate per sviluppatori, con le istruzioni per superare Gatekeeper e SmartScreen.
-- **Aggiornamenti automatici.**
-- Display fisico e un companion per iPhone.
+- **Reading aloud** and voice announcements: paused since 19 December 2026.
+- **Wake word** and voice approvals.
+- **Code signing.** No certificates (neither Apple Developer ID nor Windows). For now **unsigned** builds, meant for developers, with instructions to get past Gatekeeper and SmartScreen.
+- **Automatic updates.**
+- A physical display and an iPhone companion.
 
-## Scelte tecniche che restano
+## Technical choices that stand
 
-- **Desktop:** Tauri 2, Svelte/TypeScript e il backend Go. Nessuna riscrittura. Il [plugin Global Shortcut](https://v2.tauri.app/plugin/global-shortcut/) espone pressione e rilascio, utili per tenere premuto e parlare.
-- **Dettatura:** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) in locale. Italiano, nomi di repo e termini tecnici inglesi si confrontano tra `base` e `small`.
-- **Lettura:** il codice c'è ancora, spento da un interruttore (vedi [PRODUCT.md](PRODUCT.md#stato-delle-prove)). Se si riapre, prima di distribuire una build vanno verificate versione, [licenze del motore e della voce](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md) e hash dei modelli. Nessun servizio vocale esterno.
-- **Anteprima e risposta intera.** Il campo `lastMessage` è un'anteprima troncata a 1.000 caratteri, non la risposta intera. Se la lettura si riapre, la risposta intera richiede una fonte verificata; un'anteprima va chiamata anteprima.
+- **Desktop:** Tauri 2, Svelte/TypeScript and the Go backend. No rewrite. The [Global Shortcut plugin](https://v2.tauri.app/plugin/global-shortcut/) exposes press and release, useful for push-to-talk.
+- **Dictation:** [whisper.cpp](https://github.com/ggml-org/whisper.cpp), locally. It listens for the language of the interface; speech with repository names and English technical terms is compared between `base` and `small`.
+- **Reading:** the code is still there, turned off by a switch (see [PRODUCT.md](PRODUCT.md#test-status)). If it reopens, before distributing a build the version, the [licences of the engine and the voice](https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/LICENSING.md) and the model hashes must be checked. No external speech service.
+- **Preview and full answer.** The `lastMessage` field is a preview cut at 1,000 characters, not the full answer. If reading reopens, the full answer needs a verified source; a preview must be called a preview.
 
-## Stime
+## Estimates
 
-Le stime in giorni e settimane della versione precedente di questo documento sono **superate**: erano costruite sul pilot aziendale con Mac e Windows, non sono state misurate e sono state tolte. Non c'è una nuova stima. L'invio a VS Code va stimato dopo la prima prova su Windows 11.
+The estimates in days and weeks of this document's previous version are **obsolete**: they were built on the company pilot with Mac and Windows, were never measured, and were removed. There is no new estimate. Sending to VS Code must be estimated after the first test on Windows 11.

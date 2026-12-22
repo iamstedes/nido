@@ -24,7 +24,9 @@ async function boot() {
       const n = store.tree?.sessions.flatMap((s) => s.nodes).find((x) => x.id === id);
       return n ? `${n.title || n.agentType}: ${t(`state.${n.state}`)}` : '';
     },
-    noEngineMessage: t('voice.noEngines'),
+    get noEngineMessage() {
+      return t('voice.noEngines');
+    },
   });
   const voice: VoiceApi = (isTauri() ? await (await import('$lib/voice/tauri-voice')).probeTauriVoice() : null) ?? fake;
   store = new DeskStore(transport, voice);

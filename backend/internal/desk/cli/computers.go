@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"io"
 	"net"
 	"os"
@@ -28,7 +29,19 @@ const ComputersUsage = `  agentctl computers                  the computers join
   agentctl computers remove <name>    stop seeing one
 `
 
-const shareIntro = `Un altro tuo computer potrà vedere le sessioni di questo in Nidō.
+func shareIntro() string { return lang.Pick(shareIntroIT, shareIntroEN) }
+
+const shareIntroEN = `Another computer of yours will be able to see this one's sessions in Nidō.
+
+Before going on:
+- this computer will listen on the network, at %s, while Nidō is running.
+- it answers only computers paired with a code, and the connection is encrypted.
+- a paired computer reads session titles, commands and answers, approves
+  permissions and writes to sessions. Pair only computers of yours.
+
+Turn sharing on? [y/N] `
+
+const shareIntroIT = `Un altro tuo computer potrà vedere le sessioni di questo in Nidō.
 
 Prima di continuare:
 - questo computer ascolterà sulla rete, a %s, finché Nidō è acceso.
@@ -64,19 +77,19 @@ func joined(s computers.Store, args []string, in *bufio.Reader, out, errs io.Wri
 			err = showCode(s, out)
 		case "stop":
 			if err = s.StopSharing(); err == nil {
-				fmt.Fprintln(out, "Condivisione spenta. I computer abbinati restano in elenco: per toglierne uno, agentctl computers revoke <nome>")
+				fmt.Fprintln(out, lang.Pick("Condivisione spenta. I computer abbinati restano in elenco: per toglierne uno, agentctl computers revoke <nome>", "Sharing is off. Paired computers stay listed: to remove one, agentctl computers revoke <name>"))
 			}
 		case "add":
 			err = addComputer(s, in, out)
 		case "revoke":
 			var p computers.Peer
 			if p, err = s.Revoke(rest); err == nil {
-				fmt.Fprintf(out, "%s non vede più questo computer.\n", p.Name)
+				fmt.Fprintf(out, lang.Pick("%s non vede più questo computer.\n", "%s no longer sees this computer.\n"), p.Name)
 			}
 		case "remove":
 			var p computers.Peer
 			if p, err = s.Unwatch(rest); err == nil {
-				fmt.Fprintf(out, "Le sessioni di %s non compaiono più qui. Per chiudere anche l'altro lato, là: agentctl computers revoke <nome>\n", p.Name)
+				fmt.Fprintf(out, lang.Pick("Le sessioni di %s non compaiono più qui. Per chiudere anche l'altro lato, là: agentctl computers revoke <nome>\n", "%s's sessions no longer show up here. To close the other side too, run there: agentctl computers revoke <name>\n"), p.Name)
 			}
 		default:
 			fmt.Fprint(errs, ComputersUsage)
@@ -96,12 +109,12 @@ func share(s computers.Store, address string, in *bufio.Reader, out io.Writer) e
 	}
 	host, port, err := net.SplitHostPort(address)
 	if n, bad := strconv.Atoi(port); err != nil || bad != nil || n < 1 || n > 65535 || host != "" && net.ParseIP(host) == nil {
-		return errors.New("l'indirizzo è del tipo :7353 oppure 192.0.2.10:7353")
+		return errors.New(lang.Pick("l'indirizzo è del tipo :7353 oppure 192.0.2.10:7353", "the address looks like :7353 or 192.0.2.10:7353"))
 	}
-	fmt.Fprintf(out, shareIntro, address)
+	fmt.Fprintf(out, shareIntro(), address)
 	line, _ := in.ReadString('\n')
 	if !isYes(line) {
-		return errors.New("non è cambiato niente")
+		return errors.New(lang.Pick("non è cambiato niente", "nothing changed"))
 	}
 	if err := s.StartSharing(address); err != nil {
 		return err
@@ -114,7 +127,7 @@ func showCode(s computers.Store, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(out, `
+	fmt.Fprintf(out, lang.Pick(`
 Sull'altro computer, con Nidō acceso su questo, dai:
 
    agentctl computers add
@@ -124,12 +137,22 @@ e incolla questo codice. Vale una volta sola, per %d minuti. Non darlo ad altri:
 %s
 
 Se il sistema chiede se far passare agentctl nel firewall, consenti solo le reti private.
-`, int(computers.InviteFor.Minutes()), code)
+`, `
+On the other computer, with Nidō running on this one, run:
+
+   agentctl computers add
+
+and paste this code. It works once, for %d minutes. Don't give it to others:
+
+%s
+
+If the system asks whether to let agentctl through the firewall, allow private networks only.
+`), int(computers.InviteFor.Minutes()), code)
 	return nil
 }
 
 func addComputer(s computers.Store, in *bufio.Reader, out io.Writer) error {
-	fmt.Fprint(out, "Codice dell'altro computer: ")
+	fmt.Fprint(out, lang.Pick("Codice dell'altro computer: ", "Code from the other computer: "))
 	line, _ := in.ReadString('\n')
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
@@ -137,31 +160,31 @@ func addComputer(s computers.Store, in *bufio.Reader, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(out, "Collegato: le sessioni di %s compaiono in Nidō, con il suo nome accanto alla cartella.\n", p.Name)
+	fmt.Fprintf(out, lang.Pick("Collegato: le sessioni di %s compaiono in Nidō, con il suo nome accanto alla cartella.\n", "Connected: %s's sessions show up in Nidō, with its name next to the folder.\n"), p.Name)
 	return nil
 }
 
 func listComputers(s computers.Store, out io.Writer) error {
 	if share, on := s.Sharing(); on {
-		fmt.Fprintf(out, "Questo computer è condiviso, su %s.\n", share.Address)
+		fmt.Fprintf(out, lang.Pick("Questo computer è condiviso, su %s.\n", "This computer is shared, on %s.\n"), share.Address)
 	} else {
-		fmt.Fprintln(out, "Questo computer non è condiviso.")
+		fmt.Fprintln(out, lang.Pick("Questo computer non è condiviso.", "This computer is not shared."))
 	}
 	if list := s.Viewers(); len(list) > 0 {
-		fmt.Fprintln(out, "\nPossono vederlo:")
+		fmt.Fprintln(out, lang.Pick("\nPossono vederlo:", "\nSeen by:"))
 		for _, p := range list {
-			fmt.Fprintf(out, "  %s  (%s, dal %s)\n", p.Name, p.Fingerprint[:8], p.Since.Local().Format("02/01/2006"))
+			fmt.Fprintf(out, "  %s  (%s, %s %s)\n", p.Name, p.Fingerprint[:8], lang.Pick("dal", "since"), p.Since.Local().Format(lang.Pick("02/01/2006", "2006-01-02")))
 		}
 	}
 	list := s.Watched()
 	if len(list) > 0 {
-		fmt.Fprintln(out, "\nQui si vedono:")
+		fmt.Fprintln(out, lang.Pick("\nQui si vedono:", "\nSeen here:"))
 	}
 	for _, p := range list {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
-		state := "risponde"
+		state := lang.Pick("risponde", "answering")
 		if err := s.Check(ctx, p); err != nil {
-			state = "non risponde"
+			state = lang.Pick("non risponde", "not answering")
 		}
 		cancel()
 		fmt.Fprintf(out, "  %s  (%s, %s)\n", p.Name, p.Fingerprint[:8], state)

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"io"
 	"net/http"
 	"net/url"
@@ -171,10 +172,10 @@ func (b *Bot) Commands(ctx context.Context) error {
 		Text string `json:"description"`
 	}
 	return b.call(ctx, "setMyCommands", map[string]any{"commands": []command{
-		{"sessioni", "Le sessioni aperte sul computer"},
-		{"pausa", "Ferma gli avvisi"},
-		{"riprendi", "Riaccende gli avvisi"},
-		{"aiuto", "Che cosa posso fare"},
+		{lang.Pick("sessioni", "sessions"), lang.Pick("Le sessioni aperte sul computer", "The sessions open on the computer")},
+		{lang.Pick("pausa", "pause"), lang.Pick("Ferma gli avvisi", "Stop the notices")},
+		{lang.Pick("riprendi", "resume"), lang.Pick("Riaccende gli avvisi", "Turn the notices back on")},
+		{lang.Pick("aiuto", "help"), lang.Pick("Che cosa posso fare", "What I can do")},
 	}}, nil)
 }
 

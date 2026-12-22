@@ -62,6 +62,11 @@ impl Connection {
         )));
     }
 
+    /// Nodes that need you, as the tray shows them.
+    pub fn waiting(&self) -> usize {
+        self.inner.lock().unwrap().waiting
+    }
+
     pub fn client(&self) -> Option<DeskClient> {
         self.inner.lock().unwrap().client.clone()
     }

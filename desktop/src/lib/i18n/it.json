@@ -256,6 +256,8 @@
       "carta": "Carta",
       "tramonto": "Tramonto"
     },
+    "language": "Lingua",
+    "languageSystem": "Come il sistema",
     "daemonMode": "Avvio del daemon",
     "modeMock": "Daemon finto (sviluppo)",
     "modeServe": "Daemon vero (agentctl serve)",
@@ -848,5 +850,19 @@
       "seen": "Verificato da Nidō: {v}",
       "said": "Detto da te: {v}"
     }
+  },
+  "core": {
+    "sttPreparing": "sto preparando il modello di trascrizione (al primo uso lo scarica): riprova tra poco",
+    "noCapture": "questa build non ha il microfono (feature voice-capture)",
+    "noMic": "microfono non disponibile",
+    "noStt": "trascrizione non disponibile: manca il modello whisper",
+    "modelNotFound": "modello whisper non trovato: {path}",
+    "noModel": "nessun modello whisper: indica il file nelle impostazioni",
+    "badSize": "dimensione del modello whisper sconosciuta: {size}",
+    "badSha": "whisperSha256 non è uno SHA-256 (64 cifre esadecimali)",
+    "noSha": "{file}: manca lo SHA-256 da verificare, quindi non lo scarico (impostazione whisperSha256)",
+    "shaMismatch": "{file}: lo SHA-256 non corrisponde, file scartato",
+    "noDownload": "{file} non c'è in {dir} e questa build non scarica (feature voice-download)",
+    "noWhisperCli": "whisper-cli non trovato (né accanto all'app né nel PATH)"
   }
 }

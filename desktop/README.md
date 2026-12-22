@@ -1,71 +1,71 @@
 # Nidō — app
 
-L'overlay sempre in primo piano che mostra le sessioni di Claude Code e Codex con i loro subagenti
-(Fase 2 di [docs/PLAN.md](../docs/PLAN.md), più i pulsanti della Fase 3 che non richiedono codice
-nativo). Tauri 2, UI in Svelte 5 + TypeScript + Vite, core in Rust. Parla con il daemon `agentctl`
-secondo [docs/desk-protocol.md](../docs/desk-protocol.md); i tipi TypeScript vengono da
+The always-on-top overlay that shows Claude Code and Codex sessions with their subagents
+(Phase 2 of [docs/PLAN.md](../docs/PLAN.md), plus the Phase 3 buttons that need no native
+code). Tauri 2, UI in Svelte 5 + TypeScript + Vite, core in Rust. It talks to the `agentctl` daemon
+following [docs/desk-protocol.md](../docs/desk-protocol.md); the TypeScript types come from
 [contract/desk-api.ts](contract/desk-api.ts).
 
-![Vista estesa](docs/screenshots/estesa.png)
+![Expanded view](docs/screenshots/estesa.png)
 
-## Struttura
+## Structure
 
-| Percorso | Cosa |
+| Path | What |
 |---|---|
-| `src/` | UI: `App.svelte`, `components/` (card di sessione, nodo, inspector, permesso, vista compatta, capacità, impostazioni) |
-| `src/lib/desk/` | stato derivato puro e testato (`derive.ts`), store Svelte, trasporto Tauri o browser |
-| `src/lib/i18n/it.json` | **tutti** i testi, letti dalla UI e dal tray in Rust |
-| `src/lib/pixel/` | personaggi di Nidō (`birds.ts`), ruoli e pose (`avatar.ts`) |
-| `src-tauri/desk-client/` | crate Rust senza Tauri: HTTP e SSE su socket unix o loopback, riconnessione, watchdog |
-| `src-tauri/src/` | core: sidecar, connessione, eventi verso la webview, comandi, finestra, tray, `focus/` |
-| `scripts/` | sidecar per ogni tripla, icone, screenshot, immagini del README (`readme-media.mjs`), sincronizzazione della pixel art |
+| `src/` | UI: `App.svelte`, `components/` (session card, node, inspector, permission, compact view, capabilities, settings) |
+| `src/lib/desk/` | pure, tested derived state (`derive.ts`), Svelte store, Tauri or browser transport |
+| `src/lib/i18n/` | **all** the texts (`en.json`, `it.json`), read by the UI and by the tray in Rust |
+| `src/lib/pixel/` | Nidō's characters (`birds.ts`), roles and poses (`avatar.ts`) |
+| `src-tauri/desk-client/` | Rust crate without Tauri: HTTP and SSE over unix socket or loopback, reconnection, watchdog |
+| `src-tauri/src/` | core: sidecar, connection, events to the webview, commands, window, tray, `focus/` |
+| `scripts/` | sidecar for every triple, icons, screenshots, README images (`readme-media.mjs`), pixel art sync |
 
-## Avvio
+## Running it
 
-Serve Go (per `agentctl`), Node 20+, Rust stabile e, su Linux, le dipendenze di sistema di Tauri
+You need Go (for `agentctl`), Node 20+, stable Rust and, on Linux, Tauri's system dependencies
 (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev`).
 
 ```sh
 cd desktop
 npm install
-npm run sidecar            # agentctl per questa macchina in src-tauri/binaries/ (--all: tutte le triple)
-npm run tauri dev          # l'app; avvia da sola agentctl desk-mock come sidecar
+npm run sidecar            # agentctl for this machine in src-tauri/binaries/ (--all: every triple)
+npm run tauri dev          # the app; it starts agentctl desk-mock as a sidecar by itself
 ```
 
-Solo la UI nel browser, collegata al mock in HTTP tramite il proxy di Vite:
+UI only in the browser, connected to the mock over HTTP through Vite's proxy:
 
 ```sh
 (cd ../backend && go build -o agentctl ./cmd/nido/agentctl && ./agentctl desk-mock) &
 npm run dev                # http://127.0.0.1:1420/?view=compact|expanded|pill&select=waiting
 ```
 
-Nella console del browser `deskDebug.speak("<id nodo>", 3000)` simula l'evento della voce.
+In the browser console `deskDebug.speak("<node id>", 3000)` simulates the voice event.
 
-### Una sola copia
+### A single copy
 
-Avviare Nidō quando è già aperto mostra la finestra di quello aperto (anche se era nascosta dal
-tray) e il nuovo processo esce. Su macOS vale anche riaprirlo da Finder o dal Dock. La build di
-sviluppo e quella installata hanno lo stesso identificativo: prima di `npm run tauri dev` chiudere
-quella installata. Per provarlo, con Nidō chiuso:
+Starting Nidō when it is already open shows the open one's window (even if it was hidden from the
+tray) and the new process exits. On macOS reopening it from Finder or the Dock does the same. The
+development build and the installed one have the same identifier: before `npm run tauri dev` close
+the installed one. To test it, with Nidō closed:
 
 ```sh
 npm run sidecar && npx tauri build --debug --no-bundle
 npm run test:single-instance
 ```
 
-### Linux Debian 13 e XFCE
+### Linux Debian 13 and XFCE
 
-La build di prova include la UI, il core Tauri e `agentctl`. Usa il mock al primo avvio
-e lascia spenti i motori vocali. Servono Go compatibile con `backend/go.mod`, Node 22
-aggiornato, npm e Rust stabile. Su Debian 13 installare le dipendenze di compilazione
-e quelle del test grafico con un account amministratore.
+The test build includes the UI, the Tauri core and `agentctl`. It uses the mock at first start
+and leaves the voice engines off. You need a Go compatible with `backend/go.mod`, an up-to-date
+Node 22, npm and stable Rust. On Debian 13 install the build dependencies
+and those of the graphical test with an administrator account.
 
 ```sh
 sudo apt install build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
 sudo apt install xvfb xauth xfwm4 xdotool wmctrl x11-utils dbus-daemon
 ```
 
-Dalla cartella `desktop/` eseguire i comandi seguenti.
+From the `desktop/` folder run the following commands.
 
 ```sh
 npm ci
@@ -73,107 +73,107 @@ npm run build:linux
 npm run test:linux
 ```
 
-Il pacchetto di debug si trova in `src-tauri/target/debug/bundle/deb/`. Per provare
-l'app senza installarla eseguire `./src-tauri/target/debug/nido`.
-Tenere `agentctl` nella stessa directory. Il test usa un profilo temporaneo, un
-display Xvfb dedicato e un mock lento sul socket locale. Le prove su Wayland e
-il comando per portare in primo piano la finestra dell'agente restano aperti.
+The debug package is in `src-tauri/target/debug/bundle/deb/`. To try
+the app without installing it run `./src-tauri/target/debug/nido`.
+Keep `agentctl` in the same directory. The test uses a temporary profile, a
+dedicated Xvfb display and a slow mock on the local socket. The Wayland tests and
+the command to bring the agent's window to the front are still open.
 
-## Come funziona
+## How it works
 
-- **Collegamento.** Il core apre `GET /desk/v1/events` sul socket unix del daemon (impostazione
-  `transport: "http"` per il loopback `http://127.0.0.1:7351`, solo indirizzi di loopback). Si
-  riconnette con backoff 1→10 s, chiude una connessione muta per 40 s, riprende il journal con
-  `Last-Event-ID`. Inoltra alla webview `desk://tree`, `desk://journal`, `desk://permission`,
-  `desk://connection`, `desk://sidecar`. Lo stato mostrato viene solo da `tree`.
-- **Sidecar (D4).** `externalBin` è `binaries/agentctl`; `scripts/build-sidecar.mjs` lo compila
-  come `agentctl-<tripla>[.exe]` per `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`,
-  `aarch64-apple-darwin`, `x86_64-apple-darwin` e Linux. Modalità nelle impostazioni: `mock`
-  (default, `agentctl desk-mock`), `serve` (argomenti configurabili, default `serve`) o `external`.
-  Health check ogni 5 s, riavvio con backoff 1→30 s dopo un'uscita o 3 controlli falliti. Se un
-  daemon risponde già sull'endpoint, l'app lo usa invece di avviarne un secondo.
-  In modalità `serve` l'app aggiunge `--network-opt-in`: il daemon non apre porte di rete se non
-  lo chiede `config.json` (`deviceAddr`) o un dispositivo già approvato
+- **Connection.** The core opens `GET /desk/v1/events` on the daemon's unix socket (setting
+  `transport: "http"` for the loopback `http://127.0.0.1:7351`, loopback addresses only). It
+  reconnects with 1→10 s backoff, closes a connection silent for 40 s, resumes the journal with
+  `Last-Event-ID`. It forwards `desk://tree`, `desk://journal`, `desk://permission`,
+  `desk://connection`, `desk://sidecar` to the webview. The state shown comes only from `tree`.
+- **Sidecar (D4).** `externalBin` is `binaries/agentctl`; `scripts/build-sidecar.mjs` builds it
+  as `agentctl-<triple>[.exe]` for `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`,
+  `aarch64-apple-darwin`, `x86_64-apple-darwin` and Linux. Mode in the settings: `mock`
+  (default, `agentctl desk-mock`), `serve` (configurable arguments, default `serve`) or `external`.
+  Health check every 5 s, restart with 1→30 s backoff after an exit or 3 failed checks. If a
+  daemon already answers on the endpoint, the app uses it instead of starting a second one.
+  In `serve` mode the app adds `--network-opt-in`: the daemon opens no network ports unless
+  `config.json` (`deviceAddr`) or an already approved device asks for it
   (`docs/desk-protocol.md` §1).
-- **Finestra.** Pillola senza decorazioni, trasparente, sempre in primo piano. Il plugin
-  salva posizione e dimensioni. Su macOS usa FullScreenAuxiliary e il livello status, e il primo clic su
-  Nidō inattiva agisce subito (`acceptFirstMouse`), anche se cade su Approva o Nega.
-- **Pannelli.** Impostazioni, nuova sessione, «Oggi» e ispettore coprono l'elenco delle sessioni, che
-  resta montato; titolo e × restano in vista mentre si scorre. Il contatore «ti aspetta» diventa il
-  pulsante che torna all'elenco. Se va scelto il destinatario della voce, l'elenco resta visibile.
-- **Tray.** Mostra/nascondi, riduci a pillola, impostazioni, esci. L’icona segnala le attese.
-- **Avatar.** Claude è un gufo arancione e Codex un uccellino azzurro. I pulcini dei subagenti
-  portano un cappello da esploratore, un casco da programmatore, gli occhiali del revisore
-  o il basco e la matita del pianificatore. Il pulcino generico non ha accessori.
-  Il portatile indica lavoro, la testa inclinata riflessione, il saltello conclusione e le Z pausa.
-  La lettura vocale muove il becco. Le richieste (?) e gli errori (!) hanno sempre precedenza.
-  Riduci movimento mantiene la posa statica.
-- **Permessi.** Il titolo lo compone l'app in italiano dallo strumento («Vuole eseguire un
-  comando», «Vuole modificare un file»…, `src/lib/desk/titles.ts`), con il dettaglio sotto; il
-  daemon resta neutro rispetto alla lingua. Mentre il puntatore è sulla lista, o è aperto un
-  permesso, le card non cambiano ordine; ogni Approva/Nega agisce sulla richiesta (`requestId`)
-  disegnata nella sua card. Approva / Nega nella card e nell'inspector, con il conto alla rovescia fino a
-  `expiresAt` sul clock del daemon; allo scadere, o con un `409`, la UI dice "rispondi nell'app".
-- **Capacità per sessione** ([docs/VOICE-PILOT.md](../docs/VOICE-PILOT.md)). Rilevamento, stato,
-  lettura, primo piano, copia e invio diretto sono mostrati separatamente. Il contratto non ha ancora
-  un campo per dirle, quindi la UI le deriva in modo prudente: l'app desktop non riceve testo
-  ("invio diretto: no"), il terminale "da verificare", il primo piano "no" finché il focus nativo non
-  c'è, la lettura "in parte" perché `lastMessage` è un'anteprima.
-- **Testo.** Il destinatario è sempre scritto sopra la bozza e l'invio è esplicito. Se il daemon
-  risponde `fallback: clipboard`, l'app **copia soltanto** (dal core, con
-  `tauri-plugin-clipboard-manager`: non serve un gesto dell'utente nella webview), lo dice e conserva la bozza: non porta in
-  primo piano e non incolla da sola (diversamente da quanto suggerisce §5 del contratto, vedi sotto).
-- **Focus (Fase 3).** `focus_node` chiede `focus-target` al daemon e lo passa a `focus::NativeFocuser`,
-  subito dopo il clic. Per l'app Codex apre prima il deep link `codex://…`. Poi prova i processi della
-  catena dal tool in su: su Windows il primo con una finestra visibile (`EnumWindows`,
-  `ShowWindow(SW_RESTORE)`, `SetForegroundWindow`, `AttachThreadInput` di riserva); su macOS la prima
-  app (`NSRunningApplication.activate`). Per l'app Claude o Codex porta in primo piano l'app, non la
-  conversazione. Non scrive mai nella finestra. La UI dice l'esito: in primo piano, nessuna finestra
-  trovata, rifiutato dal sistema; su Linux «l'app non porta le finestre in primo piano». Con il mock i
-  PID sono finti: `agentctl desk-mock --focus-pid <pid>` mette un processo vero in testa alla catena
-  del terminale.
-- **Notifiche di sistema.** Per «ti aspetta» (`needs_you`) e «finito» (`task_done`), spente di
-  partenza (Impostazioni → «Notifiche di sistema», `tauri-plugin-notification`). Solo eventi recenti,
-  non quelli riletti a una riconnessione. Le notifiche desktop non dicono all'app il clic: se torni a
-  Nidō (la sua finestra prende il focus) entro 2 minuti da una notifica, si apre l'inspector di quell'agente.
-- **Invio.** Il bottone dice «Invia» con `capabilities.send` e «Copia negli appunti» senza (la bozza
-  resta). Una sessione chiusa (`ended`) è attenuata con «chiusa», senza primo piano né invio; una bozza
-  per lei resta e l'app chiede un altro destinatario.
-- **Voce.** L'app integra `desktop/crates/deck-voice` (PR #6 e #7): il core in
-  `src-tauri/src/voice/`, la UI in `src/lib/voice/`, l'interfaccia in
-  [docs/desk-voice-app.md](../docs/desk-voice-app.md). Nella UI: push-to-talk (pulsante e
-  scorciatoia globale), bozza dettata da controllare e inviare a mano, «Leggi»/«Stop», «Dimmi lo
-  stato», avatar che parla, impostazioni della voce (annunci automatici spenti di partenza). Senza le
-  feature `voice-*` la build gira con motori spenti: niente audio, la UI lo dice.
+- **Window.** A pill without decorations, transparent, always on top. The plugin
+  saves position and size. On macOS it uses FullScreenAuxiliary and the status level, and the first click on
+  an inactive Nidō acts right away (`acceptFirstMouse`), even if it lands on Approve or Deny.
+- **Panels.** Settings, new session, “Today” and inspector cover the session list, which
+  stays mounted; title and × stay in view while scrolling. The “waiting for you” counter becomes the
+  button that returns to the list. If the voice recipient has to be chosen, the list stays visible.
+- **Tray.** Show/hide, collapse to pill, settings, quit. The icon signals waits.
+- **Avatars.** Claude is an orange owl and Codex a blue bird. The subagents' chicks
+  wear an explorer's hat, a programmer's helmet, the reviewer's glasses
+  or the planner's beret and pencil. The generic chick has no accessories.
+  The laptop means work, the tilted head thinking, the hop completion and the Zs a pause.
+  Voice reading moves the beak. Requests (?) and errors (!) always take precedence.
+  Reduce motion keeps the static pose.
+- **Permissions.** The app composes the title from the tool, in the app's language (“Wants to run a
+  command”, “Wants to edit a file”…, `src/lib/desk/titles.ts`), with the detail below; the
+  daemon stays language-neutral. While the pointer is on the list, or a permission is
+  open, cards don't change order; every Approve/Deny acts on the request (`requestId`)
+  drawn in its card. Approve / Deny in the card and in the inspector, with a countdown to
+  `expiresAt` on the daemon's clock; on expiry, or with a `409`, the UI says “answer in the app”.
+- **Capabilities per session** ([docs/VOICE-PILOT.md](../docs/VOICE-PILOT.md)). Detection, status,
+  reading, bring to front, copy and direct send are shown separately. The contract doesn't have
+  a field to say them yet, so the UI derives them cautiously: the desktop app doesn't receive text
+  (“direct send: no”), the terminal “to be verified”, bring to front “no” until there is native focus,
+  reading “partly” because `lastMessage` is a preview.
+- **Text.** The recipient is always written above the draft and sending is explicit. If the daemon
+  answers `fallback: clipboard`, the app **only copies** (from the core, with
+  `tauri-plugin-clipboard-manager`: no user gesture in the webview is needed), says so and keeps the draft: it doesn't bring anything to the
+  front and doesn't paste by itself (unlike what §5 of the contract suggests, see below).
+- **Focus (Phase 3).** `focus_node` asks the daemon for `focus-target` and passes it to `focus::NativeFocuser`,
+  right after the click. For the Codex app it first opens the `codex://…` deep link. Then it tries the processes of the
+  chain from the tool upwards: on Windows the first one with a visible window (`EnumWindows`,
+  `ShowWindow(SW_RESTORE)`, `SetForegroundWindow`, `AttachThreadInput` as a backup); on macOS the first
+  app (`NSRunningApplication.activate`). For the Claude or Codex app it brings the app to the front, not the
+  conversation. It never writes into the window. The UI says the outcome: in front, no window
+  found, refused by the system; on Linux “the app doesn't bring windows to the front”. With the mock the
+  PIDs are fake: `agentctl desk-mock --focus-pid <pid>` puts a real process at the head of the terminal's
+  chain.
+- **System notifications.** For “waiting for you” (`needs_you`) and “done” (`task_done`), off
+  by default (Settings → “System notifications”, `tauri-plugin-notification`). Only recent events,
+  not those re-read on a reconnection. Desktop notifications don't tell the app about the click: if you return to
+  Nidō (its window takes focus) within 2 minutes of a notification, that agent's inspector opens.
+- **Send.** The button says “Send” with `capabilities.send` and “Copy to clipboard” without (the draft
+  stays). A closed session (`ended`) is dimmed with “closed”, without bring to front or send; a draft
+  for it stays and the app asks for another recipient.
+- **Voice.** The app integrates `desktop/crates/deck-voice` (PRs #6 and #7): the core in
+  `src-tauri/src/voice/`, the UI in `src/lib/voice/`, the interface in
+  [docs/desk-voice-app.md](../docs/desk-voice-app.md). In the UI: push-to-talk (button and
+  global shortcut), dictated draft to check and send by hand, “Read”/“Stop”, “Tell me the
+  status”, talking avatar, voice settings (automatic announcements off by default). Without the
+  `voice-*` features the build runs with engines off: no audio, the UI says so.
 
-## Pillola
+## Pill
 
-Sul desktop la pillola è l'unica forma, anche con una configurazione precedente.
-Il passaggio del mouse ingrandisce leggermente la pillola. Un clic su un uccellino apre i suoi dettagli, mentre la freccia o il contatore mostrano tutte le sessioni. Per richiuderla usa **Riduci**,
-Esc o Ctrl+Maiusc+L con la finestra attiva, oppure **Riduci a pillola** dal menu del tray.
-La chiusura manuale conserva la bozza e lascia il permesso in attesa. Una nuova richiesta
-può aprire una nuova anteprima. La chiusura automatica continua a rispettare le bozze.
-**Temi.** In Impostazioni → Tema si sceglie tra Essenziale (nero, quello di partenza), Carta (chiaro) e
-Tramonto (viola). Cambia subito e resta dopo il riavvio (`nido.theme` nella webview). I colori sono in
-`src/themes.css`. Provato il 22 dicembre 2026 con vitest, in
-Chromium e nella finestra vera su Linux (XFCE/X11 sotto Xvfb, daemon finto); non su macOS e Windows.
+On the desktop the pill is the only shape, even with an earlier configuration.
+Hovering enlarges the pill slightly. A click on a bird opens its details, while the arrow or the counter show all sessions. To close it use **Collapse**,
+Esc or Ctrl+Shift+L with the window active, or **Collapse to pill** from the tray menu.
+Closing by hand keeps the draft and leaves the permission pending. A new request
+can open a new preview. Automatic closing keeps respecting drafts.
+**Themes.** In Settings → Theme you choose among Essential (black, the default), Paper (light) and
+Sunset (purple). It changes right away and survives a restart (`nido.theme` in the webview). The colors are in
+`src/themes.css`. Tested on 22 December 2026 with vitest, in
+Chromium and in the real window on Linux (XFCE/X11 under Xvfb, fake daemon); not on macOS and Windows.
 
-**Pannello dall'icona.** Un clic sull'icona di Nidō nella barra dei menu o nel tray apre il pannello con
-tutti gli agenti, al posto della pillola; un altro clic, Esc o un clic altrove lo chiudono. Nel menu
-dell'icona c'è anche «Apri il pannello»: su Linux è l'unica strada, perché lì il clic apre solo il menu.
-Per nascondere la pillola si usa «Mostra / Nascondi» nel menu. Provato con vitest e in Chromium
-(22 dicembre 2026); **non provato** il clic vero sull'icona su macOS, Windows e Linux.
-**Fissa in alto al centro** è attivo di default. Disattivalo per trascinare dai margini,
-riattivalo per ricentrare sul monitor corrente. La preferenza resta nella webview.
-Le viste separate estesa e compatta restano solo per le prove nel browser.
+**Panel from the icon.** A click on the Nidō icon in the menu bar or tray opens the panel with
+all the agents, in place of the pill; another click, Esc or a click elsewhere close it. The icon's
+menu also has “Open the panel”: on Linux it is the only way, because there the click only opens the menu.
+To hide the pill use “Show / Hide” in the menu. Tested with vitest and in Chromium
+(22 December 2026); **not tested** the real click on the icon on macOS, Windows and Linux.
+**Pin to top center** is on by default. Turn it off to drag from the edges,
+turn it back on to recenter on the current monitor. The preference stays in the webview.
+The separate expanded and compact views remain only for tests in the browser.
 
-La striscia mostra fino a cinque avatar. Le richieste di attenzione, la voce e il lavoro in corso
-hanno la precedenza. Il contatore indica quanti altri agenti sono presenti. La finestra nativa
-è alta 52 punti a riposo e si ridimensiona agli estremi della transizione. La molla smorzata
-dura 410 ms ed è disattivata con Riduci movimento. Il filtro CSS
-può vedere solo la pagina nella webview, quindi la tinta scura mantiene il contrasto.
+The strip shows up to five avatars. Attention requests, voice and work in progress
+take precedence. The counter says how many other agents there are. The native window
+is 52 points high at rest and resizes at the ends of the transition. The damped spring
+lasts 410 ms and is turned off with Reduce motion. The CSS filter
+can only see the page in the webview, so the dark tint keeps the contrast.
 
-Prova da radice, con le dipendenze già presenti, in due terminali:
+Test from the root, with dependencies already present, in two terminals:
 
 ```sh
 cd backend && go run ./cmd/nido/agentctl desk-mock
@@ -183,1084 +183,1086 @@ cd backend && go run ./cmd/nido/agentctl desk-mock
 cd desktop && npm run dev
 ```
 
-1. Apri `http://127.0.0.1:1420/?view=pill`. Controlla gli avatar, il bordo di attesa e
-   la nuvoletta con `deskDebug.speak(null, 3000)` nella console.
-2. Verifica che il solo passaggio non apra il pannello. Usa clic, Invio o Spazio. Allontanati per 360 ms, rientra per
-   annullare la chiusura. Prova anche Esc e la preferenza di sistema Riduci movimento.
-3. Al secondo 11 del ciclo, con il puntatore fuori, controlla il comando, il tempo e
-   Approva/Nega. Prova le due decisioni in cicli diversi. Con più richieste compare la
-   prima aperta, un clic sulla striscia mostra tutte le carte. Verifica l’ordine stabile.
-4. Prova `deskDebug.dictate({text:"Prova",nodeId:null,target:null,needsTarget:true})`.
-   Le carte restano visibili anche fuori dalla finestra. Ricarica per azzerare il mock vocale.
+1. Open `http://127.0.0.1:1420/?view=pill`. Check the avatars, the waiting border and
+   the speech bubble with `deskDebug.speak(null, 3000)` in the console.
+2. Verify that hovering alone doesn't open the panel. Use click, Enter or Space. Move away for 360 ms, come back to
+   cancel closing. Also try Esc and the system's Reduce motion preference.
+3. At second 11 of the cycle, with the pointer outside, check the command, the time and
+   Approve/Deny. Try both decisions in different cycles. With several requests the
+   first open one appears, a click on the strip shows all the cards. Check the stable order.
+4. Try `deskDebug.dictate({text:"Test",nodeId:null,target:null,needsTarget:true})`.
+   The cards stay visible even outside the window. Reload to reset the voice mock.
 
-Per Tauri ferma Vite e il mock esterno, poi dalla radice esegui
-`cd desktop && npm run sidecar && npm run tauri dev` in modalità mock. Su macOS e Windows
-restano da provare il focus digitando in un editor all’arrivo del permesso, la fluidità
-su schermi a DPI diversi, la trasparenza su sfondi bianchi e neri e il ripristino dopo
-spostamento e riavvio. I controlli di rendering Svelte con dati simulati non coprono questi casi.
+For Tauri stop Vite and the external mock, then from the root run
+`cd desktop && npm run sidecar && npm run tauri dev` in mock mode. On macOS and Windows
+still to try: focus while typing in an editor when the permission arrives, smoothness
+on screens with different DPIs, transparency over white and black backgrounds and restoring after
+a move and restart. Svelte rendering checks with simulated data don't cover these cases.
 
-## Messaggio nel nido
+## Message in the nest
 
-Mentre una sessione lavora e riceve testo (`capabilities.send`), accanto a «Invia» c'è «Invia quando
-finisce». La macchina a stati è in `src/lib/desk/queued.ts`.
+While a session works and receives text (`capabilities.send`), next to “Send” there is “Send when
+it finishes”. The state machine is in `src/lib/desk/queued.ts`.
 
-- Parte solo dopo un `task_done` di quella sessione con `seq` successivo alla conferma, e dopo aver
-  riletto l'albero dal daemon (comando `desk_tree`): sessione presente, aperta, ferma, senza richieste
-  aperte e con `send` vero. Se lavora ancora o chiede qualcosa, aspetta il `task_done` successivo.
-- Una sola `POST …/text`. Se non risponde `sent`, il messaggio torna bozza con il motivo e non riparte da
-  solo. Con `clipboard` Nidō **non tocca gli appunti** (deciso il 22 dicembre 2026: a fine turno la persona
-  sta facendo altro); con `check` o un timeout può essere già arrivato, e lo dice.
-- Torna bozza anche con errore, sessione chiusa o sparita, invio perso, daemon ripartito, o se la sessione
-  resta ferma 5 s senza `task_done` (per esempio dopo Esc).
-- Non è offerto alle sessioni `tracking: seen`: senza hook la fine del turno non arriva.
-- Resta solo in memoria: chiudendo Nidō si perde.
+- It goes only after a `task_done` of that session with a `seq` after the confirmation, and after
+  re-reading the tree from the daemon (command `desk_tree`): session present, open, idle, without open
+  requests and with `send` true. If it is still working or asks something, it waits for the next `task_done`.
+- A single `POST …/text`. If it doesn't answer `sent`, the message goes back to being a draft with the reason and doesn't go again by
+  itself. With `clipboard` Nidō **doesn't touch the clipboard** (decided on 22 December 2026: at the end of a turn the person
+  is doing something else); with `check` or a timeout it may already have arrived, and it says so.
+- It also goes back to a draft on an error, a session closed or gone, a lost send, a restarted daemon, or if the session
+  stays idle 5 s without `task_done` (for example after Esc).
+- It isn't offered to `tracking: seen` sessions: without hooks the end of the turn doesn't arrive.
+- It stays in memory only: closing Nidō loses it.
 
-## Verifiche fatte
+## Checks done
 
-Il manutentore ha confermato il funzionamento della voce con microfono reale in una prova
-successiva e distinta dalla sessione storica riportata qui sotto.
+The maintainer confirmed that voice works with a real microphone in a later test,
+distinct from the historical session reported below.
+
+The test logs below were written when the app was in Italian: interface labels are given here
+with their current English text, while messages typed or spoken during a test are kept in Italian.
 
 ### macOS 26 Intel
 
-12/12/2026, Mac Intel (x86_64), macOS 26.7, senza Homebrew. Go 1.27.5, Node 26.15.0 (archivio
-ufficiale), Rust 1.100.1 (rustup, profilo minimal), Command Line Tools di Apple (clang 21). Prima
-build per `x86_64-apple-darwin`. Voce esclusa dalla prova (nessun modello Piper o whisper).
+12/12/2026, Intel Mac (x86_64), macOS 26.7, without Homebrew. Go 1.27.5, Node 26.15.0 (official
+archive), Rust 1.100.1 (rustup, minimal profile), Apple's Command Line Tools (clang 21). First
+build for `x86_64-apple-darwin`. Voice excluded from the test (no Piper or whisper model).
 
-**Build** (tempi su questo Mac, con la cache di npm e di cargo vuota):
+**Build** (times on this Mac, with empty npm and cargo caches):
 
-| Comando | Esito | Tempo |
+| Command | Outcome | Time |
 |---|---|---|
-| `npm install` | ok, 0 vulnerabilità; npm 11 non esegue lo script di `fsevents` (avviso `allowScripts`), senza effetti visibili | 7 s |
+| `npm install` | ok, 0 vulnerabilities; npm 11 doesn't run the `fsevents` script (`allowScripts` warning), with no visible effects | 7 s |
 | `npm run sidecar` | ok, `agentctl-x86_64-apple-darwin` | 21 s |
-| `npm run check` | ok, 0 errori e 0 avvisi | 9 s |
-| `npm test` | ok, 53 test | 5 s |
-| `cargo test --workspace` | ok, 33 test, nessun avviso (compreso il download delle crate) | 155 s |
+| `npm run check` | ok, 0 errors and 0 warnings | 9 s |
+| `npm test` | ok, 53 tests | 5 s |
+| `cargo test --workspace` | ok, 33 tests, no warnings (including crate download) | 155 s |
 | `AGENTCTL=… cargo test -p desk-client --test mock_daemon` | ok | 26 s |
-| `npm run tauri dev` (prima compilazione dell'app) | ok | 67 s |
-| `npm run tauri build -- --debug --bundles app` | ok, `Nidō.app` di 66 MB | 76 s |
+| `npm run tauri dev` (first app compilation) | ok | 67 s |
+| `npm run tauri build -- --debug --bundles app` | ok, `Nidō.app` of 66 MB | 76 s |
 
-**App con il daemon finto** (`tauri dev` e poi il bundle `.app` di debug, sempre col sidecar
-`desk-mock`). Le prove a mano le ha fatte l'utente; clic e screenshot della finestra anche con
-computer use, che vede solo un'app con un bundle: per questo il bundle.
+**App with the fake daemon** (`tauri dev` and then the debug `.app` bundle, always with the
+`desk-mock` sidecar). The user did the manual tests; clicks and window screenshots also with
+computer use, which only sees an app with a bundle: hence the bundle.
 
-| Punto | Esito | Visto |
+| Item | Outcome | Seen |
 |---|---|---|
-| a) finestra | ok | senza bordi, sfondo trasparente, resta sopra le altre app (livello di finestra 5), si trascina dall'intestazione; dopo «Esci» e riavvio riparte dove era stata lasciata. Il file di stato salva `width: 0, height: 0` e `decorated: true` (vedi B5) |
-| b) tray | ok | icona presente, «!» quando qualcuno aspetta, menu, mostra/nascondi, cambio vista |
-| c) viste e avatar | ok | compatta (la finestra prende l'altezza del contenuto, 85 px) ed estesa; padre e tre subagenti indentati; pose: «?» quando aspetta, festa a fine lavoro, zZ in pausa, corona del padre e cappelli per ruolo, Codex blu |
-| d) permesso | ok | «Approva» dalla card → «Approvato», il coder riparte; al giro dopo «Nega» dall'inspector → «Negato»; conto alla rovescia fino a «Scade tra 2 s», poi «Scaduto: rispondi nell'app» e i pulsanti spariscono |
-| e) domanda del reviewer | ok | a +18 s avatar con «?» e «2 ti aspettano», a +21 s sparisce (`needs_you` 23:33:52, `attention_cleared` 23:33:55 nel journal) |
-| f) inspector | ok | stato, «in corso da», modello, token (input, output, cache), motivo dell'attenzione con comando e contesto, ultima risposta in markdown (marcata «anteprima» solo se lo è). Dal 18 dicembre 2026 niente costo e niente tabella delle capacità (questa resta nelle impostazioni, `AgentsPanel`) |
-| g) Spaces e schermo intero | **in parte** | l'overlay segue il cambio di scrivania; **non compare sopra un'app a schermo intero** (Safari). Vedi B1 |
-| h) robustezza | ok | `kill -9` del sidecar → `agentctl exited (code None); restarting in 1s`, nuovo sidecar dopo 1 s e UI di nuovo «Collegato»; «Esci» dal tray → `sidecar: stopping pid …`, nessun processo rimasto |
-| i) bozza verso la sessione | ok | sopra la bozza c'è «A: checkout-api · … (Claude, app)»; «Invia» con un clic vero → «Non inviato: copiato negli appunti», bozza conservata, niente incollato altrove. Con un clic sintetico (computer use, finestra in background) `navigator.clipboard` viene rifiutato: la UI lo dice e conserva la bozza (B3). Quando la sessione destinataria sparisce, un avviso in alto lo dice e conserva la bozza |
+| a) window | ok | no borders, transparent background, stays above other apps (window level 5), drags from the header; after “Quit” and restart it comes back where it was left. The state file saves `width: 0, height: 0` and `decorated: true` (see B5) |
+| b) tray | ok | icon present, “!” when someone is waiting, menu, show/hide, view change |
+| c) views and avatars | ok | compact (the window takes the content's height, 85 px) and expanded; parent and three subagents indented; poses: “?” when waiting, party at the end of work, zZ when paused, parent's crown and hats by role, blue Codex |
+| d) permission | ok | “Approve” from the card → “Approved”, the coder resumes; next round “Deny” from the inspector → “Denied”; countdown down to “Expires in 2 s”, then “Expired: answer in the app” and the buttons disappear |
+| e) reviewer's question | ok | at +18 s avatar with “?” and “2 waiting for you”, at +21 s it disappears (`needs_you` 23:33:52, `attention_cleared` 23:33:55 in the journal) |
+| f) inspector | ok | state, “running for”, model, tokens (input, output, cache), attention reason with command and context, last answer in markdown (marked “preview” only if it is). Since 18 December 2026 no cost and no capabilities table (this stays in the settings, `AgentsPanel`) |
+| g) Spaces and full screen | **partly** | the overlay follows desktop switches; **it doesn't appear over a full-screen app** (Safari). See B1 |
+| h) robustness | ok | `kill -9` of the sidecar → `agentctl exited (code None); restarting in 1s`, new sidecar after 1 s and UI “Connected” again; “Quit” from the tray → `sidecar: stopping pid …`, no process left |
+| i) draft to the session | ok | above the draft there is “To: checkout-api · … (Claude, app)”; “Send” with a real click → “Not sent: copied to the clipboard”, draft kept, nothing pasted elsewhere. With a synthetic click (computer use, window in the background) `navigator.clipboard` is refused: the UI says so and keeps the draft (B3). When the recipient session disappears, a notice at the top says so and keeps the draft |
 
-Screenshot (solo il daemon finto): `docs/screenshots/macos-*.png`.
+Screenshots (fake daemon only): `docs/screenshots/macos-*.png`.
 
-**App con sessioni Claude vere.** Daemon di prova dal branch di integrazione (`agentctl serve` con
-`AGENTSTERM_HOME` in una cartella di prova, `localAddr` 127.0.0.1:7350, `deviceAddr` vuoto). Hook
-**solo di progetto**: il blocco di `agentctl install-hooks claude --dry-run` in
-`.claude/settings.local.json` di una cartella sintetica. `~/.claude/settings.json` uguale prima e
-dopo (SHA-256), `~/.codex/hooks.json` assente. Nell'app: Impostazioni → «Già avviato da me»
-(`external`) e il percorso stampato da `agentctl desk-socket`, poi «Salva e ricollega»: il sidecar
-del mock si ferma e l'app si collega al daemon vero, tutto dalla UI. Superfici: **Claude Code CLI
-2.1.346** in un terminale e **app desktop di Claude, scheda Code**, aperte insieme sulla stessa
-cartella. Codex non provato.
+**App with real Claude sessions.** Test daemon from the integration branch (`agentctl serve` with
+`AGENTSTERM_HOME` in a test folder, `localAddr` 127.0.0.1:7350, empty `deviceAddr`). Hooks
+**project only**: the block from `agentctl install-hooks claude --dry-run` in the
+`.claude/settings.local.json` of a synthetic folder. `~/.claude/settings.json` identical before and
+after (SHA-256), `~/.codex/hooks.json` absent. In the app: Settings → “Already started by me”
+(`external`) and the path printed by `agentctl desk-socket`, then “Save and reconnect”: the mock
+sidecar stops and the app connects to the real daemon, all from the UI. Surfaces: **Claude Code CLI
+2.1.346** in a terminal and **Claude desktop app, Code tab**, open together on the same
+folder. Codex not tested.
 
-| Scenario | Esito | Visto |
+| Scenario | Outcome | Seen |
 |---|---|---|
-| turno semplice (CLI) | ok | la sessione compare al `SessionStart` (superficie sconosciuta, poi «terminale»); «al lavoro» → «finito», un `task_done`, costo e titolo |
-| permesso approvato dall'app | ok | «1 ti aspetta», comando e conto alla rovescia; «Approva» → la CLI scrive «Allowed by PermissionRequest hook», il comando gira |
-| permesso negato dall'app | ok | «Nega» → la CLI scrive «permission denied · The user denied this from Nidō» e il file non viene creato. L'agente non ha cercato la causa del blocco (V2 della verifica del daemon non si è ripetuto) |
-| permesso risposto nel terminale | ok | «Yes» nella CLI → `permission_closed answered_elsewhere` dopo meno di 1 s e l'avviso nell'app sparisce da solo |
-| domanda (AskUserQuestion) | ok | «1 ti aspetta» con la domanda e la prima opzione, senza Approva/Nega; alla risposta nel terminale `attention_cleared question` e l'avviso sparisce |
-| due subagenti in background | ok | padre e due figli indentati, durata e costo per nodo, un solo `task_done` dopo i figli. I figli sono durati 3 s: lo stato «al lavoro» dei figli non è stato visto |
-| Esc | ok, in ritardo | nessun hook: il nodo resta «al lavoro» circa 30 s, poi «in pausa» (`idle`) quando il daemon rilegge il transcript; nessun `task_done` (come V1) |
-| CLI e app insieme | ok | due card: «app · deck-project · <titolo della barra laterale>» e «terminale · deck-project · <titolo>». Con un permesso aperto in ciascuna, «Approva» sulla card dell'app e «Nega» su quella della CLI: il file dell'app creato, quello della CLI no, ogni decisione registrata sulla sessione giusta. Nell'app Claude l'utente non ha cliccato nulla; se il suo riquadro di conferma sia comparso non è stato osservato |
-| «Porta in primo piano» | come atteso | la UI scrive «Ho chiesto il primo piano: finestra sconosciuta. Non è un invio.»; log `focus (not implemented yet): kind=unknown pid=None chain=[]`. Nessuna finestra si muove (Fase 3; il daemon dà `focus: false`) |
+| simple turn (CLI) | ok | the session appears at `SessionStart` (surface unknown, then “terminal”); “working” → “done”, one `task_done`, cost and title |
+| permission approved from the app | ok | “1 waiting for you”, command and countdown; “Approve” → the CLI writes “Allowed by PermissionRequest hook”, the command runs |
+| permission denied from the app | ok | “Deny” → the CLI writes “permission denied · The user denied this from Nidō” and the file isn't created. The agent didn't look for the cause of the block (V2 of the daemon check didn't recur) |
+| permission answered in the terminal | ok | “Yes” in the CLI → `permission_closed answered_elsewhere` after less than 1 s and the notice in the app disappears by itself |
+| question (AskUserQuestion) | ok | “1 waiting for you” with the question and the first option, without Approve/Deny; on answering in the terminal `attention_cleared question` and the notice disappears |
+| two background subagents | ok | parent and two children indented, duration and cost per node, a single `task_done` after the children. The children lasted 3 s: their “working” state wasn't seen |
+| Esc | ok, with delay | no hook: the node stays “working” about 30 s, then “paused” (`idle`) when the daemon re-reads the transcript; no `task_done` (like V1) |
+| CLI and app together | ok | two cards: “app · deck-project · <sidebar title>” and “terminal · deck-project · <title>”. With a permission open in each, “Approve” on the app's card and “Deny” on the CLI's: the app's file created, the CLI's not, each decision recorded on the right session. In the Claude app the user clicked nothing; whether its confirmation box appeared wasn't observed |
+| “Bring to front” | as expected | the UI says it asked to bring it to the front: window unknown. It isn't a send; log `focus (not implemented yet): kind=unknown pid=None chain=[]`. No window moves (Phase 3; the daemon gives `focus: false`) |
 
-Testo verso le sessioni vere non provato: il daemon vero risponde sempre `fallback` (`send: false`).
+Text to real sessions not tested: the real daemon always answers `fallback` (`send: false`).
 
-#### Bug e differenze trovati su macOS
+#### Bugs and differences found on macOS
 
-- **B1. L'overlay non compare sopra le app a schermo intero.** Passi: app avviata; Safari a schermo
-  intero con il pulsante verde. Atteso: l'overlay resta visibile, come sulle altre scrivanie.
-  Visto: l'overlay non c'è (sulle scrivanie normali sì). Ipotesi già nel README, non verificata nel
-  codice: alla finestra serve `NSWindowCollectionBehaviorFullScreenAuxiliary` oltre a
+- **B1. The overlay doesn't appear over full-screen apps.** Steps: app started; Safari full
+  screen with the green button. Expected: the overlay stays visible, as on the other desktops.
+  Seen: the overlay isn't there (on normal desktops it is). Hypothesis already in the README, not verified in the
+  code: the window needs `NSWindowCollectionBehaviorFullScreenAuxiliary` besides
   `CanJoinAllSpaces` (`visibleOnAllWorkspaces`).
-- **B2. La voce dice «testo copiato» anche quando la copia fallisce.** Letto nel codice, non
-  sentito (TTS spento): `send_draft` in `src-tauri/src/voice/mod.rs` chiama
-  `say("testo_copiato")` appena il daemon risponde `fallback`, prima e indipendentemente da
-  `navigator.clipboard.writeText` nella webview. Passi: bozza verso la sessione Claude del mock,
-  «Invia» con la copia rifiutata (vedi B3). Atteso: nessun annuncio di copia se la copia fallisce.
-  Visto: la UI dice «Non inviato e non copiato» e intanto compare per un attimo «Sto parlando /
-  Zitto», cioè la risposta vocale senza nodo, anche con la voce spenta.
-- **B3. Copia rifiutata senza un gesto dell'utente.** La copia avviene dopo l'`await` della
-  risposta del daemon (`sendDraft` in `src/lib/desk/store.svelte.ts`). Con un clic vero
-  WKWebView la accetta; con un clic sintetico su finestra in background la rifiuta con
-  `NotAllowedError`. Non è un problema per l'utente, ma per i test automatici e, forse, per un
-  invio a voce (nessun clic). Il messaggio è misto: «Non inviato e non copiato: The request is not
-  allowed by the user agent… permission.. La bozza resta qui.» (inglese e doppio punto).
-- **B4. Intestazione su due righe.** In vista estesa, con «1 ti aspetta», «NIDŌ» va a capo.
-  Solo estetico.
-- **B5. Stato della finestra con dimensioni a zero.** `~/Library/Application Support/<identifier>/.window-state.json`
-  salva `width: 0, height: 0, decorated: true`; la posizione è giusta e al riavvio la finestra torna
-  400×600. Nessun effetto visto.
-- **B6. «Stato: in parte» con gli hook di progetto.** Con hook solo di progetto il daemon dice
-  `hooksClaude: missing` (guarda solo il file globale) e la UI mostra lo stato «in parte», anche se
-  gli hook arrivano. Effetto della configurazione di prova; con gli hook globali non provato.
-- **B7. Titolo del permesso in inglese.** La card dice «run this command?» (arriva così dal daemon)
-  in una UI tutta in italiano.
-- **B8. Le card cambiano ordine mentre le guardi.** Le sessioni sono ordinate dalla più recente:
-  dopo un'approvazione la card dell'altra sessione può salire in cima. Con due permessi aperti
-  un clic dato a colpo d'occhio può cadere sulla card sbagliata. Non è successo nella prova; è un
-  rischio per Approva/Nega.
-- **Documentazione:** «Come funziona → Voce» dice che l'app non integra `deck-voice`, ma
-  `src-tauri` dipende da `deck-voice` e la UI mostra microfono, «Leggi», «Dimmi lo stato» e
-  il banner «Sto parlando».
-- Nota: all'avvio dopo un «Esci» il socket del mock è ancora sul disco
-  (`Connection refused` nel log per un secondo), poi il nuovo mock lo sostituisce. Il log
-  dell'app ha gli orari in UTC.
+- **B2. The voice says “text copied” even when the copy fails.** Read in the code, not
+  heard (TTS off): `send_draft` in `src-tauri/src/voice/mod.rs` calls
+  `say("testo_copiato")` as soon as the daemon answers `fallback`, before and independently of
+  `navigator.clipboard.writeText` in the webview. Steps: draft to the mock's Claude session,
+  “Send” with the copy refused (see B3). Expected: no copy announcement if the copy fails.
+  Seen: the UI says it wasn't sent nor copied and meanwhile “Speaking /
+  Quiet” appears for a moment, that is the voice reply without a node, even with voice off.
+- **B3. Copy refused without a user gesture.** The copy happens after the `await` of the
+  daemon's answer (`sendDraft` in `src/lib/desk/store.svelte.ts`). With a real click
+  WKWebView accepts it; with a synthetic click on a background window it refuses it with
+  `NotAllowedError`. Not a problem for the user, but it is for automated tests and, perhaps, for a
+  voice send (no click). The message is mixed: the Italian text followed by “The request is not
+  allowed by the user agent… permission..” (English and a double period).
+- **B4. Header on two lines.** In the expanded view, with “1 waiting for you”, “NIDŌ” wraps.
+  Cosmetic only.
+- **B5. Window state with zero size.** `~/Library/Application Support/<identifier>/.window-state.json`
+  saves `width: 0, height: 0, decorated: true`; the position is right and on restart the window is
+  400×600 again. No effect seen.
+- **B6. “Status: partly” with project hooks.** With project-only hooks the daemon says
+  `hooksClaude: missing` (it only looks at the global file) and the UI shows status “partly”, even though
+  the hooks arrive. An effect of the test configuration; with global hooks not tested.
+- **B7. Permission title in English.** The card says “run this command?” (it arrives like that from the daemon)
+  in a UI that was entirely in Italian.
+- **B8. Cards change order while you look at them.** Sessions are sorted by most recent:
+  after an approval the other session's card can move to the top. With two open permissions
+  a click made at a glance can land on the wrong card. It didn't happen in the test; it is a
+  risk for Approve/Deny.
+- **Documentation:** “How it works → Voice” says the app doesn't integrate `deck-voice`, but
+  `src-tauri` depends on `deck-voice` and the UI shows microphone, “Read”, “Tell me the status” and
+  the “Speaking” banner.
+- Note: at startup after a “Quit” the mock's socket is still on disk
+  (`Connection refused` in the log for a second), then the new mock replaces it. The app's
+  log has times in UTC.
 
-#### Stato dei bug (branch `claude/app-macos-fixes`)
+#### Status of the bugs (branch `claude/app-macos-fixes`)
 
-Corretti nel codice e coperti dai test nel container; **da riprovare sul Mac** (passi sotto):
+Fixed in the code and covered by tests in the container; **to retry on the Mac** (steps below):
 
-| Bug | Correzione | Provato nel container | Solo un Mac può confermare |
+| Bug | Fix | Tested in the container | Only a Mac can confirm |
 |---|---|---|---|
-| B8 ordine delle card | l'ordine resta fermo con il puntatore o il focus sulla lista e con un permesso aperto; i pulsanti sono legati al `requestId` della card | test vitest: ordine fermo, nuove sessioni in fondo, decisione al `requestId` dato | — (stesso codice) |
-| B1 schermo intero | `NSWindowCollectionBehavior` `CanJoinAllSpaces` + `FullScreenAuxiliary` + `Stationary` e livello `NSStatusWindowLevel` (25), solo `cfg(target_os = "macos")` | `cargo check` e `clippy` per `x86_64-apple-darwin` | che l'overlay compaia sopra un'app a schermo intero |
-| B3 copia senza gesto | copia dal core (`tauri-plugin-clipboard-manager`, registrato una volta): per `voice_send_draft` la fa il core voce in Rust e la UI si fida di `copied`/`copyError` senza ricopiare; per il vecchio `send_text` la UI copia con `writeText` del plugin. Il messaggio di errore è solo in italiano | test vitest: copia dal transport, «non copiato» se fallisce, bozza conservata | che la copia riesca anche con un clic sintetico |
-| B4 intestazione | nome e badge non vanno a capo, il testo della connessione si accorcia | — | visto il 18 dicembre in WKWebView: non va a capo ([dettagli](#correzioni-di-finitura-dellinterfaccia)) |
-| B5 stato della finestra | nessun cambio di comportamento: il plugin salva solo `POSITION`, gli altri campi sono i suoi valori predefiniti e non vengono riletti. Documentato in «Finestra» | lettura del codice del plugin 2.5.1 | — |
-| B6 «in parte» | `hooksClaude`/`hooksCodex` riguardano solo gli hook globali: lo stato è «da verificare» con «Hook globali: mancanti…» | test vitest | — |
-| B7 titolo in inglese | titolo composto in italiano dallo strumento; senza una `PermissionRequest` (permesso noto solo da `Notification`) «Chiede un permesso: » seguito dal testo del daemon, che è l’unico dettaglio | test vitest | — |
-| B2 voce «testo copiato» | della voce (core di V) | — | — |
+| B8 card order | the order stays put with pointer or focus on the list and with an open permission; the buttons are tied to the card's `requestId` | vitest tests: stable order, new sessions at the bottom, decision to the given `requestId` | — (same code) |
+| B1 full screen | `NSWindowCollectionBehavior` `CanJoinAllSpaces` + `FullScreenAuxiliary` + `Stationary` and level `NSStatusWindowLevel` (25), only `cfg(target_os = "macos")` | `cargo check` and `clippy` for `x86_64-apple-darwin` | that the overlay appears over a full-screen app |
+| B3 copy without gesture | copy from the core (`tauri-plugin-clipboard-manager`, registered once): for `voice_send_draft` the voice core does it in Rust and the UI trusts `copied`/`copyError` without copying again; for the old `send_text` the UI copies with the plugin's `writeText`. The error message is in the app's language only | vitest tests: copy from the transport, “not copied” if it fails, draft kept | that the copy succeeds even with a synthetic click |
+| B4 header | name and badge don't wrap, the connection text shortens | — | seen on 18 December in WKWebView: no wrapping ([details](#interface-finishing-fixes)) |
+| B5 window state | no behavior change: the plugin saves only `POSITION`, the other fields are its defaults and aren't re-read. Documented under “Window” | reading the plugin 2.5.1 code | — |
+| B6 “partly” | `hooksClaude`/`hooksCodex` concern only global hooks: the status is “to be verified” with “Global hooks: missing…” | vitest tests | — |
+| B7 English title | title composed by the app from the tool; without a `PermissionRequest` (permission known only from `Notification`) “Asks for permission: ” followed by the daemon's text, which is the only detail | vitest tests | — |
+| B2 voice “text copied” | belongs to voice (V's core) | — | — |
 
-Passi sul Mac:
+Steps on the Mac:
 
-1. `npm run tauri dev`; nel log cercare `window: collection behavior 0x111, level 25` (B1).
-2. Safari a schermo intero (pulsante verde): l'overlay deve restare visibile sopra Safari. Se non
-   compare, provare con l'app in modalità accessoria (senza icona nel Dock), che macOS richiede per
-   alcune finestre sopra lo schermo intero: è un cambio di comportamento, da decidere prima.
-3. Con il mock, due permessi aperti: tenere il puntatore sulla lista e approvarne uno; l'altra
-   card non deve spostarsi (B8).
-4. Bozza verso la sessione Claude del mock, «Invia» con un clic sintetico (computer use): la UI deve
-   dire «Non inviato: copiato negli appunti» e gli appunti devono contenere la bozza (B3).
-5. «1 ti aspetta» in vista estesa: intestazione su una riga (B4). Titolo del permesso in italiano (B7).
+1. `npm run tauri dev`; in the log look for `window: collection behavior 0x111, level 25` (B1).
+2. Safari full screen (green button): the overlay must stay visible over Safari. If it doesn't
+   appear, try with the app in accessory mode (no Dock icon), which macOS requires for
+   some windows over full screen: it is a behavior change, to be decided first.
+3. With the mock, two open permissions: keep the pointer on the list and approve one; the other
+   card must not move (B8).
+4. Draft to the mock's Claude session, “Send” with a synthetic click (computer use): the UI must
+   say “Not sent: copied to the clipboard” and the clipboard must contain the draft (B3).
+5. “1 waiting for you” in the expanded view: header on one line (B4). Permission title in the app's language (B7).
 
-### macOS 26 Intel · milestone 0.4 (finestra nativa, Claude Code vero)
+### macOS 26 Intel · milestone 0.4 (native window, real Claude Code)
 
-18 dicembre 2026, Mac Intel (x86_64), macOS 26.7.4, Claude Code 2.1.346, build `a2fb175` di `main`
-(`npm run tauri build -- --debug --bundles app --features voice-audio`: `Nidō.app` di debug, 74,6 MiB).
-`npm run check` senza errori, `npm test` 138 test. Daemon vero (`agentctl serve`) nella cartella dati di
-default, solo locale (`deviceAddr` vuoto); app in modalità `external`. Hook **solo di progetto**
-(`.claude/settings.local.json` in due cartelle sintetiche): `~/.claude/settings.json` identico prima e dopo
-(SHA-256), `~/.codex/hooks.json` assente. La scheda di primo avvio, che proponeva gli hook globali, è stata
-chiusa con «Non ora». App pilotata in background con computer use (clic e digitazione sintetici).
+18 December 2026, Intel Mac (x86_64), macOS 26.7.4, Claude Code 2.1.346, build `a2fb175` of `main`
+(`npm run tauri build -- --debug --bundles app --features voice-audio`: debug `Nidō.app`, 74.6 MiB).
+`npm run check` without errors, `npm test` 138 tests. Real daemon (`agentctl serve`) in the default data
+folder, local only (empty `deviceAddr`); app in `external` mode. Hooks **project only**
+(`.claude/settings.local.json` in two synthetic folders): `~/.claude/settings.json` identical before and after
+(SHA-256), `~/.codex/hooks.json` absent. The first-run card, which proposed global hooks, was
+closed with “Not now”. App driven in the background with computer use (synthetic clicks and typing).
 
-| Scenario | Esito | Visto |
+| Scenario | Outcome | Seen |
 |---|---|---|
-| Pulsante + (Terminal.app) | ok | «Apri un terminale» apre Terminal.app senza AppleScript né permessi; la sessione compare dopo circa 12 s con `tracking: hooks`, `send: true`, `pendingRuns` vuoto. Provato con una cartella; la seconda sessione è stata aperta con `agentctl open-terminal` da shell (lo stesso comando), perché il campo del percorso non rispondeva in modo affidabile al controllo in background |
-| Due sessioni gestite, invio dopo il cambio di finestra | ok | bozza digitata nell'ispettore, destinatario visibile («A: proj-alfa · main (Claude, terminale)»), TextEdit in primo piano, «Invia alla sessione»: nel transcript di alfa **un solo** messaggio utente con il marcatore, nessuno in quello di beta |
-| Destinazione sparita | ok | processo `claude` di beta chiuso con la bozza pronta: «La sessione della bozza (…) è chiusa. La bozza è conservata: scegli un altro agente…»; la bozza non è in nessun transcript. Non viene reindirizzata da sola: «Usala per questo destinatario» o «Scarta la bozza» |
-| Sessione aperta in un terminale senza `agentctl run` | ok | `send: false`: «Copia» mette il testo negli appunti, dice «incollalo tu nella conversazione. La bozza resta qui», non incolla né invia (nessun transcript lo contiene) |
-| Anteprima e lettura | in parte | l'ultima risposta è marcata «anteprima» e «Leggi» si attiva dopo il primo `Stop`; **non udibile**: sintesi e dettatura risultano «non installato» (nessun Piper, nessun modello whisper, build senza `voice-download`) |
-| «Scegli» | ok | domanda a scelta singola posta da Claude (`AskUserQuestion`, `choose: true`): un pulsante «Scegli» e «Copia» per opzione; «Scegli» sulla 2 chiede «Premere l'opzione 2 («Verde») nella sessione proj-alfa? Non si può annullare.», «Sì, premi 2» → Claude risponde «Verde» |
-| Pannello «Oggi» | ok | «Dal 19:04, da quando il daemon è acceso. Niente è salvato su disco…»; 7 eventi in ordine (lavoro finito, sessione chiusa, ha una domanda, non ti aspetta più…); la ricerca «beta» dà «1 di 1» |
-| Riepilogo «Cosa è successo mentre ero via?» | in parte | visto solo lo stato vuoto («Nessun evento dalle HH:MM»). Con la finestra pilotata in background i turni provocati cadevano prima del momento «via» e il menu del periodo (controllo nativo) non si apre in background: **il caso con eventi non è stato visto** |
-| «Porta in primo piano» | **non conclusivo** | «Non riesco a portarla in primo piano: macOS did not activate Terminale (29608)»; Safari è rimasto davanti. Il clic era sintetico e Nidō non era l'app attiva: va ripetuto con un clic vero |
+| + button (Terminal.app) | ok | “Open a terminal” opens Terminal.app without AppleScript or permissions; the session appears after about 12 s with `tracking: hooks`, `send: true`, empty `pendingRuns`. Tested with one folder; the second session was opened with `agentctl open-terminal` from a shell (the same command), because the path field didn't respond reliably to background control |
+| Two managed sessions, send after switching window | ok | draft typed in the inspector, recipient visible (“To: proj-alfa · main (Claude, terminal)”), TextEdit in front, send button: in alfa's transcript **a single** user message with the marker, none in beta's |
+| Destination gone | ok | beta's `claude` process closed with the draft ready: “The draft's session (…) is closed. The draft is kept: pick another agent…”; the draft is in no transcript. It isn't redirected by itself: “Use it for this recipient” or “Discard the draft” |
+| Session opened in a terminal without `agentctl run` | ok | `send: false`: “Copy” puts the text on the clipboard, says to paste it into the conversation yourself and that the draft stays here, neither pastes nor sends (no transcript contains it) |
+| Preview and reading | partly | the last answer is marked “preview” and “Read” activates after the first `Stop`; **not audible**: synthesis and dictation are “not installed” (no Piper, no whisper model, build without `voice-download`) |
+| Choosing an option | ok | single-choice question asked by Claude (`AskUserQuestion`, `choose: true`): a choose button and “Copy” per option; choosing 2 asks to confirm pressing option 2 (“Verde”) in session proj-alfa, which can't be undone; confirmed → Claude answers “Verde” |
+| “Today” panel | ok | says since 19:04, when the daemon started, and that nothing is saved to disk; 7 events in order (work finished, session closed, has a question, no longer waiting for you…); searching “beta” gives “1 of 1” |
+| “What happened while I was away?” summary | partly | only the empty state seen (no events since HH:MM). With the window driven in the background the triggered turns fell before the “away” moment and the period menu (native control) doesn't open in the background: **the case with events wasn't seen** |
+| “Bring to front” | **inconclusive** | the UI says it couldn't bring it to the front: “macOS did not activate Terminale (29608)”; Safari stayed in front. The click was synthetic and Nidō wasn't the active app: to repeat with a real click |
 
-Trovato:
+Found:
 
-- **Opzioni di una domanda su una riga.** Nel riquadro della card e in «Oggi» le opzioni compaiono unite
-  («Rosso — Rosso Verde — Verde Blu — Blu»); nell'ispettore sono separate. Solo estetico. Corretto con
-  [#51](https://github.com/iamstedes/nido-archivio/pull/51) ([dettagli](#correzioni-di-finitura-dellinterfaccia)).
-- **`open-terminal` e la cartella dati.** Lo script `.command` che apre Terminal non passa `AGENTSTERM_HOME`: con
-  una cartella dati di prova la nuova finestra cercherebbe il file di lancio e il socket in quella di default.
-  La prova è stata fatta con la cartella di default.
-- **Campo di testo del pannello +.** Con clic e digitazione sintetici in background il campo del percorso ha
-  concatenato due percorsi invece di sostituire il primo; non osservato con un uso reale. Ricontrollato con un
-  clic a schermo intero, cmd+A e digitazione: il testo si sostituisce, nessuna modifica.
+- **A question's options on one line.** In the card's box and in “Today” the options appear joined
+  (“Rosso — Rosso Verde — Verde Blu — Blu”); in the inspector they are separate. Cosmetic only. Fixed with
+  [#51](https://github.com/iamstedes/nido-archivio/pull/51) ([details](#interface-finishing-fixes)).
+- **`open-terminal` and the data folder.** The `.command` script that opens Terminal doesn't pass `AGENTSTERM_HOME`: with
+  a test data folder the new window would look for the launch file and socket in the default one.
+  The test was done with the default folder.
+- **Text field of the + panel.** With synthetic clicks and typing in the background the path field
+  concatenated two paths instead of replacing the first; not observed in real use. Rechecked with a
+  full-screen click, cmd+A and typing: the text is replaced, no change made.
 
-Non provato: microfono, scorciatoia e dettatura (nessun motore installato; scaricare il modello e whisper-cli
-richiede un permesso esplicito); sessione nell'app desktop di Claude; trascinamento, ricentraggio, schermo intero
-e clic su un'altra app con una bozza o un permesso in sospeso; Codex (non trovato nel `PATH`); subagenti ed Esc
-su questa build; il riepilogo con eventi; «Porta in primo piano» con un clic vero.
+Not tested: microphone, shortcut and dictation (no engine installed; downloading the model and whisper-cli
+requires explicit permission); session in Claude's desktop app; dragging, recentering, full screen
+and clicking another app with a draft or a permission pending; Codex (not found in `PATH`); subagents and Esc
+on this build; the summary with events; “Bring to front” with a real click.
 
-#### Correzioni di finitura dell'interfaccia
+#### Interface finishing fixes
 
-18 dicembre 2026, stesso Mac, `Nidō.app` di debug. Difetti riprodotti su `main` `305ddca` e corretti in
-quattro PR, poi unite in `main`. **Sessioni finte**: eventi hook sintetici mandati a un `agentctl serve`
-di prova con dati propri, e `agentctl desk-mock` nel browser. Nessuna sessione Claude vera.
+18 December 2026, same Mac, debug `Nidō.app`. Defects reproduced on `main` `305ddca` and fixed in
+four PRs, then merged into `main`. **Fake sessions**: synthetic hook events sent to a test `agentctl serve`
+with its own data, and `agentctl desk-mock` in the browser. No real Claude session.
 
-| Difetto | Correzione | Visto nella finestra nativa |
+| Defect | Fix | Seen in the native window |
 |---|---|---|
-| Opzioni di una domanda unite su una riga | [#51](https://github.com/iamstedes/nido-archivio/pull/51): una per riga, numerate | tre righe numerate nella card e in «Oggi» |
-| Pannelli stretti, con la card fissa sopra che copre | [#52](https://github.com/iamstedes/nido-archivio/pull/52): il pannello copre l'elenco, intestazione fissa | «Oggi», impostazioni e ispettore a tutta altezza; il contatore riporta all'elenco |
-| Il primo clic su Nidō inattiva non apriva la pillola (riprodotto con TextEdit davanti) | [#53](https://github.com/iamstedes/nido-archivio/pull/53): `acceptFirstMouse` | un clic apre l'elenco, che resta aperto |
-| Stato del collegamento tagliato («Daemon non raggiun») | [#54](https://github.com/iamstedes/nido-archivio/pull/54): «Scollegato», «Mi collego…» | visto il testo intermedio «Non collegato», ancora tagliato; «Scollegato» non rivisto |
+| A question's options joined on one line | [#51](https://github.com/iamstedes/nido-archivio/pull/51): one per line, numbered | three numbered lines in the card and in “Today” |
+| Narrow panels, with the fixed card above covering them | [#52](https://github.com/iamstedes/nido-archivio/pull/52): the panel covers the list, fixed header | “Today”, settings and inspector full height; the counter returns to the list |
+| The first click on an inactive Nidō didn't open the pill (reproduced with TextEdit in front) | [#53](https://github.com/iamstedes/nido-archivio/pull/53): `acceptFirstMouse` | one click opens the list, which stays open |
+| Connection status cut off (“Daemon not reach…”) | [#54](https://github.com/iamstedes/nido-archivio/pull/54): “Disconnected”, “Connecting…” | the intermediate text for not connected was seen, still cut off; “Disconnected” not seen again |
 
-La prova nativa è stata fatta con le quattro correzioni unite, prima dell'ultimo cambio di testo della
-#54. Su `main` dopo le unioni: `npm run check` senza errori, `npm test` 197 test. Movimento ridotto:
-in Chrome senza finestra, forzato, 0 animazioni e 0 transizioni in elenco, impostazioni, «Oggi» e
-ispettore.
+The native test was done with the four fixes merged, before the last text change of
+#54. On `main` after the merges: `npm run check` without errors, `npm test` 197 tests. Reduced motion:
+in headless Chrome, forced, 0 animations and 0 transitions in list, settings, “Today” and
+inspector.
 
-Non provato: «Scollegato» a schermo, sessioni Claude vere, un clic con mouse o trackpad fatto da una
-persona, il primo clic su un gufo o su Approva/Nega, la scelta del destinatario a voce con un pannello
-aperto, il pannello «Nuova sessione», «Riduci movimento» dalle impostazioni di macOS, Windows, Linux.
+Not tested: “Disconnected” on screen, real Claude sessions, a mouse or trackpad click made by a
+person, the first click on an owl or on Approve/Deny, choosing the voice recipient with a panel
+open, the “New session” panel, “Reduce motion” from the macOS settings, Windows, Linux.
 
-### macOS 26 Intel · dettatura con il microfono vero
+### macOS 26 Intel · dictation with the real microphone
 
-18 dicembre 2026, stesso Mac (macOS 26.7.4 Intel), build da `main` `850e244`
-(`npm run tauri build -- --debug --bundles app --features voice-audio,voice-whisper-rs`, `Nidō.app` di debug da
-75,5 MiB). whisper.cpp è compilato **dentro** l'app (`cmake` 4.5.1 da PyPI in un venv). `npm run check` senza
-errori, `npm test` 196 test. Modello `ggml-small.bin` (487.601.967 byte) scaricato a mano da Hugging Face in
-`models/` della cartella dati dell'app, usato solo dopo aver controllato che lo SHA-256 sia quello fissato in
-`WHISPER_SHA256` (`crates/deck-voice/src/assets.rs`); la build non ha `voice-download`. Nessun motore di sintesi
-(Piper non installato). Due sessioni Claude Code gestite (`agentctl open-terminal`), hook solo di progetto, daemon
-vero. A parlare e a premere «Invia» è stata la persona; io ho letto il log dell'app e i transcript.
+18 December 2026, same Mac (macOS 26.7.4 Intel), build from `main` `850e244`
+(`npm run tauri build -- --debug --bundles app --features voice-audio,voice-whisper-rs`, debug `Nidō.app` of
+75.5 MiB). whisper.cpp is compiled **into** the app (`cmake` 4.5.1 from PyPI in a venv). `npm run check` without
+errors, `npm test` 196 tests. Model `ggml-small.bin` (487,601,967 bytes) downloaded by hand from Hugging Face into
+`models/` of the app's data folder, used only after checking that the SHA-256 is the one pinned in
+`WHISPER_SHA256` (`crates/deck-voice/src/assets.rs`); the build has no `voice-download`. No synthesis engine
+(Piper not installed). Two managed Claude Code sessions (`agentctl open-terminal`), project-only hooks, real
+daemon. The person spoke and pressed send; I read the app's log and the transcripts.
 
-| Scenario | Esito | Visto |
+| Scenario | Outcome | Seen |
 |---|---|---|
-| Microfono e motore | ok | log: `voice: microphone Microfono MacBook Pro`, poi `stt Ready`, `tts Missing`. Il passaggio del permesso di macOS non è stato osservato (la dettatura ha funzionato) |
-| Dettatura | ok | frasi italiane riconosciute senza errori: «A che punto siamo?» e «Aggiungi il test del logout.» (`voice: heard …`; la seconda senza «scrivi:» nel log: non è chiaro se detto e tolto, o non detto) |
-| Invio confermato a una sessione | ok | dopo «Invia» il log dice `text sent to` la sessione di proj-alfa; nel suo transcript **un solo** messaggio utente «Aggiungi il test del logout.»; zero in proj-beta e nella vecchia sessione di alfa chiusa; Claude risponde che nella cartella non c'è codice di logout (cartella sintetica) |
-| Lettura a voce | non provabile | `tts Missing`: nessuna sintesi, quindi nessun annuncio né lettura della risposta |
+| Microphone and engine | ok | log: `voice: microphone Microfono MacBook Pro`, then `stt Ready`, `tts Missing`. The macOS permission step wasn't observed (dictation worked) |
+| Dictation | ok | Italian sentences recognized without errors: “A che punto siamo?” and “Aggiungi il test del logout.” (`voice: heard …`; the second without “scrivi:” in the log: not clear whether said and removed, or not said) |
+| Confirmed send to a session | ok | after sending the log says `text sent to` proj-alfa's session; in its transcript **a single** user message “Aggiungi il test del logout.”; zero in proj-beta and in alfa's old closed session; Claude answers that there is no logout code in the folder (synthetic folder) |
+| Reading aloud | not testable | `tts Missing`: no synthesis, so no announcement or reading of the answer |
 
-Non verificato: la finestra in primo piano al momento dell'invio (il log non la registra e non è stato annotato se
-la persona abbia cambiato finestra); la latenza dal rilascio del tasto alla bozza (il log non registra il rilascio); il
-destinatario e il testo mostrati sulla bozza (visti dalla persona, non registrati); rifiuto del permesso del
-microfono; pressione senza parlare; registrazione oltre 30 s; scorciatoia già usata da un'altra app; ripetizione
-automatica del tasto; `base` contro `small`; «approva» a voce; la scorciatoia con l'app a schermo intero; Windows 11.
-Con il clic sintetico la nuova pillola non si apre: per questa prova la selezione e l'«Invia» sono state fatte dalla
-persona.
+Not verified: the frontmost window at the moment of sending (the log doesn't record it and it wasn't noted whether
+the person switched window); the latency from releasing the key to the draft (the log doesn't record the release); the
+recipient and text shown on the draft (seen by the person, not recorded); refusal of the microphone
+permission; pressing without speaking; recording beyond 30 s; shortcut already used by another app; automatic
+key repeat; `base` versus `small`; “approva” by voice; the shortcut with the app full screen; Windows 11.
+With the synthetic click the new pill doesn't open: for this test the selection and the send were done by the
+person.
 
-### macOS 26 Intel · invio alle sessioni scritte a mano
+### macOS 26 Intel · sending to sessions started by hand
 
-18 dicembre 2026, stesso Mac (macOS 26.7.4 Intel), Claude Code 2.1.352 (`--model haiku`), branch
-`claude/determined-bell-1459b4`, contratto 1.7. Daemon vero (`agentctl serve`) nella cartella dati di
-default, hook **solo di progetto** nelle due cartelle sintetiche. `agentctl install-shell` eseguito su un
-`.zshrc` di prova (`ZDOTDIR`): quello vero e `~/.claude/settings.json` sono identici prima e dopo
-(SHA-256). Le finestre di Terminal.app sono state aperte con file `.command` che eseguono
-`zsh -i -c claude`: la shell e la funzione sono vere, il comando **non è stato digitato da una persona**. I
-messaggi sono partiti con la stessa richiesta che fa l'app (`POST …/text` sul socket), **non** dalla
-finestra dell'app.
+18 December 2026, same Mac (macOS 26.7.4 Intel), Claude Code 2.1.352 (`--model haiku`), branch
+`claude/determined-bell-1459b4`, contract 1.7. Real daemon (`agentctl serve`) in the default data
+folder, **project-only** hooks in the two synthetic folders. `agentctl install-shell` run on a test
+`.zshrc` (`ZDOTDIR`): the real one and `~/.claude/settings.json` are identical before and after
+(SHA-256). The Terminal.app windows were opened with `.command` files that run
+`zsh -i -c claude`: the shell and the function are real, the command **was not typed by a person**. The
+messages were sent with the same request the app makes (`POST …/text` on the socket), **not** from the
+app's window.
 
-| Scenario | Esito | Visto |
+| Scenario | Outcome | Seen |
 |---|---|---|
-| `install-shell`: anteprima, senza conferma, con `--yes`, rimozione | ok | `--dry-run` e la risposta vuota non scrivono; con `--yes` blocco e copia di sicurezza; `zsh -i` vede la funzione; `uninstall-shell` la toglie |
-| Tre sessioni vere: due con la funzione, una con `command claude` | ok | le due con la funzione `send: true`; quella a mano `send: false`, `sendBlock: not_run` |
-| Invio con TextEdit in primo piano | ok | `sent`; nel transcript di alfa **un solo** messaggio utente col marcatore, nessuno altrove; TextEdit davanti prima e dopo |
-| Invio alla sessione a mano | ok | `fallback`; il marcatore non è in nessun transcript |
-| Destinazione sparita (processo `claude` di alfa chiuso) | ok | `fallback: the session has ended`; il marcatore non è in nessun transcript, beta non riceve niente |
-| Daemon riavviato con le sessioni aperte | ok | subito dopo, nessuna sessione e `404` (l'app tiene la bozza); dopo un prompt scritto in beta (imitato scrivendo sul socket della run) `send: true` e il messaggio arriva **una volta** |
-| `claude -p` lanciato dentro la sessione (modalità `!`) | ok | compare come sessione a sé, chiusa e non inviabile; la sessione che lo contiene resta inviabile |
-| Comando «riapri» (`agentctl run claude --resume <id>`) | ok | stesso id di sessione, `send: true`, messaggio arrivato **una volta** |
-| `agentctl run claude -p` | ok | risposta sullo stdout, nessun socket di run creato |
-| Riquadro «perché non si può inviare» | in parte | visto nel browser (Vite) con un albero vero del daemon servito in sola lettura, con una sessione **segnata a mano** `not_run`; non visto nella finestra Tauri, e «Copia il comando» non è stato premuto |
+| `install-shell`: preview, without confirmation, with `--yes`, removal | ok | `--dry-run` and the empty answer don't write; with `--yes` block and backup; `zsh -i` sees the function; `uninstall-shell` removes it |
+| Three real sessions: two with the function, one with `command claude` | ok | the two with the function `send: true`; the hand one `send: false`, `sendBlock: not_run` |
+| Send with TextEdit in front | ok | `sent`; in alfa's transcript **a single** user message with the marker, none elsewhere; TextEdit in front before and after |
+| Send to the hand-started session | ok | `fallback`; the marker is in no transcript |
+| Destination gone (alfa's `claude` process closed) | ok | `fallback: the session has ended`; the marker is in no transcript, beta receives nothing |
+| Daemon restarted with sessions open | ok | right after, no session and `404` (the app keeps the draft); after a prompt written in beta (imitated by writing on the run's socket) `send: true` and the message arrives **once** |
+| `claude -p` launched inside the session (`!` mode) | ok | appears as a session of its own, closed and not sendable; the containing session stays sendable |
+| “Reopen” command (`agentctl run claude --resume <id>`) | ok | same session id, `send: true`, message arrived **once** |
+| `agentctl run claude -p` | ok | answer on stdout, no run socket created |
+| “Why can't I send” box | partly | seen in the browser (Vite) with a real tree of the daemon served read-only, with a session **marked by hand** `not_run`; not seen in the Tauri window, and the copy-command button wasn't pressed |
 
-Coperto solo da test Go (non visto con Claude vero): la stessa conversazione in due terminali, l'attesa di
-un'approvazione dopo il riavvio, un alias `claude` già presente. Il controllo sul Claude annidato è provato
-anche al contrario: tolto, il test con due run vere fallisce. Non provato: iTerm2 (non installato), bash
-come shell interattiva, Linux, Windows 11 (il controllo sulla catena di processi e il passaggio diretto di
-`-p` compilano, non sono mai stati eseguiti), Codex, installazioni di Claude Code via npm, il nuovo
-`Nidō.app` con `agentctl` incluso nel pacchetto.
+Covered only by Go tests (not seen with real Claude): the same conversation in two terminals, waiting for
+an approval after the restart, an existing `claude` alias. The check on nested Claude is also proven
+the other way round: with it removed, the test with two real runs fails. Not tested: iTerm2 (not installed), bash
+as interactive shell, Linux, Windows 11 (the check on the process chain and the direct passthrough of
+`-p` compile, they have never been run), Codex, Claude Code installations via npm, the new
+`Nidō.app` with `agentctl` bundled in the package.
 
-#### Seconda prova: `.zshrc` vero e app costruita
+#### Second test: real `.zshrc` and built app
 
-18 dicembre 2026, stesso Mac, branch con `main` unito. `Nidō.app` di debug copiato fuori dal worktree;
-`agentctl install-shell` eseguito sul `.zshrc` vero; `claude --model haiku` avviato in due terminali
-interattivi (schede del terminale dell'app Claude Code, non Terminal.app). Il comando è stato scritto
-nella shell da uno strumento, non a tastiera.
+18 December 2026, same Mac, branch with `main` merged in. Debug `Nidō.app` copied out of the worktree;
+`agentctl install-shell` run on the real `.zshrc`; `claude --model haiku` started in two interactive
+terminals (tabs of the Claude Code app's terminal, not Terminal.app). The command was written
+into the shell by a tool, not on the keyboard.
 
-| Scenario | Esito | Visto |
+| Scenario | Outcome | Seen |
 |---|---|---|
-| La funzione del `.zshrc` avvia `agentctl run` | ok | due sessioni con `send: true` |
-| Messaggio ad alfa | ok | `sent`; un messaggio nel transcript di alfa, nessuno in quello di beta |
-| Terminale di beta chiuso, poi messaggio a beta | ok | `fallback`, in nessun transcript. La sessione chiusa resta però in elenco come «non inviabile» (`not_run`), non come chiusa |
+| The `.zshrc` function starts `agentctl run` | ok | two sessions with `send: true` |
+| Message to alfa | ok | `sent`; one message in alfa's transcript, none in beta's |
+| Beta's terminal closed, then message to beta | ok | `fallback`, in no transcript. The closed session stays listed as “not sendable” (`not_run`) though, not as closed |
 
-Non provato: il pulsante «Invia alla sessione» nella finestra nativa (lo schermo del Mac era bloccato; i
-messaggi sono partiti con la stessa richiesta `POST …/text`), la bozza conservata nell'app, e il comando
-scritto a mano da una persona.
+Not tested: the send button in the native window (the Mac's screen was locked; the
+messages were sent with the same `POST …/text` request), the draft kept in the app, and the command
+typed by a person.
 
-### Invio a una sessione già aperta: le strade su macOS 26
+### Sending to an already open session: the routes on macOS 26
 
-Domanda: un Claude aperto a mano **senza** `agentctl run` si può raggiungere scrivendo solo nel suo
-terminale? Le prime due strade sono state provate su terminali finti creati dalla prova; `do script` su
-finestre di Terminal aperte dalla prova (nessuna finestra dell'utente).
+Question: can a Claude opened by hand **without** `agentctl run` be reached by writing only in its
+terminal? The first two routes were tried on fake terminals created by the test; `do script` on
+Terminal windows opened by the test (none of the user's windows).
 
-| Strada | Provata? | Esito su macOS 26.7.4, utente normale |
+| Route | Tried? | Outcome on macOS 26.7.4, normal user |
 |---|---|---|
-| `write()` su `/dev/ttysNNN` (di chi lo usa, modo `crw--w----`) | sì | il testo compare **sullo schermo**; il programma non lo riceve. Non è un invio |
-| `ioctl(TIOCSTI)` sul tty di un altro | sì | rifiutata: `EACCES` (`EPERM` se aperto in sola scrittura), anche senza terminale di controllo. Funziona solo sul proprio terminale di controllo. Da root passerebbe (letto nel sorgente di XNU, non provato): Nidō non deve girare da root |
-| Il lato «master» del pty | no | lo tiene solo il terminale che l'ha creato; non c'è un modo previsto per prenderlo |
-| Terminal.app, `do script … in` la scheda con quel `tty` | sì | scrive davvero nella scheda scelta, senza portarla davanti, ma **solo un testo breve su una riga parte da solo** (vedi sotto). Chiede il permesso «Automazione» di macOS |
-| iTerm2, `write text` nella sessione con quel `tty` | no | stessa idea; iTerm2 non è installato |
-| Hook di Claude Code con `asyncRewake` | sì | **sveglia una sessione ferma aperta senza Nidō** e Claude esegue la richiesta (vedi sotto). Arriva come nota dell'hook, non come frase della persona |
+| `write()` on `/dev/ttysNNN` (owned by its user, mode `crw--w----`) | yes | the text appears **on screen**; the program doesn't receive it. It isn't a send |
+| `ioctl(TIOCSTI)` on another's tty | yes | refused: `EACCES` (`EPERM` if opened write-only), even without a controlling terminal. It works only on your own controlling terminal. From root it would pass (read in the XNU source, not tried): Nidō must not run as root |
+| The “master” side of the pty | no | only the terminal that created it holds it; there is no intended way to get it |
+| Terminal.app, `do script … in` the tab with that `tty` | yes | really writes in the chosen tab, without bringing it forward, but **only a short one-line text goes by itself** (see below). Asks for the macOS “Automation” permission |
+| iTerm2, `write text` in the session with that `tty` | no | same idea; iTerm2 isn't installed |
+| Claude Code hook with `asyncRewake` | yes | **wakes an idle session opened without Nidō** and Claude carries out the request (see below). It arrives as a hook note, not as the person's sentence |
 
-#### `do script` provato con Claude Code vero
+#### `do script` tried with real Claude Code
 
-Claude Code 2.1.352, `--model haiku`, due sessioni aperte senza Nidō (`proj-alfa`, `proj-beta`). Il testo è
-partito da uno script di prova con `osascript`, non da Nidō. Controllo fatto nei transcript.
+Claude Code 2.1.352, `--model haiku`, two sessions opened without Nidō (`proj-alfa`, `proj-beta`). The text was
+sent by a test script with `osascript`, not by Nidō. Checked in the transcripts.
 
-| Prova | Esito |
+| Test | Outcome |
 |---|---|
-| Testo breve su una riga ad alfa, con TextEdit in primo piano | arrivato **una volta**, solo ad alfa; TextEdit è rimasto davanti |
-| Scheda scelta solo in base al `tty` | non basta: una scheda già chiusa aveva lo stesso `tty` di quella viva. Serve chiedere anche che tra i processi ci sia `claude` |
-| Byte ricevuti (un registratore al posto di Claude) | un blocco unico con l'Invio in coda, **senza** i marcatori di «incolla»; 1500 caratteri arrivano in due pezzi (il primo di 1022 byte); i caratteri di controllo passano così come sono |
-| Tre righe (117 caratteri), senza altro | **non parte**: resta nel riquadro di Claude |
-| Messaggio successivo mandato con il precedente ancora nel riquadro | i due si sono fusi in un messaggio solo, e mancavano 146 delle 550 parole del secondo |
-| 105 caratteri, e quattro righe (85), seguiti da un secondo Invio (`do script ""`) | arrivati identici |
-| 945 caratteri, seguiti da un secondo Invio | arrivato intero, dentro un blocco `pasted_content` |
-| 3886 caratteri, seguiti da un secondo Invio | arrivato spezzato in quattro blocchi `pasted_content`, con righe vuote **in mezzo alle parole** |
-| Claude sospeso con Ctrl-Z | la scheda risulta ancora occupata da `claude`, ma **la shell ha eseguito il testo** |
+| Short one-line text to alfa, with TextEdit in front | arrived **once**, only at alfa; TextEdit stayed in front |
+| Tab chosen only by `tty` | not enough: an already closed tab had the same `tty` as the live one. Also require that `claude` be among its processes |
+| Bytes received (a recorder in place of Claude) | a single block with Enter at the end, **without** the “paste” markers; 1500 characters arrive in two pieces (the first of 1022 bytes); control characters pass as they are |
+| Three lines (117 characters), nothing else | **doesn't go**: stays in Claude's box |
+| Next message sent with the previous one still in the box | the two merged into one message, and 146 of the second's 550 words were missing |
+| 105 characters, and four lines (85), followed by a second Enter (`do script ""`) | arrived identical |
+| 945 characters, followed by a second Enter | arrived whole, inside a `pasted_content` block |
+| 3886 characters, followed by a second Enter | arrived split into four `pasted_content` blocks, with blank lines **in the middle of words** |
+| Claude suspended with Ctrl-Z | the tab still appears occupied by `claude`, but **the shell executed the text** |
 
-Per confronto, con `agentctl run` 945 e 3886 caratteri partono da soli e arrivano in un solo blocco
-`pasted_content` (58 caratteri in più, cioè la sola cornice). Quindi un messaggio lungo è registrato da Claude
-Code come testo incollato anche con la strada scelta.
+For comparison, with `agentctl run` 945 and 3886 characters go by themselves and arrive in a single
+`pasted_content` block (58 extra characters, that is just the frame). So a long message is recorded by Claude
+Code as pasted text with the chosen route too.
 
-**Conclusione su `do script`: non implementato.** Per usare `do script` servirebbe un secondo Invio, che può approvare una
-richiesta di permesso comparsa nel frattempo, e il controllo «in primo piano c'è Claude» resterebbe a rischio di
-un cambio fra il controllo e l'invio: se c'è una shell, il testo viene **eseguito**. Il permesso Automazione vale
-per **tutte** le schede di Terminal. La strada resta `agentctl run`: un canale verso un solo programma, senza
-permessi di macOS, uguale su Linux.
+**Conclusion on `do script`: not implemented.** Using `do script` would need a second Enter, which can approve a
+permission request that appeared in the meantime, and the “Claude is in front” check would stay at risk of
+a change between check and send: if there is a shell, the text is **executed**. The Automation permission covers
+**all** Terminal tabs. The route stays `agentctl run`: a channel towards a single program, without
+macOS permissions, the same on Linux.
 
-Non provato: la richiesta di permesso per `Nidō.app` (nella prova il permesso era dell'app che eseguiva lo
-script), un invio mentre Claude sta rispondendo, iTerm2.
+Not tested: the permission request for `Nidō.app` (in the test the permission belonged to the app running the
+script), a send while Claude is answering, iTerm2.
 
-#### Hook `asyncRewake`: provato, funziona
+#### `asyncRewake` hook: tried, works
 
-18 dicembre 2026, Claude Code 2.1.353, sessione avviata con `command claude --model haiku` (senza `agentctl
-run`), hook di prova **solo di progetto** su `SessionStart` e `Stop`: un programma aspetta un file con il nome
-della sessione e, quando compare, scrive il testo su stderr ed esce con codice 2.
+18 December 2026, Claude Code 2.1.353, session started with `command claude --model haiku` (without `agentctl
+run`), **project-only** test hook on `SessionStart` and `Stop`: a program waits for a file named after
+the session and, when it appears, writes the text on stderr and exits with code 2.
 
-| Scenario | Esito |
+| Scenario | Outcome |
 |---|---|
-| Messaggio a una sessione ferma, mai usata | la sessione si sveglia e risponde |
-| Richiesta di creare un file (sessione in modalità auto) | file creato e risposta |
-| Come lo vede Claude | «Stop hook feedback» in un `system-reminder`, non un messaggio della persona |
+| Message to an idle session, never used | the session wakes and answers |
+| Request to create a file (session in auto mode) | file created and answer |
+| How Claude sees it | “Stop hook feedback” in a `system-reminder`, not a message from the person |
 
-Non è ancora in Nidō: la prova è uno script a parte. Da provare: l'attesa oltre il `timeout` dell'hook (nella
-prova 600 s), una sessione già aperta quando l'hook viene installato, l'app desktop di Claude, un messaggio
-mentre Claude lavora, due sessioni insieme, un rifiuto da parte di Claude perché il testo non risulta della
-persona. Un comando come `/context` per questa via non è un comando (non provato); con `agentctl run` invece
-viene eseguito.
+It isn't in Nidō yet: the test is a separate script. To try: waiting beyond the hook's `timeout` (600 s in the
+test), a session already open when the hook is installed, Claude's desktop app, a message
+while Claude is working, two sessions together, a refusal by Claude because the text doesn't appear to be from the
+person. A command such as `/context` this way isn't a command (not tried); with `agentctl run` instead it
+is executed.
 
-#### La casella della sessione (cross-session messaging): la strada migliore
+#### Sending to the session's inbox (cross-session messaging): the best route
 
-18 dicembre 2026, Claude Code 2.1.353. Ogni sessione apre un socket proprio (documentato in
-[cross-session messaging](https://code.claude.com/docs/en/cross-session-messaging); percorso letto in
-`~/.claude/sessions/<pid>.json`, il cui formato non è documentato). Provato con uno script su una sessione
-`command claude` (senza `agentctl run`, senza hook aggiunti), con altre due sessioni di prova accese, una nella
-stessa cartella. Riga inviata: `{"type":"user","message":{"role":"user","content":"…"}}`.
+18 December 2026, Claude Code 2.1.353. Every session opens its own socket (documented in
+[cross-session messaging](https://code.claude.com/docs/en/cross-session-messaging); path read from
+`~/.claude/sessions/<pid>.json`, whose format isn't documented). Tried with a script on a
+`command claude` session (without `agentctl run`, without added hooks), with two other test sessions on, one in the
+same folder. Line sent: `{"type":"user","message":{"role":"user","content":"…"}}`.
 
-| Scenario | Esito |
+| Scenario | Outcome |
 |---|---|
-| Messaggio breve a sessione ferma | parte un turno; solo nel transcript della destinazione |
-| 3885 caratteri | arrivato intero, non spezzato |
-| Richiesta di creare un file (modalità auto) | file creato |
-| Messaggio mentre Claude sta lavorando | letto durante lo stesso turno (compare come `queue-operation`, non come riga `user`) |
-| `/context` | **non eseguito**: arriva come testo |
-| Destinazione chiusa | connessione rifiutata, in nessun transcript |
+| Short message to an idle session | a turn starts; only in the destination's transcript |
+| 3885 characters | arrived whole, not split |
+| Request to create a file (auto mode) | file created |
+| Message while Claude is working | read during the same turn (appears as `queue-operation`, not as a `user` line) |
+| `/context` | **not executed**: arrives as text |
+| Destination closed | connection refused, in no transcript |
 
-Claude lo riceve come «messaggio di un'altra sessione, non scritto dal tuo utente»: non vale come consenso e non
-approva permessi. Secondo la documentazione una sessione che salta i permessi lo trattiene. Non provato: modalità
-con richiesta di permesso, Windows 11 (lì serve il token), Linux. Codex non ha un canale
-simile per le sessioni già aperte. Rende inutile l'hook `asyncRewake` qui sopra.
+Claude receives it as a “message from another session, not written by your user”: it doesn't count as consent and doesn't
+approve permissions. According to the documentation a session that skips permissions holds it back. Not tested: modes
+with permission requests, Windows 11 (the token is needed there), Linux. Codex has no similar
+channel for already open sessions. It makes the `asyncRewake` hook above useless.
 
-**Costruito in Nidō (contratto 1.8) e provato con il daemon vero**, stesso giorno, con l'invio fatto come
-dall'app (`POST …/text`):
+**Built into Nidō (contract 1.8) and tested with the real daemon**, same day, with the send done as
+by the app (`POST …/text`):
 
-| Scenario | Esito |
+| Scenario | Outcome |
 |---|---|
-| Due `command claude` in due cartelle | `send: true`, `sendVia: inbox` |
-| Messaggio a ciascuna | `sent` in 0,2 s; solo nel transcript della destinazione |
-| Circa 3900 caratteri | `sent`, un solo messaggio |
-| Messaggio mentre lavora | `sent`, entra nella risposta in corso |
-| `/context` | `fallback` con il motivo, non scritto |
-| Destinazione chiusa | `fallback`, in nessun transcript |
-| Sessione dell'app desktop di Claude (Code) | `sent`, il messaggio compare nella conversazione. La sessione è stata annunciata al daemon di prova con un `SessionStart` scritto a mano: non aveva gli hook |
+| Two `command claude` in two folders | `send: true`, `sendVia: inbox` |
+| Message to each | `sent` in 0.2 s; only in the destination's transcript |
+| About 3900 characters | `sent`, a single message |
+| Message while it works | `sent`, enters the answer in progress |
+| `/context` | `fallback` with the reason, not written |
+| Destination closed | `fallback`, in no transcript |
+| Session of Claude's desktop app (Code) | `sent`, the message appears in the conversation. The session was announced to the test daemon with a hand-written `SessionStart`: it had no hooks |
 
-Non provato: la dettatura fino a una sessione, la modalità con richiesta di permesso, quella che li salta
-(`bypass`, bloccata dal daemon), Windows 11, Linux.
+Not tested: dictation through to a session, the mode with permission requests, the one that skips them
+(`bypass`, blocked by the daemon), Windows 11, Linux.
 
-#### Le sessioni già aperte compaiono senza hook
+#### Already open sessions show up without hooks
 
-Prima Nidō conosceva una sessione solo quando un suo hook la annunciava: una già aperta e ferma mancava.
-Ora il daemon legge ogni secondo l'elenco delle sessioni aperte di Claude Code
-(`<config di Claude>/sessions/`, non documentato) e le mostra subito (`tracking: seen`). Provato con il
-daemon vero e l'app, stesso giorno:
+Before, Nidō knew a session only when one of its hooks announced it: one already open and idle was missing.
+Now the daemon reads every second Claude Code's list of open sessions
+(`<Claude config>/sessions/`, undocumented) and shows them right away (`tracking: seen`). Tested with the
+real daemon and the app, same day:
 
-| Scenario | Esito |
+| Scenario | Outcome |
 |---|---|
-| Daemon appena avviato, nessun evento | compaiono tutte le sessioni aperte, terminale e app desktop |
-| Sessione senza nessun hook (`--setting-sources user`), mai usata | compare; `sent`; poi arrivano i token |
-| Primo evento di una sessione con gli hook | passa a `hooks` |
-| Sessione senza hook chiusa | sparisce; un invio successivo è un errore e non arriva a nessuno |
-| Pulsante «Invia alla sessione» nella finestra, due sessioni nella stessa cartella | «Inviato a proj-alfa»; un messaggio solo, solo in quella scelta |
+| Daemon just started, no event | all open sessions appear, terminal and desktop app |
+| Session without any hook (`--setting-sources user`), never used | appears; `sent`; then tokens arrive |
+| First event of a session with hooks | moves to `hooks` |
+| Session without hooks closed | disappears; a later send is an error and reaches no one |
+| Send button in the window, two sessions in the same folder | says it was sent to proj-alfa; a single message, only in the chosen one |
 
-**Cosa non si sa di una sessione senza hook:** approvazioni, domande e subagenti. Per quelli servono gli
-hook installati.
+**What isn't known about a session without hooks:** approvals, questions and subagents. Those need the
+hooks installed.
 
-### Linux, nel container
+### Linux, in the container
 
-#### Claude Code reale su Linux
+#### Real Claude Code on Linux
 
-Prova del 18 dicembre in un container Linux, con Claude Code e il daemon vero
-(`agentctl serve` su una cartella dati isolata). Gli hook non sono globali: sono
-passati con `claude --settings`, e per la conversazione in corso in
-`.claude/settings.local.json`, ricaricato a caldo da Claude Code. La UI è la pagina
-servita da Vite e collegata al socket tramite un ponte TCP, vista in Chromium.
-**Non è la finestra Tauri**: qui manca `webkit2gtk-4.1`.
+Test of 18 December in a Linux container, with Claude Code and the real daemon
+(`agentctl serve` on an isolated data folder). Hooks aren't global: they were
+passed with `claude --settings`, and for the ongoing conversation in
+`.claude/settings.local.json`, hot-reloaded by Claude Code. The UI is the page
+served by Vite and connected to the socket through a TCP bridge, seen in Chromium.
+**It isn't the Tauri window**: `webkit2gtk-4.1` is missing here.
 
-Provato con sessioni vere:
+Tested with real sessions:
 
-- una sessione `claude -p` viene rilevata e compare con il suo nome;
-- la conversazione in corso compare, in lavorazione, con lo strumento in uso;
-- un subagente `general-purpose` compare annidato sotto il padre, con durata e avatar;
-- un permesso Bash viene segnalato. Senza una risposta scade dopo 45 s e il comando non parte;
-- **approvare** dal client (`POST /desk/v1/permissions/{id}`) fa partire il comando una sola volta,
-  **negare** lo blocca e Claude riporta il messaggio del rifiuto; una seconda decisione risponde `409`;
-- completamento e fine sessione si vedono, con l'ultima risposta;
-- con `endedKeepSeconds` a 20 s una sessione conclusa sparisce dal tree dopo 20 s. Il valore
-  predefinito (600 s) non è stato atteso;
-- un modello inesistente produce un vero `StopFailure`: il daemon emette `needs_you` con motivo
-  `error` e dettaglio `model_not_found`;
-- una sessione `--model haiku` mostra «n/d» al posto del costo;
-- **dai pulsanti della UI** (Playwright in Chromium contro il daemon vero): «Approva» ha eseguito
-  il comando una volta sola (`echo run >> file`, una riga), «Nega» l'ha bloccato, la card mostra
-  «Approvato» o «Negato», e un secondo clic subito dopo non ha mandato una seconda decisione;
-- **hook globali**: con gli hook scritti da `install-hooks` nel `settings.json` della cartella di
-  configurazione (`CLAUDE_CONFIG_DIR`), una sessione `claude -p` compare senza `--settings`;
-- **invio diretto** (`agentctl run claude`, due sessioni interattive in un pty, cartella già fidata):
-  entrambe risultano con `send: true`; un messaggio confermato alla A risponde `sent`, la A risponde,
-  la B resta ferma, e nel transcript della A c'è un solo messaggio utente con quel testo. Non provato
-  dopo un cambio di finestra in primo piano: era senza schermo;
-- **movimento ridotto**: con `prefers-reduced-motion` ogni avatar resta su un solo fotogramma nelle
-  viste compatta, estesa e inspector (40×34 e 60×51 px); senza, si animano. Provato con `desk-mock`.
+- a `claude -p` session is detected and appears with its name;
+- the ongoing conversation appears, working, with the tool in use;
+- a `general-purpose` subagent appears nested under the parent, with duration and avatar;
+- a Bash permission is signaled. Without an answer it expires after 45 s and the command doesn't run;
+- **approving** from the client (`POST /desk/v1/permissions/{id}`) runs the command exactly once,
+  **denying** blocks it and Claude reports the refusal message; a second decision answers `409`;
+- completion and session end are seen, with the last answer;
+- with `endedKeepSeconds` at 20 s a finished session disappears from the tree after 20 s. The default
+  value (600 s) wasn't waited for;
+- a nonexistent model produces a real `StopFailure`: the daemon emits `needs_you` with reason
+  `error` and detail `model_not_found`;
+- a `--model haiku` session shows “n/a” instead of the cost;
+- **from the UI's buttons** (Playwright in Chromium against the real daemon): “Approve” ran
+  the command only once (`echo run >> file`, one line), “Deny” blocked it, the card shows
+  “Approved” or “Denied”, and a second click right after didn't send a second decision;
+- **global hooks**: with the hooks written by `install-hooks` into the `settings.json` of the configuration
+  folder (`CLAUDE_CONFIG_DIR`), a `claude -p` session appears without `--settings`;
+- **direct send** (`agentctl run claude`, two interactive sessions in a pty, folder already trusted):
+  both show `send: true`; a message confirmed to A answers `sent`, A answers,
+  B stays idle, and in A's transcript there is a single user message with that text. Not tested
+  after switching the foreground window: there was no screen;
+- **reduced motion**: with `prefers-reduced-motion` every avatar stays on a single frame in the
+  compact, expanded and inspector views (40×34 and 60×51 px); without it, they animate. Tested with `desk-mock`.
 
-Provato solo con eventi sintetici, non con Claude vero:
+Tested only with synthetic events, not with real Claude:
 
-- la card rossa «1 ti aspetta», con il titolo «Il turno non è riuscito» e il testo dell'errore:
-  l'evento `StopFailure` è stato inviato all'hook su una sessione fittizia, perché la sessione
-  vera si chiude subito.
+- the red “1 waiting for you” card, with the turn-failed title and the error text:
+  the `StopFailure` event was sent to the hook on a fake session, because the real
+  session closes right away.
 
-Trovato e corretto:
+Found and fixed:
 
-- una sessione lanciata dalla shell di un'altra (per esempio `claude -p`) risultava «app», perché
-  il processo `claude` sopra di lei veniva preso per l'app desktop. Su Linux l'app non esiste: il
-  nome vale ora solo su macOS e Windows. Con test;
-- il costo di `claude-haiku-5-5` era «≥ $0,00»: la tabella dei prezzi ha solo `haiku 4.5` e il
-  prezzo di Haiku 5.5 non è noto. La UI mostra «n/d» quando il prezzo è ignoto e il totale è zero.
-  Il prezzo non serve aggiungerlo: i costi sono destinati a sparire dalla UI, e con loro questa
-  correzione. Nel frattempo si può impostare in `desk.prices` di `config.json`;
-- il titolo dell'avviso di errore era in inglese («the turn failed»): ora lo scrive l'app.
+- a session launched from another's shell (for example `claude -p`) showed as “app”, because
+  the `claude` process above it was taken for the desktop app. On Linux the app doesn't exist: the
+  name now counts only on macOS and Windows. With tests;
+- the cost of `claude-haiku-5-5` was “≥ $0.00”: the price table only has `haiku 4.5` and the
+  price of Haiku 5.5 isn't known. The UI shows “n/a” when the price is unknown and the total is zero.
+  No need to add the price: costs are destined to disappear from the UI, and this
+  fix with them. Meanwhile it can be set in `desk.prices` of `config.json`;
+- the error notice's title was in English (“the turn failed”) inside an Italian UI: now the app writes it.
 
-Corretti dopo la prova (nello stesso branch):
+Fixed after the test (in the same branch):
 
-- in modalità `external` senza `socketPath` l'app usava il socket del mock e mostrava sessioni
-  inventate senza dirlo: ora usa quello dove ascolta `serve`. Con test Rust;
-- `npm run test:linux` ora imposta da sé un locale UTF-8 e, se la finestra non compare, lo dice.
+- in `external` mode without `socketPath` the app used the mock's socket and showed invented
+  sessions without saying so: now it uses the one where `serve` listens. With Rust tests;
+- `npm run test:linux` now sets a UTF-8 locale by itself and, if the window doesn't appear, says so.
 
-Deciso: uno strumento che fallisce (per esempio la lettura di un file che non esiste) **non** è un
-errore da segnalare. L'avviso nasce solo da `StopFailure`. Scritto in `docs/desk-protocol.md` e
-fissato da un test.
+Decided: a tool that fails (for example reading a file that doesn't exist) is **not** an
+error to signal. The notice comes only from `StopFailure`. Written in `docs/desk-protocol.md` and
+pinned by a test.
 
-#### Sessione avviata ma muta (milestone 0.3, passo 1)
+#### Session started but silent (milestone 0.3, step 1)
 
-Contratto 1.3: `agentctl run` si annuncia al daemon (`POST /desk/v1/runs`) e il daemon lo elenca in
-`Tree.pendingRuns` finché la sessione non manda il primo hook. L'app, dopo 8 s di silenzio, mostra una
-scheda «Claude non ha ancora risposto» con la cartella, un «?» nella pillola e apre la pillola una volta
-per qualche secondo. Non legge lo schermo di Claude: dice solo che la run esiste e tace.
+Contract 1.3: `agentctl run` announces itself to the daemon (`POST /desk/v1/runs`) and the daemon lists it in
+`Tree.pendingRuns` until the session sends the first hook. The app, after 8 s of silence, shows a
+card saying Claude hasn't answered yet with the folder, a “?” in the pill and opens the pill once
+for a few seconds. It doesn't read Claude's screen: it only says that the run exists and is silent.
 
-Provato con **Claude Code vero** su Linux, il 18 dicembre, con `agentctl serve` vero e una cartella mai
-vista da Claude (la domanda «Do you trust this folder?», con «No, exit» preselezionato, era sullo schermo):
+Tested with **real Claude Code** on Linux, on 18 December, with a real `agentctl serve` and a folder never
+seen by Claude (the “Do you trust this folder?” question, with “No, exit” preselected, was on screen):
 
-- la run compare in `pendingRuns` dopo 0,5 s dall'avvio e ci resta per tutta la domanda (oltre 12 s);
-- dopo la risposta la sessione compare dopo 20,8 s con `tracking: hooks` e `send: true`, e `pendingRuns`
-  torna vuoto;
-- chiusa la sessione, `pendingRuns` resta vuoto.
+- the run appears in `pendingRuns` 0.5 s after start and stays for the whole question (more than 12 s);
+- after the answer the session appears after 20.8 s with `tracking: hooks` and `send: true`, and `pendingRuns`
+  is empty again;
+- with the session closed, `pendingRuns` stays empty.
 
-Provato anche: test Go con un `agentctl run` vero (programma `sleep`) e un daemon vero su socket unix
-(compare e sparisce alla fine della run), rifiuto di id, cartella e programma non validi, ordine, due
-annunci della stessa run, una run il cui socket non risponde, un daemon assente (l'annuncio non rallenta
-mai l'avvio). Interfaccia in Chromium con `agentctl desk-mock --silent-run`: scheda, «?» nella pillola,
-movimento ridotto. 96 prove frontend, `svelte-check` senza errori.
+Also tested: Go tests with a real `agentctl run` (`sleep` program) and a real daemon on a unix socket
+(appears and disappears at the end of the run), refusal of invalid ids, folders and programs, order, two
+announcements of the same run, a run whose socket doesn't answer, an absent daemon (the announcement never
+slows startup). UI in Chromium with `agentctl desk-mock --silent-run`: card, “?” in the pill,
+reduced motion. 96 frontend tests, `svelte-check` without errors.
 
-Non verificato: la scheda nella finestra Tauri nativa; macOS e Windows 11 (l'annuncio usa il socket unix,
-che Windows 10 1803+ ha, ma non è stato provato); Codex; il valore di 8 s su un computer lento (è una
-scelta, non una misura); una sessione che non passa da `agentctl run` (un terminale avviato a mano o
-l'app desktop di Claude non si annunciano).
+Not verified: the card in the native Tauri window; macOS and Windows 11 (the announcement uses the unix socket,
+which Windows 10 1803+ has, but it wasn't tested); Codex; the 8 s value on a slow computer (it is a
+choice, not a measurement); a session that doesn't go through `agentctl run` (a terminal started by hand or
+Claude's desktop app don't announce themselves).
 
-#### Strumenti trovati e capacità prima della sessione (milestone 0.3, passo 3)
+#### Tools found and capabilities before the session (milestone 0.3, step 3)
 
-Contratto 1.4: `server.agents` dice se il daemon trova `claude` e `codex` sul computer. In Impostazioni, righe
-«Claude Code» e «Codex», l'app mostra per ciascuno cosa può fare **prima** che esista una sessione: trovato, stato, lettura,
-primo piano, copia, invio diretto. Il daemon guarda solo se il file c'è (nel `PATH` e in poche cartelle solite),
-non lancia lo strumento.
+Contract 1.4: `server.agents` says whether the daemon finds `claude` and `codex` on the computer. In Settings, rows
+“Claude Code” and “Codex”, the app shows for each what it can do **before** a session exists: found, status, reading,
+bring to front, copy, direct send. The daemon only looks whether the file is there (in `PATH` and a few usual folders),
+it doesn't launch the tool.
 
-Regole scritte nel codice (`agentCapabilities`, con prove):
+Rules written in the code (`agentCapabilities`, with tests):
 
-- uno strumento non trovato dice «non trovato», mai «non installato», e blocca tutto tranne la copia;
-- **per Codex non c'è mai un «sì»**: nessun Codex vero è stato provato, quindi ciò che sarebbe un sì è «da verificare»;
-- stato e lettura dipendono dagli hook (se mancano, «da verificare» con lo stato degli hook);
-- l'invio diretto, per Claude, è «in parte»: solo per le sessioni avviate da Nidō o con `agentctl run`.
+- a tool not found says “not found”, never “not installed”, and blocks everything except copy;
+- **for Codex there is never a “yes”**: no real Codex was tried, so what would be a yes is “to be verified”;
+- status and reading depend on the hooks (if missing, “to be verified” with the hooks' state);
+- direct send, for Claude, is “partly”: only for sessions started by Nidō or with `agentctl run`.
 
-Provato: con `agentctl serve` vero su Linux il daemon dice `claude` trovato e `codex` non trovato, come è davvero
-(`codex` non c'è in questo container); con `PATH=/usr/bin:/bin` anche `claude` risulta non trovato (il limite
-scritto nel contratto: un daemon avviato da un'app può avere un `PATH` più corto); con `claude` in `~/.local/bin`
-e lo stesso `PATH` corto risulta trovato. Prove Go (ordine, risposta tenuta 10 s, `PATH`, cartelle solite, una
-cartella non è lo strumento), prove frontend (102), interfaccia in Chromium con `agentctl desk-mock --no-codex`.
+Tested: with a real `agentctl serve` on Linux the daemon says `claude` found and `codex` not found, as it really is
+(`codex` isn't in this container); with `PATH=/usr/bin:/bin` `claude` also shows as not found (the limit
+written in the contract: a daemon started by an app can have a shorter `PATH`); with `claude` in `~/.local/bin`
+and the same short `PATH` it shows as found. Go tests (order, answer held 10 s, `PATH`, usual folders, a
+folder isn't the tool), frontend tests (102), UI in Chromium with `agentctl desk-mock --no-codex`.
 
-Dopo la review di Codex: l'elenco di cartelle è condiviso con `agentctl run` (uno strumento «trovato» in
-`~/.local/bin` si avvia anche con un `PATH` corto, con prova) e il daemon riguarda l'elenco ogni 10 s, mandando
-l'albero di nuovo se cambia (provato con un `agentctl serve` vero e un client SSE aperto: `claude` da non trovato a
-trovato dopo che il file è comparso).
+After Codex's review: the folder list is shared with `agentctl run` (a tool “found” in
+`~/.local/bin` also starts with a short `PATH`, with a test) and the daemon re-checks the list every 10 s, sending
+the tree again if it changes (tested with a real `agentctl serve` and an open SSE client: `claude` from not found to
+found after the file appeared).
 
-Non verificato: la finestra Tauri nativa; macOS e Windows (cartelle solite e `.cmd`/`.exe` non provati là);
-qualunque comportamento di un Codex vero; la versione dello strumento (non la leggiamo).
+Not verified: the native Tauri window; macOS and Windows (usual folders and `.cmd`/`.exe` not tried there);
+any behavior of a real Codex; the tool's version (we don't read it).
 
-Non verificato: finestra Tauri nativa, Wayland, più monitor, Windows 11, Codex, l'app desktop di
-Claude e una sessione già aperta prima degli hook (oggi non rilevata: `tracking: seen` non c'è
-ancora). Nella conversazione in corso l'hook `PermissionRequest` era escluso.
-In `go test ./...` falliscono tre prove, già prima della correzione: `TestCompletionFromEachScript`
-(manca `zsh`), `TestLiveSessionsFindsAHandStartedClaude` e `TestWatchedHandStartedSession`
-(sintassi BSD di `script`).
+Not verified: native Tauri window, Wayland, multiple monitors, Windows 11, Codex, Claude's desktop
+app and a session already open before the hooks (not detected today: `tracking: seen` isn't there
+yet). In the ongoing conversation the `PermissionRequest` hook was excluded.
+In `go test ./...` three tests fail, already before the fix: `TestCompletionFromEachScript`
+(`zsh` missing), `TestLiveSessionsFindsAHandStartedClaude` and `TestWatchedHandStartedSession`
+(BSD `script` syntax).
 
-#### Primo avvio guidato (milestone 0.3, passo 4)
+#### Guided first run (milestone 0.3, step 4)
 
-Una scheda in cima alla lista (vista estesa; dentro l'app, al primo avvio la pillola si apre una volta sola per
-mostrarla). Chiusa la scheda, o quando un nuovo stato del daemon dice che non serve più, l'app torna alla
-pillola, solo se la vista estesa l'aveva aperta lei e nessuno nel frattempo ha cambiato vista; se nella vista sono
-aperti un pannello, una sessione o una bozza aspetta che si chiudano. Tra un passo e l'altro della scheda resta
-aperta. Il ritorno alla pillola è provato con vitest su un trasporto finto, non nella finestra nativa. `firstRunStep` (in `derive.ts`) decide cosa chiedere, solo da ciò che dicono il daemon e le
-impostazioni:
+A card at the top of the list (expanded view; inside the app, at first start the pill opens once to
+show it). When the card is closed, or when a new daemon state says it is no longer needed, the app goes back to the
+pill, only if the expanded view had been opened by it and nobody has changed view meanwhile; if a
+panel, a session or a draft is open in the view it waits for them to close. Between one card step and the next it stays
+open. Returning to the pill is tested with vitest on a fake transport, not in the native window. `firstRunStep` (in `derive.ts`) decides what to ask, only from what the daemon and the
+settings say:
 
-| Caso | Cosa dice la scheda | Azioni |
+| Case | What the card says | Actions |
 |---|---|---|
-| l'app usa il daemon finto (è così che parte) | «Stai guardando una demo»: le sessioni sono inventate | «Usa i miei agenti» (salva `daemonMode: serve`, le impostazioni riavviano il daemon), «Resta nella demo» |
-| daemon vero, nessuno strumento trovato | «Non trovo Claude Code né Codex» (non vuol dire non installato) | «Guarda la demo», «Non ora» |
-| daemon vero, strumento trovato, hook globali mancanti (`missing`, `partial`, `outdated`) | «Collega Nidō ai tuoi agenti» | «Mostra cosa cambia» (`POST /hooks/v1/install` con `dryRun`), poi «Installa gli hook di …» (senza `dryRun`), «Non ora» |
+| the app uses the fake daemon (this is how it starts) | “You are looking at a demo”: the sessions are invented | “Use my agents” (saves `daemonMode: serve`, the settings restart the daemon), “Stay in the demo” |
+| real daemon, no tool found | “I can't find Claude Code or Codex” (doesn't mean not installed) | “See the demo”, “Not now” |
+| real daemon, tool found, global hooks missing (`missing`, `partial`, `outdated`) | “Connect Nidō to your agents” | “Show what changes” (`POST /hooks/v1/install` with `dryRun`), then install the hooks (without `dryRun`), “Not now” |
 
-Il consenso è in due passi: il pulsante di installazione compare solo dopo l'anteprima e solo se c'è qualcosa da
-cambiare. Il daemon scrive il file con una copia di prima; l'app mostra il percorso della copia. Le righe del
-diff stanno in «Vedi le righe» e **il token degli hook è nascosto** (`maskHookToken`): il diff del daemon
-contiene il token vero. `untrusted` di Codex non si chiede (la fiducia si dà in Codex); uno strumento che ha già
-una sessione con `tracking: hooks` non si chiede (gli hook funzionano, magari da un progetto). «Non ora» chiude
-la scheda per sempre (`localStorage`, `nido.firstRun.done`). Dopo l'installazione il risultato resta sulla scheda
-finché non si chiude; le sessioni già aperte non usano gli hook finché non si riaprono.
+Consent has two steps: the install button appears only after the preview and only if there is something to
+change. The daemon writes the file with a backup of the previous one; the app shows the backup's path. The diff
+lines are under “See the lines” and **the hooks token is hidden** (`maskHookToken`): the daemon's diff
+contains the real token. Codex's `untrusted` isn't asked (trust is given in Codex); a tool that already has
+a session with `tracking: hooks` isn't asked (the hooks work, maybe from a project). “Not now” closes
+the card for good (`localStorage`, `nido.firstRun.done`). After installing, the result stays on the card
+until it is closed; already open sessions don't use the hooks until reopened.
 
-Provato:
-- daemon vero (`agentctl serve`, Linux) con `CLAUDE_CONFIG_DIR` temporanea che aveva già un tema e un hook
-  `Stop` dell'utente: l'anteprima non scrive; l'installazione scrive, fa la copia `.bak`, conserva tema e hook
-  dell'utente, stato `installed`; la seconda volta `changed: false`;
-- `cargo test --test mock_daemon` (client Rust → `install_hooks`, anteprima, installazione, tool sconosciuto
-  → 400) e `cargo check` del core Tauri;
-- interfaccia in Chromium con `agentctl desk-mock --no-hooks` (il finto daemon non mostra sessioni finché gli hook
-  non sono «installati», come il vero; scrive niente) e prove vitest (`firstRunStep`, store, token nascosto).
+Tested:
+- real daemon (`agentctl serve`, Linux) with a temporary `CLAUDE_CONFIG_DIR` that already had a theme and a user's
+  `Stop` hook: the preview doesn't write; the installation writes, makes the `.bak` backup, keeps the user's theme and
+  hook, state `installed`; the second time `changed: false`;
+- `cargo test --test mock_daemon` (Rust client → `install_hooks`, preview, installation, unknown tool
+  → 400) and `cargo check` of the Tauri core;
+- UI in Chromium with `agentctl desk-mock --no-hooks` (the fake daemon shows no sessions until the hooks
+  are “installed”, like the real one; it writes nothing) and vitest tests (`firstRunStep`, store, hidden token).
 
-Non verificato: la finestra Tauri nativa (comando `install_hooks`, apertura della vista estesa, salvataggio di
-`serve` dal pulsante); il passaggio dalla demo al daemon vero dentro l'app; macchina pulita (passo 5); macOS e
-Windows 11; Codex (hook e fiducia); il microfono (solo una riga che dice che è facoltativo). Dal browser
-(`npm run dev`) con un daemon vero `/hooks/v1` è solo sul socket unix, non sul loopback: l'installazione non funziona da lì
-(non provato quale errore dia); si prova con `desk-mock`.
+Not verified: the native Tauri window (`install_hooks` command, opening the expanded view, saving
+`serve` from the button); moving from the demo to the real daemon inside the app; clean machine (step 5); macOS and
+Windows 11; Codex (hooks and trust); the microphone (only a line saying it is optional). From the browser
+(`npm run dev`) with a real daemon `/hooks/v1` is only on the unix socket, not on loopback: installing doesn't work from there
+(the error it gives wasn't tried); test it with `desk-mock`.
 
-#### Pulsante + (milestone 0.3, passo 2)
+#### + button (milestone 0.3, step 2)
 
-Nella vista estesa, «+» (accanto a ⚙) apre il pannello «Nuova sessione»: strumento (Claude Code o Codex), cartella
-(le cartelle recenti dall'albero, più un campo per il percorso completo) e «Apri un terminale». Il core Tauri
-(`open_session`) lancia `agentctl open-terminal --cwd CARTELLA -- claude|codex` (il comando della PR 23: nessuna
-shell, cartella e programma sono argomenti). **Riuscire vuol dire che il sistema ha avuto la richiesta di aprire la
-finestra**, non che lo strumento sia partito: la sessione compare nell'albero al primo hook, e la prima volta in una
-cartella nuova Claude può prima chiedere tema e fiducia (la scheda «non ha ancora risposto» del passo 1 lo dice).
+In the expanded view, “+” (next to ⚙) opens the “New session” panel: tool (Claude Code or Codex), folder
+(recent folders from the tree, plus a field for the full path) and “Open a terminal”. The Tauri core
+(`open_session`) launches `agentctl open-terminal --cwd FOLDER -- claude|codex` (PR 23's command: no
+shell, folder and program are arguments). **Succeeding means the system got the request to open the
+window**, not that the tool started: the session appears in the tree at the first hook, and the first time in a
+new folder Claude may first ask for theme and trust (step 1's silent-session card says so).
 
-Regole nel codice (`newSessionBlock`, `newSessionAgents`, con prove):
-- nella demo e nel browser il pannello si apre ma non fa niente, e dice perché (il core lo rifiuta comunque: 409);
-- uno strumento che il daemon non ha trovato è spento con «non trovato»; Codex è acceso ma segnato «da verificare»;
-- la cartella deve essere un percorso assoluto di una cartella esistente (controllo del core); nessun selettore
-  nativo di cartelle: serve un plugin in più che qui non c'è.
+Rules in the code (`newSessionBlock`, `newSessionAgents`, with tests):
+- in the demo and in the browser the panel opens but does nothing, and says why (the core refuses anyway: 409);
+- a tool the daemon didn't find is off with “not found”; Codex is on but marked “to be verified”;
+- the folder must be an absolute path of an existing folder (checked by the core); no native folder
+  picker: it needs one more plugin that isn't here.
 
-Provato, **su Linux, con Claude Code vero** (`agentctl serve` vero, Xvfb con xterm come terminale, cartella già fidata
-per non dover premere tasti): gli hook installati con l'endpoint del passo 4 (`outdated` → `installed`);
-`agentctl open-terminal --cwd … -- claude` esce con 0; la sessione compare dopo 1,0 s con `tracking: hooks` e
-`send: true`, `pendingRuns` vuoto; un invio diretto (`{"text": …, "submit": true}`) risponde `sent` e Claude risponde
-«ok». `cargo check` del core; prove vitest del pannello; interfaccia in Chromium (pannello bloccato nel browser).
+Tested, **on Linux, with real Claude Code** (real `agentctl serve`, Xvfb with xterm as terminal, folder already trusted
+so as not to press keys): hooks installed with step 4's endpoint (`outdated` → `installed`);
+`agentctl open-terminal --cwd … -- claude` exits with 0; the session appears after 1.0 s with `tracking: hooks` and
+`send: true`, empty `pendingRuns`; a direct send (`{"text": …, "submit": true}`) answers `sent` and Claude answers
+“ok”. `cargo check` of the core; vitest tests of the panel; UI in Chromium (panel blocked in the browser).
 
-Non verificato: il pulsante dentro la finestra Tauri nativa (comando `open_session` e sidecar `agentctl` inclusi);
-la cartella non fidata (domanda su tema e fiducia) aperta da qui; macOS (Terminal.app) e Windows 11 (Windows
-Terminal / console: il comando c'è dalla PR 23, mai provato lì); **«il messaggio arriva solo alla sessione scelta,
-con due candidate»**: provato con una sola sessione, non con due; Codex vero; un percorso con spazi o caratteri
-insoliti dal pannello; `agentctl run` dentro la nuova finestra presume il socket solito del daemon: con un socket
-personalizzato nelle impostazioni la sessione non si annuncia.
+Not verified: the button inside the native Tauri window (`open_session` command and `agentctl` sidecar included);
+the untrusted folder (theme and trust question) opened from here; macOS (Terminal.app) and Windows 11 (Windows
+Terminal / console: the command exists since PR 23, never tried there); **“the message reaches only the chosen session,
+with two candidates”**: tried with a single session, not two; real Codex; a path with spaces or unusual
+characters from the panel; `agentctl run` inside the new window assumes the daemon's usual socket: with a custom
+socket in the settings the session doesn't announce itself.
 
-#### Scegliere l'opzione di una domanda da Nidō (milestone 0.4, passo 6, invio diretto)
+#### Choosing a question's option from Nidō (milestone 0.4, step 6, direct send)
 
-Dopo la prova con Claude vero (sotto), l'ispettore può anche **premere** l'opzione di una domanda, ma solo per una
-sessione avviata con `agentctl run` (`capabilities.choose`, contratto 1.6). «Scegli» non invia niente: chiede
-una conferma («Premere l'opzione 2 («Beta») nella sessione X? Non si può annullare.») e solo «Sì, premi 2» manda
-`POST /desk/v1/nodes/{id}/choice` con **la domanda e le opzioni come la persona le ha viste** e il numero. Il daemon scrive **un solo
-tasto**, la cifra, senza Invio e senza incolla, e rifiuta (`not_sent`) ogni dubbio: la domanda o le sue opzioni sono cambiate (anche solo di ordine), l'opzione non
-è nell'elenco, c'è un'approvazione di uno strumento aperta o un altro nodo che aspetta (la stessa cifra approverebbe
-uno strumento), la sessione non è nostra o ha due terminali, la domanda non è «una domanda, una risposta» (un
-modulo con più domande o una domanda a scelta multipla: lì la cifra sposta la scheda o spunta una casella, e il
-tasto da solo non risponderebbe: `choose` resta `false` e non c'è il pulsante). Non c'è nessun invio alla finestra in primo piano né
-nessun secondo tentativo: se qualcosa non torna la domanda resta, e si risponde nello strumento. «Inviato» non dice
-che la domanda sia risolta: sparisce quando lo strumento la riporta.
+After the test with real Claude (below), the inspector can also **press** a question's option, but only for a
+session started with `agentctl run` (`capabilities.choose`, contract 1.6). Choosing sends nothing: it asks for
+a confirmation (press option 2, “Beta”, in session X? It can't be undone.) and only the confirmation sends
+`POST /desk/v1/nodes/{id}/choice` with **the question and options as the person saw them** and the number. The daemon writes **a single
+key**, the digit, without Enter and without paste, and refuses (`not_sent`) every doubt: the question or its options changed (even only in order), the option
+isn't in the list, there is an open tool approval or another waiting node (the same digit would approve
+a tool), the session isn't ours or has two terminals, the question isn't “one question, one answer” (a
+form with several questions or a multiple-choice question: there the digit moves the tab or ticks a box, and the
+key alone wouldn't answer: `choose` stays `false` and there is no button). There is no send to the foreground window nor
+any second attempt: if something doesn't add up the question stays, and you answer in the tool. “Sent” doesn't say
+the question is resolved: it disappears when the tool reports it.
 
-Provato **con Claude Code vero su Linux**, `agentctl run` dentro tmux (prova di tasto: Claude Code 2.1.352):
-- il tasto da solo, senza Invio, sceglie e conferma l'opzione: «2» → Beta, «1» → Alpha, e il modello risponde con
-  l'etichetta scelta (due volte, in due prove);
-- **due sessioni insieme, ognuna con la sua domanda** (via API del daemon, versione 1.6, `choose: true` per tutte e due):
-  una domanda sbagliata → `not_sent`; opzione 4 di 3 → `not_sent`; opzione 0 → 400; dopo i rifiuti entrambe aspettano
-  ancora; «2» alla B → `sent`: B risponde «Beta», **A aspetta ancora con il suo dialogo a schermo**; una seconda
-  pressione su B (niente aperto) → `not_sent`; «1» alla A → `sent`, A risponde «Alpha»;
-- vitest (store e regole), prove Go delle regole di rifiuto (`choice_test.go`) e del tasto (`run`), con la correzione
-  provata togliendo ogni regola.
+Tested **with real Claude Code on Linux**, `agentctl run` inside tmux (key test: Claude Code 2.1.352):
+- the key alone, without Enter, chooses and confirms the option: “2” → Beta, “1” → Alpha, and the model answers with
+  the chosen label (twice, in two tests);
+- **two sessions together, each with its question** (via the daemon's API, version 1.6, `choose: true` for both):
+  a wrong question → `not_sent`; option 4 of 3 → `not_sent`; option 0 → 400; after the refusals both still
+  wait; “2” to B → `sent`: B answers “Beta”, **A still waits with its dialog on screen**; a second
+  press on B (nothing open) → `not_sent`; “1” to A → `sent`, A answers “Alpha”;
+- vitest (store and rules), Go tests of the refusal rules (`choice_test.go`) and of the key (`run`), with the fix
+  proven by removing each rule.
 
-Non verificato: domande con **più parti** o a **scelta multipla** (si leggono e si copiano, non si premono: la
-regola è provata con una sessione finta, non con Claude vero); domande con **più di 9 opzioni** (il pulsante c'è solo fino a 9: un tasto solo); l'opzione «Type something else» del
-dialogo (non è nell'elenco e non si preme); una pressione mentre la persona digita nel terminale (la cifra finirebbe
-nel testo: il daemon non vede cosa c'è sullo schermo, vede solo che la domanda è ancora aperta nell'albero); la corsa
-tra la risposta nello strumento e il clic su «Sì»; altre versioni di Claude Code (il tasto dipende da come disegna il
-dialogo); Codex; macOS e Windows; la finestra Tauri nativa; il comando `choose_option` dall'app vera.
+Not verified: questions with **several parts** or **multiple choice** (they can be read and copied, not pressed: the
+rule is tested with a fake session, not with real Claude); questions with **more than 9 options** (the button exists only up to 9: a single key); the dialog's “Type something else”
+option (it isn't in the list and isn't pressed); a press while the person types in the terminal (the digit would end up
+in the text: the daemon doesn't see what is on screen, it only sees that the question is still open in the tree); the race
+between answering in the tool and clicking to confirm; other versions of Claude Code (the key depends on how it draws the
+dialog); Codex; macOS and Windows; the native Tauri window; the `choose_option` command from the real app.
 
-#### Domande (milestone 0.4, passo 6, parte di lettura)
+#### Questions (milestone 0.4, step 6, reading part)
 
-Quando una sessione fa una domanda con delle opzioni (`AskUserQuestion` di Claude Code), l'ispettore (clic sul nodo
-che ti aspetta) la mostra leggibile: la domanda, poi le opzioni **numerate come nel dialogo dello strumento**
-(`questionView`, con prove), ognuna con il suo «Copia», più «Copia domanda e opzioni». **Nidō non invia la scelta**:
-si risponde nello strumento, premendo il numero (D-B). Per una domanda con più parti o con risposta libera il daemon
-manda `kind: input` senza opzioni: l'ispettore lo dice e rimanda allo strumento.
+When a session asks a question with options (Claude Code's `AskUserQuestion`), the inspector (click on the node
+that is waiting for you) shows it readably: the question, then the options **numbered as in the tool's dialog**
+(`questionView`, with tests), each with its “Copy”, plus a button to copy question and options. **Nidō doesn't send the choice**:
+you answer in the tool, pressing the number (D-B). For a question with several parts or a free answer the daemon
+sends `kind: input` without options: the inspector says so and refers you to the tool.
 
-Niente cambia nel contratto: `attention.title` è la domanda, `attention.detail` ha un'opzione per riga come
-«etichetta — descrizione» (tagliato a 2000 caratteri: se finisce con «…» l'app avvisa che l'ultima può mancare).
-Il titolo arriva dal daemon con la prima lettera minuscola. Dopo la review di Codex il daemon rende ogni opzione **una riga sola**:
-un a capo dentro un'etichetta o una descrizione diventa uno spazio e un'opzione senza testo diventa «(no text)», così i numeri
-mostrati sono quelli del dialogo dello strumento (prova `TestQuestionOptionsStayOneLineEach`, che falla senza la correzione).
+Nothing changes in the contract: `attention.title` is the question, `attention.detail` has one option per line as
+“label — description” (cut to 2000 characters: if it ends with “…” the app warns that the last one may be missing).
+The title arrives from the daemon with a lowercase first letter. After Codex's review the daemon makes each option **a single line**:
+a line break inside a label or a description becomes a space and an option without text becomes “(no text)”, so the numbers
+shown are those of the tool's dialog (test `TestQuestionOptionsStayOneLineEach`, which fails without the fix).
 
-Provato **con Claude Code vero su Linux** (`agentctl serve` vero, Xvfb con xterm, `agentctl open-terminal`): chiesto
-via invio diretto di fare una domanda con due opzioni, dopo 3 s il nodo è `needs_attention` con `kind: question`,
-titolo «which test style do you prefer?», `detail` «Table-driven — one table, many cases» e «One test per case — Each
-case gets its own separate test», `context` «question · 1 of 1»; l'evento `needs_you` con `reason: question` è nella
-storia. Vitest sulle regole; interfaccia in Chromium con il daemon finto.
+Tested **with real Claude Code on Linux** (real `agentctl serve`, Xvfb with xterm, `agentctl open-terminal`): asked
+via direct send to ask a question with two options, after 3 s the node is `needs_attention` with `kind: question`,
+title “which test style do you prefer?”, `detail` “Table-driven — one table, many cases” and “One test per case — Each
+case gets its own separate test”, `context` “question · 1 of 1”; the `needs_you` event with `reason: question` is in the
+history. Vitest on the rules; UI in Chromium with the fake daemon.
 
-Non verificato: **l'invio diretto della scelta** (D-B: serve prima una prova che dica quale tasto arriva dove, e il
-codice non c'è); la domanda con più parti con Claude vero (il daemon la manda come `input` per costruzione, non
-l'ho vista); domande di Codex; la finestra Tauri nativa; il tasto «Copia» negli appunti veri (macOS, Windows).
+Not verified: **direct send of the choice** (D-B: a test saying which key arrives where is needed first, and the
+code isn't there); a multi-part question with real Claude (the daemon sends it as `input` by construction, I haven't
+seen it); Codex questions; the native Tauri window; the “Copy” button on real clipboards (macOS, Windows).
 
-#### Riepilogo «Cosa è successo mentre ero via?» (milestone 0.4, passo 4)
+#### “What happened while I was away?” summary (milestone 0.4, step 4)
 
-In cima al pannello «Oggi» c'è il riepilogo. È composto **da regole** (D-C: nessun modello, niente esce dal
-computer) dagli eventi che il daemon ricorda (`summarize`, con prove) e nomina solo ciò che gli eventi contengono:
-lavori finiti per progetto, permessi e domande chiesti, fermate per errore, permessi chiusi (approvati, negati,
-scaduti, risolti nello strumento), sotto-agenti finiti, sessioni chiuse. Senza eventi dice che non è successo niente.
-**Chi ti aspetta ancora** si legge dall'albero di adesso, non dagli eventi: una domanda vecchia può avere già risposta.
-Non c'è nessun costo: il costo di «lavoro finito» è quello di tutta la sessione fino a lì, e sommarli lo conterebbe
-due volte.
+At the top of the “Today” panel there is the summary. It is composed **by rules** (D-C: no model, nothing leaves the
+computer) from the events the daemon remembers (`summarize`, with tests) and names only what the events contain:
+work finished per project, permissions and questions asked, stops for errors, permissions closed (approved, denied,
+expired, resolved in the tool), sub-agents finished, sessions closed. Without events it says nothing happened.
+**Who is still waiting for you** is read from the current tree, not from events: an old question may already be answered.
+There are no costs: the cost of “work finished” is that of the whole session up to then, and adding them would count it
+twice.
 
-Il periodo si sceglie: «da quando ero via», «ultima ora» o «da quando il daemon è acceso». «Via» vuol dire la finestra
-di Nidō senza il focus (o nascosta) per almeno un minuto; il riepilogo parte da lì. Il limite: la pillola sta sempre
-in vista, quindi «via» dice «non hai usato Nidō», non «non hai guardato». Per questo il periodo si può cambiare. Il
-riepilogo chiede al daemon i suoi eventi per conto suo (fino a 500), senza i filtri del pannello; se l'anello si è
-riempito dice che i più vecchi mancano.
+The period can be chosen: “since I was away”, “last hour” or “since the daemon started”. “Away” means the Nidō window
+without focus (or hidden) for at least a minute; the summary starts from there. The limit: the pill is always
+in view, so “away” says “you didn't use Nidō”, not “you didn't look”. That is why the period can be changed. The
+summary asks the daemon for its events on its own (up to 500), without the panel's filters; if the ring filled
+up it says older ones are missing.
 
-**Si legge solo se lo chiedi** (D-D: la voce solo a richiesta). Il pulsante «Leggi il riepilogo» manda al motore vocale
-(`voice_read_text`, un comando nuovo del core) le stesse righe che vedi, una frase ciascuna, più l'avviso «eventi più
-vecchi scartati» quando c'è. Nessuna lettura parte da sola. È una frase sul progetto, non un annuncio di stato né la
-risposta di un agente: l'avatar non si anima, «Zitto» la ferma (lo stesso stop del resto). Con la voce spenta o il
-motore non pronto il pulsante è disattivato e dice perché. Come ogni risposta parlata, in modo silenzioso non si sente.
-Il testo è al massimo 4000 caratteri; vuoto o più lungo → errore 400.
+**It is read only if you ask** (D-D: voice only on request). The “Read the summary” button sends the voice engine
+(`voice_read_text`, a new core command) the same lines you see, one sentence each, plus the notice that older events
+were discarded when there is one. No reading starts by itself. It is a sentence about the project, not a status announcement nor an
+agent's answer: the avatar doesn't animate, “Quiet” stops it (the same stop as the rest). With voice off or the
+engine not ready the button is disabled and says why. Like every spoken reply, in silent mode it isn't heard.
+The text is at most 4000 characters; empty or longer → 400 error.
 
-Provato: vitest (regole, conteggi, nome dei progetti, chi aspetta dall'albero, nessun costo, finestra «via» da un
-minuto, richiesta con `since` e limite 500 senza toccare la lista del pannello); interfaccia in Chromium con il daemon
-finto (periodi «ultima ora» e «da quando il daemon è acceso»). Non verificato: la finestra Tauri nativa (i
-segnali di focus e di visibilità del webview); il periodo «da quando ero via» con una persona che sta davvero
-lontana; eventi di sessioni vere; la lettura ad alta voce con un motore vero (Piper) e le cuffie: provata solo con la voce finta (vitest, Chromium con il pulsante disattivato perché senza motori) e con `cargo test` (il comando manda la frase al motore finto, rifiuta testo vuoto o troppo lungo, non fa niente senza voce pronta).
+Tested: vitest (rules, counts, project names, who is waiting from the tree, no costs, one-minute “away”
+window, request with `since` and limit 500 without touching the panel's list); UI in Chromium with the fake
+daemon (periods “last hour” and “since the daemon started”). Not verified: the native Tauri window (the webview's
+focus and visibility signals); the “since I was away” period with a person really
+away; events of real sessions; reading aloud with a real engine (Piper) and headphones: tested only with the fake voice (vitest, Chromium with the button disabled because there are no engines) and with `cargo test` (the command sends the sentence to the fake engine, refuses empty or too long text, does nothing without a ready voice).
 
-#### Totale della spesa (milestone 0.4, passo 5): tolto il 18 dicembre 2026
+#### Spend total (milestone 0.4, step 5): removed on 18 December 2026
 
-> **Non più nella UI.** Per decisione del responsabile (18 dicembre 2026) l'app non mostra più nessuna cifra in dollari:
-> molti utenti hanno un abbonamento e non pagano a consumo, quindi la stima è fuorviante. `SpendLine`, il costo per nodo
-> e i relativi helper sono stati rimossi; il daemon continua a mandare `costUsd` e `costExact` nel contratto. Il testo
-> qui sotto è la storia di quello che c'era e delle prove di allora, non il comportamento attuale.
+> **No longer in the UI.** By the maintainer's decision (18 December 2026) the app no longer shows any dollar figure:
+> many users have a subscription and don't pay per use, so the estimate is misleading. `SpendLine`, the cost per node
+> and the related helpers were removed; the daemon keeps sending `costUsd` and `costExact` in the contract. The text
+> below is the history of what was there and of the tests of that time, not the current behavior.
 
-In cima alla lista (vista estesa) una riga dice la **spesa stimata delle sessioni in elenco**: la somma dei costi delle
-sessioni (che già comprendono i subagenti). È una stima dai token e dal prezzo del modello, non una fattura. La riga
-non nasconde cosa manca (`costTotals`, con prove):
-- «≥ $X» quando almeno una sessione ha un modello senza prezzo noto (`costExact: false` in un suo nodo): la cifra è un minimo;
-- «N con prezzo del modello non noto» per le sessioni con una cifra parziale;
-- «N senza dati» per quelle senza prezzo e senza niente contato: valgono zero nella somma ma non si leggono come
-  «$0»; se sono tutte così, il totale è «n/d».
+At the top of the list (expanded view) a line says the **estimated spend of the listed sessions**: the sum of the sessions'
+costs (which already include subagents). It is an estimate from tokens and model price, not a bill. The line
+doesn't hide what is missing (`costTotals`, with tests):
+- “≥ $X” when at least one session has a model without a known price (`costExact: false` in one of its nodes): the figure is a minimum;
+- “N with unknown model price” for sessions with a partial figure;
+- “N without data” for those without a price and nothing counted: they are worth zero in the sum but don't read as
+  “$0”; if they are all like that, the total is “n/a”.
 
-Il totale riguarda le sessioni nell'albero ora (anche quelle chiuse da poco), non «oggi»: l'albero non conserva le sessioni
-oltre pochi minuti dalla chiusura e niente va su disco (D-A). Per questo la riga dice «in elenco».
+The total concerns the sessions in the tree now (also recently closed ones), not “today”: the tree doesn't keep sessions
+beyond a few minutes after closing and nothing goes to disk (D-A). That is why the line says “listed”.
 
-Provato: vitest (somma, parziale, senza dati, numero non valido), interfaccia in Chromium con il daemon finto
-(«≥ $1,02 · 1 con prezzo del modello non noto»). Non verificato: la finestra Tauri nativa; costi di sessioni vere con
-un modello senza prezzo (nel daemon vero `costExact` resta `true` finché il modello è noto: l'unico caso a `false` che
-abbiamo visto è nel mock); una somma con valute o prezzi diversi dal listino del daemon.
+Tested: vitest (sum, partial, no data, invalid number), UI in Chromium with the fake daemon
+(“≥ $1.02 · 1 with unknown model price”). Not verified: the native Tauri window; costs of real sessions with
+a model without a price (in the real daemon `costExact` stays `true` as long as the model is known: the only `false` case we
+saw is in the mock); a sum with currencies or prices different from the daemon's price list.
 
-#### Pannello «Oggi» (milestone 0.4, passo 3)
+#### “Today” panel (milestone 0.4, step 3)
 
-Nella vista estesa, «◷» (accanto a «+») apre «Oggi»: gli eventi che il daemon ha in memoria, dal più recente, con
-filtro per tipo e per sessione e ricerca di testo. Dal 22 dicembre 2026 si apre sul riepilogo e sugli ultimi 8
-eventi principali; l'elenco completo con i filtri è dietro «Tutti, con ricerca». Il core Tauri (`desk_history`) chiama `GET /desk/v1/history`
-(contratto 1.5) e il daemon fa il filtro: il pannello non tiene una copia sua. Si aggiorna quando arriva un
-evento nuovo.
+In the expanded view, “◷” (next to “+”) opens “Today”: the events the daemon has in memory, most recent first, with
+filters by type and session and text search. Since 22 December 2026 it opens on the summary and the last 8
+main events; the full list with filters is behind “All, with search”. The Tauri core (`desk_history`) calls `GET /desk/v1/history`
+(contract 1.5) and the daemon does the filtering: the panel keeps no copy of its own. It updates when a new
+event arrives.
 
-Dice sempre da dove parte: «dal HH:MM, da quando il daemon è acceso, niente è salvato su disco» (decisione D-A), e se
-l'anello si è riempito (`complete: false`) dice che i più vecchi sono stati scartati. Mostra solo ciò che c'è negli
-eventi (titolo, dettaglio, cartella): niente è aggiunto o dedotto. Un daemon senza l'endpoint (404/405) dà un
-messaggio a parte.
+It always says where it starts from: “since HH:MM, when the daemon started, nothing is saved to disk” (decision D-A), and if
+the ring filled up (`complete: false`) it says the older ones were discarded. It shows only what is in the
+events (title, detail, folder): nothing is added or inferred. A daemon without the endpoint (404/405) gives a
+separate message.
 
-Provato: prove vitest dei calcoli (`historyRows`, `historyNote`, `historySessionOptions`) e dello store (solo l'ultima
-risposta chiesta vale, daemon vecchio); `cargo test` del client (costruzione dell'URL, caratteri speciali);
-`cargo check` del core; interfaccia in Chromium con il daemon finto (64 eventi; filtro per tipo: 12 di 12).
+Tested: vitest tests of the computations (`historyRows`, `historyNote`, `historySessionOptions`) and of the store (only the last
+requested answer counts, old daemon); `cargo test` of the client (URL building, special characters);
+`cargo check` of the core; UI in Chromium with the fake daemon (64 events; filter by type: 12 of 12).
 
-Non verificato: il pannello nella finestra Tauri nativa (comando `desk_history` incluso); con un daemon vero e
-sessioni vere (solo con il finto); l'ordine con più sessioni vere; il tetto di 500 eventi su una giornata di lavoro;
-la ricerca dopo un riavvio del daemon (la lista riparte da zero, com'è deciso).
+Not verified: the panel in the native Tauri window (`desk_history` command included); with a real daemon and
+real sessions (only with the fake one); the order with several real sessions; the 500-event cap over a day's work;
+search after a daemon restart (the list starts from zero, as decided).
 
-#### Finestra Tauri nativa su Linux (Ubuntu 24.04)
+#### Native Tauri window on Linux (Ubuntu 24.04)
 
-Prova del 18 dicembre nello stesso container, dopo aver installato le dipendenze con `apt`
+Test of 18 December in the same container, after installing the dependencies with `apt`
 (`libwebkit2gtk-4.1-dev` 2.52, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`,
-`libxdo-dev`, `xvfb`, `xfwm4`, `xdotool`, `wmctrl`, `x11-utils`, `xmessage`). Compilata con
-`npm run build:linux` (debug, `.deb` incluso).
+`libxdo-dev`, `xvfb`, `xfwm4`, `xdotool`, `wmctrl`, `x11-utils`, `xmessage`). Built with
+`npm run build:linux` (debug, `.deb` included).
 
-- `npm run test:linux` **passa**: focus, ricentraggio, apertura, trascinamento, Esc, clic esterno e
-  schermo intero su XFCE (xfwm4) sotto Xvfb. Serve un locale UTF-8 (`LANG=C.UTF-8`): con il locale
-  predefinito del container `xdotool` non trova il titolo «Nidō» e il test scade.
-- L'app nativa collegata al daemon vero (`daemonMode: external` e `socketPath` nelle impostazioni,
-  in `dev.nido.desktop/settings.json`) mostra la conversazione in corso e una sessione con
-  errore. Senza `socketPath`, in modalità `external` l'app usa il socket dove ascolta `serve` (come dice
-  `agentctl desk-socket`): prima usava quello del mock e mostrava sessioni inventate senza dirlo.
-- **Wayland** (Weston 13 headless, `GDK_BACKEND=wayland`): l'app parte e mostra le due sessioni, ma la
-  pillola non è al centro in alto: la posiziona il compositore (nella prova, sotto la barra, a
-  destra). Sempre in primo piano e centratura non sono verificabili su Wayland con questa
-  impostazione. Con `arboard` gli appunti ripiegano sul protocollo X11.
-- **Più monitor**: non provato. Xvfb non offre monitor virtuali via RandR, e due schermi X uniti con
-  Xinerama non sono due monitor per GTK. Serve un server con più uscite (per esempio Xorg con il
-  driver dummy) o una macchina reale.
-- **Non provato**: installazione del `.deb` su una macchina pulita, schermo reale, GPU.
+- `npm run test:linux` **passes**: focus, recentering, opening, dragging, Esc, outside click and
+  full screen on XFCE (xfwm4) under Xvfb. It needs a UTF-8 locale (`LANG=C.UTF-8`): with the container's
+  default locale `xdotool` doesn't find the “Nidō” title and the test times out.
+- The native app connected to the real daemon (`daemonMode: external` and `socketPath` in the settings,
+  in `dev.nido.desktop/settings.json`) shows the ongoing conversation and a session with
+  an error. Without `socketPath`, in `external` mode the app uses the socket where `serve` listens (as
+  `agentctl desk-socket` says): before it used the mock's and showed invented sessions without saying so.
+- **Wayland** (headless Weston 13, `GDK_BACKEND=wayland`): the app starts and shows the two sessions, but the
+  pill isn't at the top center: the compositor positions it (in the test, below the bar, on the
+  right). Always on top and centering can't be verified on Wayland with this
+  setup. With `arboard` the clipboard falls back to the X11 protocol.
+- **Multiple monitors**: not tested. Xvfb offers no virtual monitors via RandR, and two X screens joined with
+  Xinerama aren't two monitors for GTK. It needs a server with several outputs (for example Xorg with the
+  dummy driver) or a real machine.
+- **Not tested**: installing the `.deb` on a clean machine, real screen, GPU.
 
-#### Verso la 0.2 · Debian 13 amd64 · Tauri e XFCE su X11
+#### Towards 0.2 · Debian 13 amd64 · Tauri and XFCE on X11
 
-Build di debug locale basata su `7560a9b` con le modifiche Linux, versione interna
-`0.1.0`. Debian accetta `nido` come identificatore del pacchetto. Il menu e la finestra
-mostrano Nidō. Verificati nome e checksum del pacchetto, eseguiti i binari estratti
-senza installazione di sistema. Nel cloud GTK e WebKitGTK sono stati estratti in una
-directory privata adattando il percorso dei processi WebKit. Il test usa Xvfb a
-1280×800, Xfwm4 e compositing WebKit disattivato solo nel test.
+Local debug build based on `7560a9b` with the Linux changes, internal version
+`0.1.0`. Debian accepts `nido` as the package identifier. The menu and the window
+show Nidō. Package name and checksum verified, extracted binaries run
+without a system installation. In the cloud GTK and WebKitGTK were extracted into a
+private directory adapting the path of the WebKit processes. The test uses Xvfb at
+1280×800, Xfwm4 and WebKit compositing disabled only in the test.
 
-- Il core avvia il proprio `agentctl desk-mock` e la richiesta sul socket restituisce
-  le sessioni simulate. Il test grafico usa un secondo avvio con mock esterno rallentato.
-- Con una finestra di sfondo attiva, la pillola si centra senza prendere il focus.
-  Il clic sulla freccia apre il pannello a 420×540. Sblocco e trascinamento spostano
-  il centro di 140 pixel verso destra e la finestra di 120 pixel verso il basso.
-  Xfwm4 può ignorare la riduzione durante il trascinamento. Il trasporto Linux
-  ricontrolla le dimensioni dopo lo spostamento. Con la correzione dello scatto,
-  il contenitore GTK torna a 420×52 e la zona cliccabile a 178×52 nel mock lento.
-- Su X11 il ridimensionamento e il riposizionamento separati spostavano gli avatar
-  per alcuni fotogrammi. La finestra mantiene la larghezza del pannello e GTK
-  ritaglia la parte visibile e cliccabile. In tre cicli con Esc, su 720 campioni
-  per build, il centro dei pixel arancioni del gufo passava da circa 596 a 473
-  o 717 pixel. Dopo la correzione resta tra 594 e 599. Il test X11 controlla
-  che durante la chiusura il bordo sinistro resti fermo e che ai due lati della
-  pillola il puntatore raggiunga la finestra sottostante. Una prova di ricentraggio
-  sotto carico è fallita. Due ripetizioni consecutive del test finale sono riuscite.
-- Riapertura, blocco al centro, Esc e primo clic sulla finestra sottostante riusciti.
-  Con la finestra di sfondo a schermo intero la pillola rimane visibile sotto il
-  puntatore e il focus rimane alla finestra di sfondo.
-- `go vet ./...` e `go test ./...` superati senza adattamenti esterni. Su Linux il
-  rilevamento della cartella usa procfs. Le prove con un processo simulato usano
-  la sintassi di util-linux e le prove dei permessi impostano il modo iniziale.
-  Superati anche 90 test Vitest, il controllo Svelte e 45 test Rust del workspace Tauri.
-- Restano da verificare installazione su un sistema pulito, più monitor, Wayland,
-  voce e sessioni vere. Per ripetere la prova sul binario estratto, passare a
-  `npm run test:linux --` il percorso assoluto di `usr/bin/nido`.
+- The core starts its own `agentctl desk-mock` and the request on the socket returns
+  the simulated sessions. The graphical test uses a second start with a slowed external mock.
+- With a background window active, the pill centers without taking focus.
+  Clicking the arrow opens the panel at 420×540. Unlocking and dragging move
+  the center 140 pixels right and the window 120 pixels down.
+  Xfwm4 can ignore the shrink during dragging. The Linux transport
+  rechecks the size after the move. With the jump fix,
+  the GTK container returns to 420×52 and the clickable area to 178×52 in the slow mock.
+- On X11 separate resizing and repositioning moved the avatars
+  for a few frames. The window keeps the panel's width and GTK
+  clips the visible and clickable part. In three cycles with Esc, over 720 samples
+  per build, the center of the owl's orange pixels went from about 596 to 473
+  or 717 pixels. After the fix it stays between 594 and 599. The X11 test checks
+  that during closing the left edge stays still and that on both sides of the
+  pill the pointer reaches the window below. A recentering test
+  under load failed. Two consecutive repetitions of the final test succeeded.
+- Reopening, lock at center, Esc and first click on the window below succeeded.
+  With the background window full screen the pill stays visible under the
+  pointer and focus stays with the background window.
+- `go vet ./...` and `go test ./...` passed without external adaptations. On Linux the
+  folder detection uses procfs. The tests with a simulated process use
+  util-linux syntax and the permission tests set the initial mode.
+  Also passed: 90 Vitest tests, the Svelte check and 45 Rust tests of the Tauri workspace.
+- Still to verify: installation on a clean system, multiple monitors, Wayland,
+  voice and real sessions. To repeat the test on the extracted binary, pass to
+  `npm run test:linux --` the absolute path of `usr/bin/nido`.
 
-#### Verso la 0.2 · `7560a9b` · Chrome e mock HTTP
+#### Towards 0.2 · `7560a9b` · Chrome and HTTP mock
 
-- `npm run check` senza errori o avvisi, `npm test` con 90 test superati e
-  `npm run build` riuscita. Compilato `agentctl` dallo stesso commit.
-- Con `agentctl desk-mock --speed 0.1 --addr 127.0.0.1:7352` su socket dedicato e
-  `DESK_HTTP=http://127.0.0.1:7352 npm run dev -- --port 1431`, aprire
-  `http://127.0.0.1:1431/?view=pill`. Con «Mostra sessioni» attivo, Invio apre
-  ed Esc riduce. Il focus resta sul pulsante. Anche apertura con clic e «Riduci»
-  funzionano. Il primo tentativo di togliere la spunta a «Fissa in alto al centro»
-  subito dopo l’apertura non ha cambiato lo stato. A pannello aperto i clic successivi
-  hanno tolto e ripristinato la spunta. Ripetere su Mac durante e dopo l’animazione.
-- Go 1.26.12, `go vet ./...` riuscito. In `go test ./...` quattro test falliti.
-  Con `umask 0022` al posto di `0077` passano `TestDeckStatusLineAddAndRemove`
-  e `TestInstallClaude`. Per `TestLiveSessionsFindsAHandStartedClaude` e
-  `TestWatchedHandStartedSession` è stato necessario tradurre la chiamata BSD a
-  `script` in `script -q -c` e sostituire `/usr/sbin/lsof` con `/usr/bin/lsof`
-  tramite `go test -overlay`. Con questi adattamenti temporanei passano i pacchetti
-  claude e daemon. I test simulano il processo Claude con sleep.
-- Mancano Claude Code e la directory locale delle sessioni di Codex in questo ambiente.
-  Restano da verificare su Tauri il focus tra app, il primo clic esterno dopo la riduzione,
-  il trascinamento tra monitor, il ricentraggio e il passaggio tra Spaces a schermo intero.
+- `npm run check` without errors or warnings, `npm test` with 90 tests passed and
+  `npm run build` successful. `agentctl` built from the same commit.
+- With `agentctl desk-mock --speed 0.1 --addr 127.0.0.1:7352` on a dedicated socket and
+  `DESK_HTTP=http://127.0.0.1:7352 npm run dev -- --port 1431`, open
+  `http://127.0.0.1:1431/?view=pill`. With the show-sessions button focused, Enter opens
+  and Esc collapses. Focus stays on the button. Opening by click and “Collapse” also
+  work. The first attempt to untick “Pin to top center”
+  right after opening didn't change the state. With the panel open the following clicks
+  removed and restored the tick. Repeat on a Mac during and after the animation.
+- Go 1.26.12, `go vet ./...` successful. In `go test ./...` four tests failed.
+  With `umask 0022` instead of `0077`, `TestDeckStatusLineAddAndRemove`
+  and `TestInstallClaude` pass. For `TestLiveSessionsFindsAHandStartedClaude` and
+  `TestWatchedHandStartedSession` it was necessary to translate the BSD call to
+  `script` into `script -q -c` and replace `/usr/sbin/lsof` with `/usr/bin/lsof`
+  through `go test -overlay`. With these temporary adaptations the
+  claude and daemon packages pass. The tests simulate the Claude process with sleep.
+- Claude Code and Codex's local sessions directory are missing in this environment.
+  Still to verify on Tauri: focus between apps, the first outside click after collapsing,
+  dragging between monitors, recentering and moving between full-screen Spaces.
 
-#### Prove precedenti
+#### Earlier tests
 
-- `npm run build`, `npm run check` (svelte-check, 0 errori), `npm test` (vitest: ordinamento, timer,
-  costo, capacità, pose, copie della pixel art).
-- `cargo test --workspace` e `cargo clippy --workspace --all-targets` in `src-tauri/`, compreso
-  `AGENTCTL=… cargo test --test mock_daemon` contro `agentctl desk-mock` vero (socket e HTTP:
-  tree, focus-target, text, 404, permesso approvato e poi `409`).
-- `cargo check --target x86_64-pc-windows-msvc` della crate `desk-client` (il codice del socket
-  unix per Windows compila).
-- `node scripts/build-sidecar.mjs --all`: agentctl compilato per tutte e sei le triple.
-- L'app Tauri vera sotto Xvfb: sidecar avviato, collegamento sul socket, clic su "Approva" (il
-  permesso si chiude nel mock), vista compatta con finestra ridimensionata, riavvio del sidecar dopo
-  un `kill -9` e riconnessione automatica, adozione di un mock già attivo.
-- Screenshot con Playwright della UI servita da Vite e collegata al mock in HTTP
+- `npm run build`, `npm run check` (svelte-check, 0 errors), `npm test` (vitest: sorting, timers,
+  cost, capabilities, poses, pixel art copies).
+- `cargo test --workspace` and `cargo clippy --workspace --all-targets` in `src-tauri/`, including
+  `AGENTCTL=… cargo test --test mock_daemon` against a real `agentctl desk-mock` (socket and HTTP:
+  tree, focus-target, text, 404, permission approved and then `409`).
+- `cargo check --target x86_64-pc-windows-msvc` of the `desk-client` crate (the unix socket
+  code for Windows compiles).
+- `node scripts/build-sidecar.mjs --all`: agentctl built for all six triples.
+- The real Tauri app under Xvfb: sidecar started, connection on the socket, click on “Approve” (the
+  permission closes in the mock), compact view with resized window, sidecar restart after
+  a `kill -9` and automatic reconnection, adoption of an already running mock.
+- Screenshots with Playwright of the UI served by Vite and connected to the mock over HTTP
   (`npm run screenshots`), in `docs/screenshots/`.
 
-### Windows 11 in macchina virtuale
+### Windows 11 in a virtual machine
 
-Il 19 dicembre, Windows 11 (10.0.26300) x86_64 in UTM, sorgenti di `main` `77534bd`, senza le
-funzioni voce. `npm ci`, `npm run sidecar` e `tauri build --debug --no-bundle` finiscono senza
-errori. L'app si apre; con «Usa i miei agenti» avvia `agentctl serve` e si collega sul socket unix
-(«Collegato»). Claude Code non era installato: la scheda di primo avvio dice che non lo trova.
-Al primo avvio il firewall di Windows ha chiesto il permesso per `agentctl`, per il listener di
-rete `:7352`.
+On 19 December, Windows 11 (10.0.26300) x86_64 in UTM, sources of `main` `77534bd`, without the
+voice features. `npm ci`, `npm run sidecar` and `tauri build --debug --no-bundle` finish without
+errors. The app opens; with “Use my agents” it starts `agentctl serve` and connects on the unix socket
+(“Connected”). Claude Code wasn't installed: the first-run card says it can't find it.
+At first start the Windows firewall asked for permission for `agentctl`, for the network
+listener `:7352`.
 
-Con `--network-opt-in` (stesso Windows, solo il daemon, cartelle dati di prova): senza
-`deviceAddr` ascolta solo su `127.0.0.1`; con `deviceAddr` in `config.json` apre quella porta;
-senza l'opzione prova ad aprire `:7352` su tutte le interfacce. L'app intera con l'opzione non è
-stata ricompilata là.
+With `--network-opt-in` (same Windows, daemon only, test data folders): without
+`deviceAddr` it listens only on `127.0.0.1`; with `deviceAddr` in `config.json` it opens that port;
+without the option it tries to open `:7352` on all interfaces. The whole app with the option wasn't
+rebuilt there.
 
-### Windows 11 in macchina virtuale: prove con Claude Code e RSCode (19 dicembre 2026)
+### Windows 11 in a virtual machine: tests with Claude Code and RSCode (19 December 2026)
 
-**È una macchina virtuale, non il PC di lavoro**, e l'editor è **RSCode, non VS Code**: un esito qui non prova che in VS
-Code vada allo stesso modo. Sono le prove di [docs/windows-prove.md](../docs/windows-prove.md), con cartelle e messaggi
-sintetici.
+**It is a virtual machine, not the work PC**, and the editor is **RSCode, not VS Code**: an outcome here doesn't prove it goes
+the same way in VS Code. These are the tests of [docs/windows-prove.md](../docs/windows-prove.md), with synthetic
+folders and messages.
 
-| Cosa | Versione |
+| What | Version |
 | --- | --- |
-| Windows | 11 Home 10.0.26300, x86_64, in UTM; 1920 × 1200, scala 125% |
-| Nidō | `main` `b8b6508`, build di debug senza voce |
-| Claude Code (riga di comando) | 2.1.353 |
-| Plugin Claude Code | 2.1.353, da Open VSX |
+| Windows | 11 Home 10.0.26300, x86_64, in UTM; 1920 × 1200, scale 125% |
+| Nidō | `main` `b8b6508`, debug build without voice |
+| Claude Code (command line) | 2.1.353 |
+| Claude Code plugin | 2.1.353, from Open VSX |
 | Editor | RSCode 1.151.0.4 |
-| Terminale | Windows Terminal 1.25.3521.0 con PowerShell 5.1 |
+| Terminal | Windows Terminal 1.25.3521.0 with PowerShell 5.1 |
 
-La tastiera e parte dei movimenti del puntatore erano simulati da uno script nella macchina virtuale. I due «Approva» li
-ha premuti il manutentore.
+The keyboard and part of the pointer movements were simulated by a script in the virtual machine. The two “Approve” were
+pressed by the maintainer.
 
-| # | Esito | Note |
+| # | Outcome | Notes |
 | --- | --- | --- |
-| 1 | ok | `npm ci`, sidecar e build finiscono senza errori (circa 7 minuti). |
-| 2 | ok | La pillola sta sopra le altre finestre. |
-| 3 | ok | «Usa i miei agenti» porta a «Collegato»; Claude Code viene trovato. |
-| 4 | ok | Anteprima, copia di riserva, hook scritti. |
-| 5 | ok | Il + apre Windows Terminal e la sessione compare. |
-| 6 | ok | Con l'altro terminale davanti il messaggio arriva una volta ad `alfa`, nessuna a `beta`. |
-| 7 | ok | Chiusa la sessione, la bozza resta, nessuno la riceve e Nidō chiede di scegliere di nuovo. |
-| 8 | ok | Solo copia, come previsto; Nidō mostra il comando per riaprire la sessione con l'invio. |
-| 9 | ok, con riserva | Il messaggio arriva una volta alla `beta` scelta, con due `beta` aperte. Il profilo si è caricato solo perché il terminale di prova ereditava un criterio permissivo: con quello predefinito (`Restricted`) PowerShell risponde «L'esecuzione di script è disabilitata nel sistema in uso». |
-| 10 | non provata | App desktop di Claude non installata. |
-| 11 | ok | «Approva» crea il file, «Nega» lo blocca. Una richiesta scaduta in Nidō resta aperta nel terminale. |
-| 12 | ok | Scelta la seconda opzione, con un altro terminale davanti: arriva quella. |
-| 13 | ok | I conteggi del riepilogo corrispondono alle prove fatte. |
-| 14–15 | non provate | Build senza voce. |
-| 16 | ok in parte | Nomi giusti su quattro animaletti; al 150% niente è tagliato. Dopo il cambio di scala la pillola chiusa resta circa 50 pixel a destra del centro finché non la si apre. Secondo monitor non provato. |
-| 17 | ok, con riserva | Claude lavora, nel terminale e nel plugin, ma a ogni evento mostra un errore dell'hook (`connect ECONNREFUSED 127.0.0.1:7350`). «Esci» dal tray ferma anche il daemon. |
-| 18 | in parte | Vedi sotto. |
+| 1 | ok | `npm ci`, sidecar and build finish without errors (about 7 minutes). |
+| 2 | ok | The pill stays above other windows. |
+| 3 | ok | “Use my agents” leads to “Connected”; Claude Code is found. |
+| 4 | ok | Preview, backup, hooks written. |
+| 5 | ok | The + opens Windows Terminal and the session appears. |
+| 6 | ok | With the other terminal in front the message arrives once at `alfa`, none at `beta`. |
+| 7 | ok | With the session closed, the draft stays, nobody receives it and Nidō asks to choose again. |
+| 8 | ok | Copy only, as expected; Nidō shows the command to reopen the session with sending. |
+| 9 | ok, with a caveat | The message arrives once at the chosen `beta`, with two `beta` open. The profile loaded only because the test terminal inherited a permissive policy: with the default one (`Restricted`) PowerShell answers that running scripts is disabled on this system. |
+| 10 | not tested | Claude's desktop app not installed. |
+| 11 | ok | “Approve” creates the file, “Deny” blocks it. A request expired in Nidō stays open in the terminal. |
+| 12 | ok | Second option chosen, with another terminal in front: that one arrives. |
+| 13 | ok | The summary's counts match the tests done. |
+| 14–15 | not tested | Build without voice. |
+| 16 | partly ok | Right names on four little animals; at 150% nothing is cut off. After the scale change the closed pill stays about 50 pixels right of center until opened. Second monitor not tested. |
+| 17 | ok, with a caveat | Claude works, in the terminal and in the plugin, but at every event shows a hook error (`connect ECONNREFUSED 127.0.0.1:7350`). “Quit” from the tray also stops the daemon. |
+| 18 | partly | See below. |
 
-**Prova 18, plugin in RSCode.**
+**Test 18, plugin in RSCode.**
 
-- **Compare** al primo messaggio, con stato e risposta. `surface` è `unknown`: il plugin si presenta come `claude-vscode`,
-  che `surfaceOfEntrypoint` non conosce. Nidō scrive «Claude, ?».
-- **Permessi**: approvati e negati da Nidō, e il plugin rispetta la scelta.
-- **Invio**: non c'è (`send=false`, `sendBlock="not_run"`), solo copia. Il plugin avvia Claude da sé, senza `agentctl run`,
-  e la casella su Windows non è implementata. Il consiglio mostrato parla di «quel terminale», che qui non esiste.
-- **Porta in primo piano**: con una finestra di RSCode funziona (due volte su due). Con due finestre, `alfa` e `beta`, ha
-  aperto `beta` per la sessione di `alfa`.
+- **Appears** at the first message, with state and answer. `surface` is `unknown`: the plugin presents itself as `claude-vscode`,
+  which `surfaceOfEntrypoint` doesn't know. Nidō writes “Claude, ?”.
+- **Permissions**: approved and denied from Nidō, and the plugin respects the choice.
+- **Send**: not there (`send=false`, `sendBlock="not_run"`), copy only. The plugin starts Claude by itself, without `agentctl run`,
+  and the inbox on Windows isn't implemented. The advice shown speaks of “that terminal”, which doesn't exist here.
+- **Bring to front**: with one RSCode window it works (two out of two). With two windows, `alfa` and `beta`, it
+  opened `beta` for `alfa`'s session.
 
-Dal rapporto di `desk-diagnose` (non allegato): `surface=unknown tracking=hooks`, catena
-`claude.exe < bun.exe < rscode.exe`, senza proprietario della finestra perché `windowOwner` non conosce `rscode`.
+From the `desk-diagnose` report (not attached): `surface=unknown tracking=hooks`, chain
+`claude.exe < bun.exe < rscode.exe`, without a window owner because `windowOwner` doesn't know `rscode`.
 
-**Difetti trovati il 19 dicembre.** L'1, il 2, il 3, il 5 e il 6 sono stati corretti il 20 dicembre ([riprova](#windows-11-in-macchina-virtuale-riprova-con-le-correzioni-20-dicembre-2026)); anche il 4, [più tardi lo stesso giorno](#windows-11-il-rettangolo-bianco-dietro-la-pillola-20-dicembre-2026).
+**Defects found on 19 December.** 1, 2, 3, 5 and 6 were fixed on 20 December ([retest](#windows-11-in-a-virtual-machine-retest-with-the-fixes-20-december-2026)); 4 too, [later the same day](#windows-11-the-white-rectangle-behind-the-pill-20-december-2026).
 
-1. «Porta in primo piano» sceglie la prima finestra del processo (`focus/win32.rs`). Windows Terminal e RSCode ne
-   tengono più d'una nello stesso processo, quindi può aprirsi quella di un'altra sessione.
-2. Se il daemon si riavvia, la lista resta vuota finché una sessione non manda un evento: la ricerca delle sessioni già
-   aperte scarta tutto su Windows (`inbox/inbox_windows.go`, `usable` risponde sempre no).
-3. L'anteprima di `agentctl uninstall-hooks claude` stampa in chiaro il token degli hook.
-4. Quando Nidō perde il fuoco, dietro la pillola e il pannello può comparire un rettangolo bianco.
-5. Due sessioni nella stessa cartella, senza titolo, si distinguono solo dalla durata.
-6. ~~Il messaggio di rifiuto che Claude riceve dice «Nidō», non «Nidō».~~ Corretto: `DenyMessage` in `broker.go` dice «Nidō».
+1. “Bring to front” picks the process's first window (`focus/win32.rs`). Windows Terminal and RSCode keep
+   more than one in the same process, so another session's window can open.
+2. If the daemon restarts, the list stays empty until a session sends an event: the search for already
+   open sessions discards everything on Windows (`inbox/inbox_windows.go`, `usable` always answers no).
+3. The preview of `agentctl uninstall-hooks claude` prints the hooks token in clear.
+4. When Nidō loses focus, a white rectangle can appear behind the pill and the panel.
+5. Two sessions in the same folder, without a title, differ only by duration.
+6. ~~The refusal message Claude receives says “Nido”, not “Nidō”.~~ Fixed: `DenyMessage` in `broker.go` says “Nidō”.
 
-### Windows 11 in macchina virtuale: riprova con le correzioni (20 dicembre 2026)
+### Windows 11 in a virtual machine: retest with the fixes (20 December 2026)
 
-Stessa macchina virtuale e stessi programmi, sempre **non il PC di lavoro** e **RSCode, non VS Code**. Build di debug
-senza voce da una copia locale con unite le PR #79, #80, #81, #82, #83 e #85, poi entrate in `main` lo stesso giorno. Dopo
-la prova nella #80 è cambiata solo una riga di un test.
+Same virtual machine and same programs, still **not the work PC** and **RSCode, not VS Code**. Debug build
+without voice from a local copy with PRs #79, #80, #81, #82, #83 and #85 merged, then merged into `main` the same day. After
+the test only one line of a test changed in #80.
 
-| PR | Esito | Cosa si è visto |
+| PR | Outcome | What was seen |
 | --- | --- | --- |
-| #79 finestra giusta | ok | Compila su Windows. Con più finestre di Windows Terminal nello stesso processo viene avanti quella chiesta, `alfa` e poi `beta`; in RSCode viene avanti `alfa` con `beta` aperta. Se la scheda della sessione è nascosta, o due sessioni non hanno titolo, non sposta niente e lo scrive. |
-| #80 plugin | ok | `surface=editor`, scritto «editor»; il testo dice che si può solo copiare. |
-| #81 daemon riavviato | ok | Tornano le sessioni aperte, anche quella del plugin, come `seen` e senza invio. Chiusa `beta`, sparisce solo lei. Claude Code 2.1.353 scrive `sessions/<pid>.json` con `startedAt` anche su Windows. |
-| #82 token | ok | L'anteprima di `uninstall-hooks` non contiene il token. |
-| #83 criteri PowerShell | ok in parte | `agentctl run claude` parte con `Restricted`. Il + con `Restricted` non è stato provato. |
-| #85 finiture | ok | Pillola centrata dal 125% al 150% e ritorno (scarto massimo mezzo pixel). Due `beta` senza titolo: «dalle 12:51» e «dalle 12:52». Il rifiuto dice «Nidō». |
+| #79 right window | ok | Compiles on Windows. With several Windows Terminal windows in the same process the requested one comes forward, `alfa` then `beta`; in RSCode `alfa` comes forward with `beta` open. If the session's tab is hidden, or two sessions have no title, it moves nothing and says so. |
+| #80 plugin | ok | `surface=editor`, written “editor”; the text says you can only copy. |
+| #81 daemon restarted | ok | Open sessions come back, the plugin's too, as `seen` and without sending. With `beta` closed, only it disappears. Claude Code 2.1.353 writes `sessions/<pid>.json` with `startedAt` on Windows too. |
+| #82 token | ok | The preview of `uninstall-hooks` doesn't contain the token. |
+| #83 PowerShell policies | partly ok | `agentctl run claude` starts with `Restricted`. The + with `Restricted` wasn't tried. |
+| #85 finishing | ok | Pill centered from 125% to 150% and back (maximum deviation half a pixel). Two untitled `beta`: “since 12:51” and “since 12:52”. The refusal says “Nidō”. |
 
-Consegna riprovata: con due `beta` aperte e RSCode davanti, il messaggio arriva una volta a quella scelta e mai all'altra.
-Un «Nega» dal plugin funziona anche dopo il riavvio del daemon. Non riprovati: «Approva», il rettangolo bianco e gli
-errori degli hook con Nidō chiuso, corretti lo stesso giorno (sezioni più sotto). «Approva» con i nuovi hook non è ancora provato.
+Delivery retried: with two `beta` open and RSCode in front, the message arrives once at the chosen one and never at the other.
+A “Deny” from the plugin also works after the daemon restart. Not retried: “Approve”, the white rectangle and the
+hook errors with Nidō closed, fixed the same day (sections below). “Approve” with the new hooks isn't tested yet.
 
-## Windows 11: la pillola si apre e si chiude senza spostarsi (19 dicembre 2026)
+## Windows 11: the pill opens and closes without moving (19 December 2026)
 
-Aprendo e chiudendo, la finestra si ridimensionava tenendo fermo il bordo sinistro e solo dopo si
-spostava: con la scala al 125% la pillola saltava di lato di 137 pixel per 4-20 ms (misurato con
-`GetWindowRect`). WebView2 disegna inoltre in ritardo dopo un cambio di larghezza. Ora, come su Linux,
-la finestra resta larga quanto il pannello aperto (420 punti) e Windows la ritaglia ai lati
-(`SetWindowRgn`): aprendo e chiudendo cambia solo l'altezza. Il ritaglio si rifà se la finestra cambia
-misura o scala.
+Opening and closing, the window resized keeping the left edge still and only then
+moved: with 125% scale the pill jumped sideways by 137 pixels for 4-20 ms (measured with
+`GetWindowRect`). WebView2 also draws late after a width change. Now, as on Linux,
+the window stays as wide as the open panel (420 points) and Windows clips it at the sides
+(`SetWindowRgn`): opening and closing only the height changes. The clipping is redone if the window changes
+size or scale.
 
-Provato in una macchina virtuale Windows 11 (UTM), build di debug senza voce, scala 125%, con il daemon
-vero senza sessioni e con la demo: bordo sinistro e larghezza fissi in ogni apertura e chiusura, centro
-invariato, punti subito fuori dalla pillola assegnati alla finestra sotto, ritaglio ricentrato dopo un
-ridimensionamento dall'esterno, finestra grande del primo avvio ancora larga 400. Il manutentore ha
-poi provato la build nella stessa macchina virtuale e conferma che a occhio lo scatto è sparito.
-**Non** provato: altre scale e cambio di scala o di monitor a app
-aperta, pillola sbloccata trascinata vicino a un bordo, computer Windows fisico. Su Linux e macOS il
-comportamento non cambia nel codice; non ricompilato su Linux.
+Tested in a Windows 11 virtual machine (UTM), debug build without voice, 125% scale, with the real
+daemon without sessions and with the demo: left edge and width fixed at every opening and closing, center
+unchanged, points just outside the pill assigned to the window below, clipping recentered after a
+resize from outside, large first-run window still 400 wide. The maintainer then
+tried the build in the same virtual machine and confirms that by eye the jump is gone.
+**Not** tested: other scales and changing scale or monitor with the app
+open, unlocked pill dragged near an edge, physical Windows computer. On Linux and macOS the
+behavior doesn't change in the code; not rebuilt on Linux.
 
-## Nidō chiuso: niente più errori degli hook in Claude (20 dicembre 2026)
+## Nidō closed: no more hook errors in Claude (20 December 2026)
 
-Con Nidō chiuso Claude mostrava a ogni evento un errore come `connect ECONNREFUSED 127.0.0.1:7350`. Per un hook `http` è
-sempre così: la [documentazione](https://code.claude.com/docs/en/hooks) non ha un'opzione per tacerlo. Ora gli hook avviano
-`agentctl hook claude`, che a daemon spento esce con 0 e non scrive niente. Claude lo avvia senza shell (`args`, da Claude Code
-2.1.139; con una versione più vecchia l'installazione si ferma e lo dice).
+With Nidō closed Claude showed at every event an error such as `connect ECONNREFUSED 127.0.0.1:7350`. For an `http` hook it is
+always so: the [documentation](https://code.claude.com/docs/en/hooks) has no option to silence it. Now the hooks start
+`agentctl hook claude`, which with the daemon off exits with 0 and writes nothing. Claude starts it without a shell (`args`, since Claude Code
+2.1.139; with an older version the installation stops and says so).
 
-**Chi ha già gli hook** li vede «da reinstallare» e la scheda di benvenuto torna una volta, anche se era stata chiusa, con
-l'anteprima e la copia di riserva. In alternativa: `agentctl install-hooks claude`. I vecchi funzionano fino ad allora;
-`uninstall-hooks` toglie entrambi i tipi. Le copie di riserva contengono ancora il vecchio token.
+**Whoever already has the hooks** sees them as needing reinstallation and the welcome card returns once, even if it had been closed, with
+the preview and the backup. Alternatively: `agentctl install-hooks claude`. The old ones work until then;
+`uninstall-hooks` removes both kinds. The backups still contain the old token.
 
-Provato su macOS 26 Intel con Claude Code 2.1.353 vero (`claude -p`, impostazioni temporanee, daemon isolato):
+Tested on macOS 26 Intel with real Claude Code 2.1.353 (`claude -p`, temporary settings, isolated daemon):
 
-| Caso | Hook http | Hook a comando |
+| Case | http hook | command hook |
 | --- | --- | --- |
-| Daemon spento, un turno con un comando | 4 eventi su 5 in errore | nessun errore |
-| Daemon spento, permesso | — | nessun errore, Claude lo chiede da sé |
-| «Nega» da Nidō | rispettato | rispettato |
-| Attesa scaduta (5 s) | — | nessun errore, la richiesta resta in Claude |
-| Risposta data altrove | in Nidō sparisce alla fine del turno | uguale |
-| Daemon ucciso durante l'attesa | — | nessun errore, la richiesta resta in Claude |
+| Daemon off, a turn with a command | 4 events out of 5 in error | no error |
+| Daemon off, permission | — | no error, Claude asks by itself |
+| “Deny” from Nidō | respected | respected |
+| Wait expired (5 s) | — | no error, the request stays in Claude |
+| Answer given elsewhere | in Nidō it disappears at the end of the turn | same |
+| Daemon killed while waiting | — | no error, the request stays in Claude |
 
-«Approva» è provato solo nei test Go. Costo per evento sullo stesso Mac (mediana di 60): http 0,4 ms; a comando 20 ms a daemon
-acceso e 26 ms spento; con una shell in mezzo 27 e 32 ms. Ogni strumento usato da Claude ne paga due.
+“Approve” is tested only in the Go tests. Cost per event on the same Mac (median of 60): http 0.4 ms; command 20 ms with the daemon
+on and 26 ms off; with a shell in between 27 and 32 ms. Each tool Claude uses pays two.
 
-Provato il 20 dicembre 2026 anche in Windows 11 **in macchina virtuale, non su un PC fisico**, con Claude Code 2.1.353, Windows
-Terminal e il plugin in **RSCode, non VS Code** (build di debug senza voce, tastiera e puntatore simulati):
+Also tested on 20 December 2026 on Windows 11 **in a virtual machine, not on a physical PC**, with Claude Code 2.1.353, Windows
+Terminal and the plugin in **RSCode, not VS Code** (debug build without voice, simulated keyboard and pointer):
 
-| Caso | Esito |
+| Case | Outcome |
 | --- | --- |
-| Costo per evento | mediana 26–29 ms, 35–55 ms a `SessionStart`; uguale a daemon acceso, spento o con il socket rimasto da una chiusura forzata. Con Git Bash in mezzo sarebbero 85–102 ms |
-| Passaggio dalla scheda | torna da sola; dopo l'installazione 0 hook `http`, 0 token, nessun doppione, copia di riserva, `hooks status` dice `installed` |
-| Nidō chiuso, terminale | nessun errore in 5 eventi, nessuna finestra che lampeggia, il permesso lo chiede Claude |
-| Nidō chiuso, plugin in RSCode | nessun errore, il permesso lo chiede il plugin |
-| Nidō aperto, «Nega» | rispettato, Claude scrive che è stato negato da Nidō |
-| Nidō aperto, attesa scaduta | la richiesta resta nel terminale, niente viene eseguito |
-| Nidō aperto, domanda con opzioni | scelta la seconda, arriva quella |
-| Nidō aperto, subagente | compare con stato, durata e token |
-| `uninstall-hooks claude` | su una copia delle impostazioni, dai vecchi e dai nuovi hook: torna il contenuto di prima, nessun token a schermo |
+| Cost per event | median 26–29 ms, 35–55 ms at `SessionStart`; the same with the daemon on, off or with the socket left by a forced close. With Git Bash in between it would be 85–102 ms |
+| Switching from the card | comes back by itself; after installing 0 `http` hooks, 0 tokens, no duplicates, backup, `hooks status` says `installed` |
+| Nidō closed, terminal | no error in 5 events, no flashing window, Claude asks for permission |
+| Nidō closed, plugin in RSCode | no error, the plugin asks for permission |
+| Nidō open, “Deny” | respected, Claude writes it was denied by Nidō |
+| Nidō open, wait expired | the request stays in the terminal, nothing runs |
+| Nidō open, question with options | second chosen, that one arrives |
+| Nidō open, subagent | appears with state, duration and tokens |
+| `uninstall-hooks claude` | on a copy of the settings, from old and new hooks: the previous content returns, no token on screen |
 
-**Non provati su Windows:** «Approva» (lo preme il manutentore), il plugin con Nidō aperto e i nuovi hook, VS Code, un PC fisico.
+**Not tested on Windows:** “Approve” (the maintainer presses it), the plugin with Nidō open and the new hooks, VS Code, a physical PC.
 
-## Windows 11: il rettangolo bianco dietro la pillola (20 dicembre 2026)
+## Windows 11: the white rectangle behind the pill (20 December 2026)
 
-Nella macchina virtuale, quando Nidō perdeva il fuoco, dietro la pillola e il pannello poteva comparire un rettangolo
-bianco. **Causa, misurata:** è la barra del titolo di Windows, grande quanto tutta la finestra. Con `decorations: false`
-tao 0.38 la nasconde (risponde a `WM_NCCALCSIZE`) ma lascia `WS_CAPTION` nello stile; a ogni cambio di fuoco
-(`WM_NCACTIVATE`) Windows la ridisegna. La superficie sotto la webview è trasparente, quindi quel disegno si vede finché
-qualcosa non la ridipinge.
+In the virtual machine, when Nidō lost focus, a white rectangle could appear behind the pill and the panel.
+**Cause, measured:** it is the Windows title bar, as large as the whole window. With `decorations: false`
+tao 0.38 hides it (it answers `WM_NCCALCSIZE`) but leaves `WS_CAPTION` in the style; at every focus change
+(`WM_NCACTIVATE`) Windows redraws it. The surface under the webview is transparent, so that drawing shows until
+something repaints it.
 
-Ora (`never_paint_frame` in `window.rs`):
+Now (`never_paint_frame` in `window.rs`):
 
-- la finestra non ha più `WS_CAPTION`, nemmeno quando tao riscrive lo stile. `WS_THICKFRAME` resta: serve a ridimensionare;
-- `WM_NCACTIVATE` va avanti con `lParam = -1`, che per la
-  [documentazione](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-ncactivate) vuol dire «non ridisegnare»;
-- `WM_NCPAINT`, `0xAE` e `0xAF` finiscono lì (gli ultimi due non sono documentati, li ferma anche Chromium).
+- the window no longer has `WS_CAPTION`, not even when tao rewrites the style. `WS_THICKFRAME` stays: it is needed to resize;
+- `WM_NCACTIVATE` goes on with `lParam = -1`, which per the
+  [documentation](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-ncactivate) means “don't repaint”;
+- `WM_NCPAINT`, `0xAE` and `0xAF` end there (the last two aren't documented, Chromium stops them too).
 
-I soli messaggi non bastavano: nella finestra grande del primo avvio, che non è ritagliata, la barra si vedeva ancora
-sotto i pulsanti. Posizione, misura e ritaglio non cambiano.
+The messages alone weren't enough: in the large first-run window, which isn't clipped, the bar still showed
+under the buttons. Position, size and clipping don't change.
 
-Provato il 20 dicembre 2026 in Windows 11 **in macchina virtuale, non su un PC fisico** (1920 × 1200, build di debug senza voce,
-puntatore simulato):
+Tested on 20 December 2026 on Windows 11 **in a virtual machine, not on a physical PC** (1920 × 1200, debug build without voice,
+simulated pointer):
 
-| Prova | Prima | Dopo |
+| Test | Before | After |
 | --- | --- | --- |
-| Pillola aperta, poi clic su un'altra finestra scura, 10 volte | bianco 10 volte su 10, fino a 21.600 pixel, per un istante | mai |
-| Cambio di fuoco con la finestra grande del primo avvio | — | nessuna traccia della barra |
-| Otto secondi dopo «Nega» | — | nessun bianco |
-| Tema delle app chiaro e scuro, 3 volte ciascuno | — | nessun bianco |
-| Scala 150% e ritorno al 125%, 3 volte ciascuna | — | nessun bianco, centro a meno di un pixel |
-| Bordo sinistro e larghezza, aprendo e chiudendo | 697–1222 | 697–1222 |
-| Finestra grande ridimensionata dal bordo destro | — | funziona |
+| Pill open, then click on another dark window, 10 times | white 10 times out of 10, up to 21,600 pixels, for an instant | never |
+| Focus change with the large first-run window | — | no trace of the bar |
+| Eight seconds after “Deny” | — | no white |
+| Light and dark app theme, 3 times each | — | no white |
+| 150% scale and back to 125%, 3 times each | — | no white, center within a pixel |
+| Left edge and width, opening and closing | 697–1222 | 697–1222 |
+| Large window resized from the right edge | — | works |
 
-Non provati: l'istante della chiusura dopo «Nega» e «Approva», trascinare la finestra grande, più monitor, un PC fisico.
+Not tested: the instant of closing after “Deny” and “Approve”, dragging the large window, multiple monitors, a physical PC.
 
-## Non verificato
+## Not verified
 
-- **Windows 11**: provato solo in macchina virtuale (sopra), mai su un PC fisico. Voce, più monitor, VS Code e
-  app desktop di Claude restano da provare, e anche «Approva» con i nuovi hook. macOS Intel è verificato (sopra); macOS Apple Silicon no.
-- **Tray su Linux**: nel container non c'è un bus D-Bus. Su macOS il tray funziona.
-- **Wayland**: limite noto, lavoro posticipato (vedi «Limiti noti e lavoro posticipato» in
-  [docs/PRODUCT.md](../docs/PRODUCT.md)). La pillola non è centrata in alto e il primo piano non è
-  garantito: lo decide il compositore.
-- **Trasparenza e always-on-top su Windows e Wayland**, più monitor e DPI diversi. Su macOS
-  trasparenza, always-on-top e Spaces funzionano; lo schermo intero no (B1).
-- **Appunti dal core** (`tauri-plugin-clipboard-manager`, dopo B3): non provati su macOS né su
-  Windows; nel container Linux non c'è un server degli appunti da controllare.
-- **Sessioni vere su macOS ancora da provare**: Codex; due sessioni nello stesso terminale; due
-  conversazioni nell'app Claude; hook globali invece che di progetto; il primo piano nativo (Fase 3).
-- **Sidecar orfano**: se l'app viene uccisa (non chiusa) il daemon resta vivo; al riavvio l'app lo
-  adotta. La chiusura normale (tray "Esci", fine processo) lo ferma.
+- **Windows 11**: tested only in a virtual machine (above), never on a physical PC. Voice, multiple monitors, VS Code and
+  Claude's desktop app remain to be tried, as does “Approve” with the new hooks. macOS Intel is verified (above); macOS Apple Silicon isn't.
+- **Tray on Linux**: the container has no D-Bus bus. On macOS the tray works.
+- **Wayland**: known limitation, work postponed (see “Known limitations and postponed work” in
+  [docs/PRODUCT.md](../docs/PRODUCT.md)). The pill isn't centered at the top and bringing to front isn't
+  guaranteed: the compositor decides.
+- **Transparency and always-on-top on Windows and Wayland**, multiple monitors and different DPIs. On macOS
+  transparency, always-on-top and Spaces work; full screen doesn't (B1).
+- **Clipboard from the core** (`tauri-plugin-clipboard-manager`, after B3): not tested on macOS or
+  Windows; the Linux container has no clipboard server to check.
+- **Real sessions on macOS still to try**: Codex; two sessions in the same terminal; two
+  conversations in the Claude app; global hooks instead of project ones; native bring to front (Phase 3).
+- **Orphan sidecar**: if the app is killed (not closed) the daemon stays alive; on restart the app
+  adopts it. Normal closing (tray “Quit”, end of process) stops it.
 
-## Contratto 1.1
+## Contract 1.1
 
-Le richieste fatte con la prima versione dell'app sono nel contratto 1.1
+The requests made with the first version of the app are in contract 1.1
 (`docs/desk-protocol.md`):
 
-1. **Capacità della sessione**: `Session.capabilities` (`status`, `answer`, `focus`, `copy`, `send`).
-   La UI le mostra così come le dice il daemon (`capabilities()` in `src/lib/desk/derive.ts`), e
-   le deduce in modo prudente solo da un daemon 1.0. `send: true` dice **prima** di inviare che
-   `text` risponderà `sent`.
-2. **§5, `fallback: clipboard`**: ora vuol dire solo "copiato". L'app copia e lo dice; non incolla
-   e non preme Invio nella finestra attiva.
-3. **Socket del daemon vero**: all'avvio l'app chiede a `agentctl desk-socket` dove ascolterà
-   `serve` (`ask_serve_socket` in `src-tauri/src/lib.rs`). Se non risponde, resta il vecchio
-   percorso in `<temp>`; il percorso si può sempre impostare a mano.
-4. **Risposta completa**: `GET /desk/v1/nodes/{id}/answer`. L'app non la usa ancora: la lettura
-   ad alta voce arriverà con l'integrazione della voce.
+1. **Session capabilities**: `Session.capabilities` (`status`, `answer`, `focus`, `copy`, `send`).
+   The UI shows them as the daemon says them (`capabilities()` in `src/lib/desk/derive.ts`), and
+   infers them cautiously only from a 1.0 daemon. `send: true` says **before** sending that
+   `text` will answer `sent`.
+2. **§5, `fallback: clipboard`**: now it only means “copied”. The app copies and says so; it doesn't paste
+   and doesn't press Enter in the active window.
+3. **The real daemon's socket**: at startup the app asks `agentctl desk-socket` where
+   `serve` will listen (`ask_serve_socket` in `src-tauri/src/lib.rs`). If it doesn't answer, the old
+   path in `<temp>` remains; the path can always be set by hand.
+4. **Full answer**: `GET /desk/v1/nodes/{id}/answer`. The app doesn't use it yet: reading
+   aloud will arrive with the voice integration.
 
-## Domande: un clic, risposta libera, niente «Copia»
+## Questions: one click, free answer, no “Copy”
 
-19 dicembre 2026, contratto 1.10. La scheda «Ti aspetta · Domanda» mostra le opzioni come righe cliccabili e, sotto,
-il campo per la risposta libera (la voce «Type something else» del dialogo di Claude Code). Un clic risponde subito:
-non c'è più la conferma, e non ci sono i pulsanti «Copia». Dove il daemon non può premere, una riga dice di
-rispondere nel terminale (o nell'app di Claude). Gli altri pulsanti dei dettagli hanno lo stesso stile leggero e
-l'anello di fuoco di [DESIGN-RULES.md](../docs/DESIGN-RULES.md). Le regole di consegna sono in
-[desk-protocol.md](../docs/desk-protocol.md#rispondere-a-una-domanda-post-choice-16).
+19 December 2026, contract 1.10. The waiting-for-you question card shows the options as clickable rows and, below,
+the field for a free answer (the “Type something else” entry of Claude Code's dialog). A click answers right away:
+there is no confirmation any more, and there are no “Copy” buttons. Where the daemon can't press, a line says to
+answer in the terminal (or in Claude's app). The other buttons of the details have the same light style and the
+focus ring of [DESIGN-RULES.md](../docs/DESIGN-RULES.md). The delivery rules are in
+[desk-protocol.md](../docs/desk-protocol.md#answering-a-question-post-choice-16).
 
-| Prova | Come | Esito |
+| Test | How | Outcome |
 |---|---|---|
-| Come si comporta il dialogo | Claude Code 2.1.353 su macOS in uno pseudo-terminale, tasti mandati a mano | la cifra del campo libero lo apre solo se è vuoto, altrimenti lo invia; un incolla va nel campo da qualunque riga; ctrl+k e ctrl+u lo svuotano (a raffiche brevi); Esc non chiama nessun hook ma scrive il risultato nel transcript |
-| Risposta libera, due sessioni | `agentctl serve` di prova (dati e porte a parte, hook solo in quelle sessioni), due `agentctl run claude`, interfaccia vera in Chrome senza schermo | due righe con accenti e «/» arrivano com'è scritto alla sessione scelta; l'altra resta in attesa |
-| Bozza già nel campo del terminale | come sopra | arriva solo il testo di Nidō |
-| Doppio clic su un'opzione | come sopra | un solo tasto, Claude riceve l'opzione, niente nel prompt |
-| Domanda chiusa con Esc nel terminale | come sopra | «Non inviato», il testo resta, nel terminale non compare nulla |
-| Risposta data nel terminale mentre si scrive in Nidō | come sopra | la domanda sparisce, il testo resta con «La domanda non c'è più» |
+| How the dialog behaves | Claude Code 2.1.353 on macOS in a pseudo-terminal, keys sent by hand | the free field's digit opens it only if it is empty, otherwise it submits it; a paste goes into the field from any row; ctrl+k and ctrl+u empty it (in short bursts); Esc calls no hook but writes the result in the transcript |
+| Free answer, two sessions | test `agentctl serve` (separate data and ports, hooks only in those sessions), two `agentctl run claude`, real UI in headless Chrome | two lines with accents and “/” arrive as written at the chosen session; the other stays waiting |
+| Draft already in the terminal's field | as above | only Nidō's text arrives |
+| Double click on an option | as above | a single key, Claude receives the option, nothing in the prompt |
+| Question closed with Esc in the terminal | as above | “Not sent”, the text stays, nothing appears in the terminal |
+| Answer given in the terminal while writing in Nidō | as above | the question disappears, the text stays with a note that the question is gone |
 
-**Non provato:** Windows 11, la finestra Tauri nativa (compreso il fuoco della tastiera sul campo nella pillola),
-Linux per la risposta libera, opzioni con anteprima (la CLI provata le rifiuta), risposte di migliaia di caratteri.
-**Limiti noti:** dopo Esc nel terminale la scheda resta finché la sessione non riparte; se il cursore nel terminale
-è già nel campo libero, la cifra di un'opzione finisce nel testo invece di sceglierla (come prima).
-
+**Not tested:** Windows 11, the native Tauri window (including keyboard focus on the field in the pill),
+Linux for the free answer, options with a preview (the tried CLI refuses them), answers of thousands of characters.
+**Known limitations:** after Esc in the terminal the card stays until the session starts again; if the cursor in the terminal
+is already in the free field, an option's digit ends up in the text instead of choosing it (as before).

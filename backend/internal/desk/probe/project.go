@@ -7,87 +7,87 @@ import "path/filepath"
 // agents to work on. Names use the OS's separator.
 func ProjectFiles() map[string][]byte {
 	return map[string][]byte{
-		"PROBE.md":                          []byte(probeMD),
-		"README.txt":                        []byte("Progetto di prova di Nidō (fase 0).\nServe solo a generare eventi degli hook: non contiene niente di importante.\n"),
-		"story.txt":                         []byte(story),
-		filepath.Join("docs", "alfa.txt"):   []byte("Alfa\nil primo documento\nha tre righe\n"),
-		filepath.Join("docs", "beta.txt"):   []byte("Beta\nil secondo documento\nha quattro righe\nquesta è la quarta\n"),
-		filepath.Join("docs", "gamma.txt"):  []byte("Gamma\nl'ultimo\n"),
-		filepath.Join("src", "conti.txt"):   []byte("entrate: 120, 80, 45\nuscite: 60, 30\n"),
-		filepath.Join("src", "appunti.txt"): []byte("TODO: sommare le entrate\nTODO: sommare le uscite\n"),
+		"PROBE.md":                         []byte(probeMD),
+		"README.txt":                       []byte("Nidō test project (phase 0).\nIt only serves to generate hook events: it holds nothing important.\n"),
+		"story.txt":                        []byte(story),
+		filepath.Join("docs", "alfa.txt"):  []byte("Alfa\nthe first document\nhas three lines\n"),
+		filepath.Join("docs", "beta.txt"):  []byte("Beta\nthe second document\nhas four lines\nthis is the fourth\n"),
+		filepath.Join("docs", "gamma.txt"): []byte("Gamma\nthe last one\n"),
+		filepath.Join("src", "sums.txt"):   []byte("income: 120, 80, 45\nexpenses: 60, 30\n"),
+		filepath.Join("src", "notes.txt"):  []byte("TODO: add up the income\nTODO: add up the expenses\n"),
 	}
 }
 
-const story = `C'era una volta un piccolo deck di agenti. Ogni agente aveva un cappello e un compito.
-Il primo esplorava le cartelle, il secondo scriveva codice, il terzo rileggeva tutto.
-Quando uno di loro aveva bisogno di aiuto alzava la mano, e il deck lo diceva ad alta voce.
-Alla fine della giornata tutti tornavano a dormire, tranne il revisore, che rileggeva ancora.
+const story = `Once upon a time there was a small deck of agents. Each agent had a hat and a task.
+The first explored the folders, the second wrote code, the third read everything again.
+When one of them needed help it raised its hand, and the deck said so out loud.
+At the end of the day they all went to sleep, except the reviewer, who was still reading.
 `
 
-const probeMD = `# Scenari della fase 0
+const probeMD = `# Phase 0 scenarios
 
-Questa cartella serve solo a generare eventi degli hook. Le impostazioni di progetto
-(` + "`.claude/settings.local.json`, `.codex/hooks.json`" + `) mandano ogni evento al probe;
-i tuoi file globali non sono toccati.
+This folder only serves to generate hook events. The project settings
+(` + "`.claude/settings.local.json`, `.codex/hooks.json`" + `) send every event to the probe;
+your global files are not touched.
 
-Prima di iniziare: avvia il probe (` + "`agentctl hook-probe serve …`" + `, il comando esatto è stato
-stampato da ` + "`setup-project`" + `) e lascia aperta quella finestra: mostra ogni evento in tempo reale.
+Before you start: run the probe (` + "`agentctl hook-probe serve …`" + `, the exact command was
+printed by ` + "`setup-project`" + `) and leave that window open: it shows every event live.
 
-Per ogni scenario annota nella tabella in fondo cosa vedi nell'app e l'ora (la finestra del probe
-mostra l'ora di ogni evento). Ripeti gli scenari in: Claude CLI, Claude app desktop (scheda Code,
-aprendo questa cartella), Codex CLI, Codex app.
+For each scenario note in the table at the bottom what you see in the app and the time (the probe's
+window shows the time of each event). Repeat the scenarios in: Claude CLI, Claude desktop app (Code tab,
+opening this folder), Codex CLI, Codex app.
 
-## S1 — prompt semplice
-> Leggi README.txt e riassumilo in una frase.
+## S1 — simple prompt
+> Read README.txt and summarise it in one sentence.
 
-Atteso: SessionStart, UserPromptSubmit, PreToolUse/PostToolUse (lettura), Stop.
+Expected: SessionStart, UserPromptSubmit, PreToolUse/PostToolUse (read), Stop.
 
-## S2 — permesso (H3, H4, H5)
-> Crea il file note.txt con scritto "ciao".
+## S2 — permission (H3, H4, H5)
+> Create the file note.txt containing "hello".
 
-Ripetilo con il probe avviato in quattro modi (fermalo con Ctrl+C e riavvialo):
-1. ` + "`--permission empty --hold 0s`" + `: compare subito la finestra di permesso dell'app? (H3)
-2. ` + "`--permission empty --hold 30s`" + `: la finestra compare **durante** i 30 s o solo dopo? Se compare
-   prima, rispondi dall'app e annota cosa succede (H4).
-3. ` + "`--permission allow --hold 3s`" + `: il file viene creato senza finestra?
-4. ` + "`--permission deny --hold 3s`" + `: cosa dice l'agente? Mostra il messaggio "Denied by the Nidō
-   hook probe"? La sessione continua? (H5)
+Repeat it with the probe started in four ways (stop it with Ctrl+C and start it again):
+1. ` + "`--permission empty --hold 0s`" + `: does the app's permission dialog appear at once? (H3)
+2. ` + "`--permission empty --hold 30s`" + `: does the dialog appear **during** the 30 s or only after? If it
+   appears before, answer from the app and note what happens (H4).
+3. ` + "`--permission allow --hold 3s`" + `: is the file created without a dialog?
+4. ` + "`--permission deny --hold 3s`" + `: what does the agent say? Does it show the message "Denied by the Nidō
+   hook probe"? Does the session go on? (H5)
 
-## S3 — subagenti in parallelo (H8)
-> Usa tre subagenti in parallelo: uno conta le righe di ogni file in docs/, uno trova le tre
-> parole più frequenti in story.txt, uno descrive la struttura delle cartelle. Poi riassumi i risultati.
+## S3 — parallel subagents (H8)
+> Use three subagents in parallel: one counts the lines of each file in docs/, one finds the three
+> most frequent words in story.txt, one describes the folder structure. Then summarise the results.
 
-Atteso: tre SubagentStart con agent_id e agent_type, eventi di tool con agent_id, tre SubagentStop.
+Expected: three SubagentStart with agent_id and agent_type, tool events with agent_id, three SubagentStop.
 
-## S4 — subagente in background che chiede un permesso
-> Lancia in background un subagente che legge src/ e scrive il totale delle entrate in
-> src/totale.txt. Intanto rispondimi solo "ok".
+## S4 — background subagent asking for a permission
+> Start a background subagent that reads src/ and writes the total income to
+> src/total.txt. Meanwhile just answer "ok".
 
-Atteso: Stop del padre mentre il figlio lavora, poi PermissionRequest con agent_id, poi SubagentStop.
+Expected: the parent's Stop while the child works, then PermissionRequest with agent_id, then SubagentStop.
 
-## S5 — domanda all'utente
-> Prima di fare qualsiasi cosa, fammi una domanda a scelta multipla su quale file di docs/ analizzare.
+## S5 — question to the person
+> Before doing anything, ask me a multiple choice question about which file in docs/ to analyse.
 
-## S6 — compattazione
-Digita ` + "`/compact`" + ` (dove esiste).
+## S6 — compaction
+Type ` + "`/compact`" + ` (where it exists).
 
-## S7 — interruzione
-> Conta da 1 a 200 scrivendo ogni numero in un file diverso dentro tmp/.
+## S7 — interruption
+> Count from 1 to 200, writing each number to a different file inside tmp/.
 
-Interrompilo dopo qualche secondo (Esc nella CLI, pulsante stop nell'app).
+Interrupt it after a few seconds (Esc in the CLI, the stop button in the app).
 
-## S8 — chiusura
-Chiudi la sessione (` + "`/exit`" + `, oppure chiudi la scheda o la finestra nell'app).
+## S8 — closing
+Close the session (` + "`/exit`" + `, or close the tab or the window in the app).
 
-## Annotazioni
+## Notes
 
-| scenario | superficie | OS | cosa hai visto nell'app | ora |
+| scenario | surface | OS | what you saw in the app | time |
 |---|---|---|---|---|
 | S1 | Claude CLI | | | |
 | S2.1 | | | | |
 | … | | | | |
 
-Alla fine: ` + "`agentctl hook-probe summary`" + ` e manda il risultato insieme a questa tabella.
-Il file di log completo (` + "`hooks-YYYYMMDD.jsonl`" + `) contiene i tuoi prompt e percorsi: condividilo solo
-dopo ` + "`agentctl hook-probe anonymize`" + `, e rileggilo prima.
+At the end: ` + "`agentctl hook-probe summary`" + ` and send the result along with this table.
+The full log file (` + "`hooks-YYYYMMDD.jsonl`" + `) holds your prompts and paths: share it only
+after ` + "`agentctl hook-probe anonymize`" + `, and read it through first.
 `

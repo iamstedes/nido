@@ -71,6 +71,9 @@ pub struct Settings {
     /// System notifications for "ti aspetta" and "finito" (off at first,
     /// like the announcements). The UI sends them.
     pub notifications: bool,
+    /// "it" or "en": the language the UI is in, so the core starts in it.
+    /// Set with `set_language` only; `save_settings` keeps the current one.
+    pub language: String,
 }
 
 pub const MOCK_HTTP: &str = "http://127.0.0.1:7351";
@@ -94,6 +97,7 @@ impl Default for Settings {
             whisper_size: String::new(),
             whisper_sha256: String::new(),
             notifications: false,
+            language: String::new(),
         }
     }
 }
@@ -140,6 +144,7 @@ impl Settings {
         self.announcements = v.announcements;
         self.voice_approvals = v.voice_approvals;
         self.ptt = v.ptt;
+        self.language = current.language.clone();
         self
     }
 

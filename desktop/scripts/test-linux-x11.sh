@@ -68,7 +68,7 @@ wait_height() {
 }
 centered() { ((Y == 0 && X == (1280-WIDTH)/2)); }
 # A new profile gets the welcome card in the full view, at the top. The window is a pill for a
-# moment before that, so wait for the card, answer «Resta nella demo», then wait for a pill that stays.
+# moment before that, so wait for the card, answer “Stay in the demo”, then wait for a pill that stays.
 answered=0 calm=0
 for i in {1..160}; do
   geometry
@@ -125,10 +125,10 @@ drag
 sleep .6
 geometry
 centered
-# «Fissa in alto al centro» is in the settings, which keep the panel open. Without it the rail drags.
+# “Pin to top center” is in the settings, which keep the panel open. Without it the rail drags.
 xdotool mousemove "$((X+353))" "$((Y+66))" click 1
 sleep .8
-xdotool mousemove "$((X+368))" "$((Y+260))" click 1
+xdotool mousemove "$((X+368))" "$((Y+309))" click 1
 sleep .3
 drag
 sleep 1.2
@@ -136,7 +136,7 @@ geometry
 echo "After drag: $WIDTH x $HEIGHT at $X,$Y"
 ((X + WIDTH/2 > 640 && Y > 0))
 ((HEIGHT == 540))
-xdotool mousemove "$((X+368))" "$((Y+260))" click 1
+xdotool mousemove "$((X+368))" "$((Y+309))" click 1
 for i in {1..40}; do
   geometry
   if centered; then break; fi

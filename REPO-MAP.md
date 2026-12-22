@@ -1,12 +1,12 @@
-# Mappa del repository
+# Repository map
 
-| Cartella | Che cosa c'è |
+| Folder | What's in it |
 | --- | --- |
-| `desktop/` | l'app: interfaccia Svelte, parte Rust in `src-tauri/`, dettatura in `crates/deck-voice/` |
-| `backend/internal/desk/` | il servizio: sessioni, permessi, hook, Telegram, altri computer |
-| `backend/cmd/nido/agentctl/` | il programma che l'app avvia e che gli hook chiamano |
-| `desktop/contract/`, `backend/internal/desk/api/` | il contratto `/desk/v1` tra servizio e app |
-| `docs/` | prodotto, protocollo, prove |
+| `desktop/` | the app: Svelte interface, Rust part in `src-tauri/`, dictation in `crates/deck-voice/` |
+| `backend/internal/desk/` | the service: sessions, permissions, hooks, Telegram, other computers |
+| `backend/cmd/nido/agentctl/` | the program the app starts and the hooks call |
+| `desktop/contract/`, `backend/internal/desk/api/` | the `/desk/v1` contract between service and app |
+| `docs/` | product, protocol, tests |
 
-Da dove iniziare: [README](README.md), [prodotto](docs/PRODUCT.md), [protocollo](docs/desk-protocol.md),
-[note per gli agenti](AGENTS.md).
+Where to start: [README](README.md), [product](docs/PRODUCT.md), [protocol](docs/desk-protocol.md),
+[notes for agents](AGENTS.md).

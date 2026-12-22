@@ -24,6 +24,13 @@ Pull request numbers up to #112 in the documents belong to the earlier private r
 - Nothing listens on the network until the person turns it on. Other computers are paired one by one, over TLS 1.3.
 - `lastMessage` is a preview. Call it so, and use the verified final answer for the whole text.
 
+## Languages
+
+- Code, comments, documents and commit messages are in English.
+- What the person reads is in English and Italian. In the app, add each key to both
+  `desktop/src/lib/i18n/en.json` and `it.json`; in the service, write both texts with `lang.Pick`.
+  Anything that isn't Italian gets English.
+
 ## Code
 
 - The backend uses only Go's standard library. `boundary_test.go` checks it.

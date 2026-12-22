@@ -130,6 +130,8 @@ export interface DeskTransport {
   fit(height: number, width?: number, centered?: boolean): Promise<void>;
   getSettings(): Promise<Settings | null>;
   saveSettings(s: Settings): Promise<void>;
+  /** Tells the core the language of the interface (tray, dictation, daemon). Only in the app. */
+  setLanguage?(lang: string): Promise<void>;
   hide(): Promise<void>;
   /** Copies text to the clipboard: the draft that could not be sent. Rejects when it did not copy. */
   copy(text: string): Promise<void>;

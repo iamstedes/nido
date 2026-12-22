@@ -143,7 +143,7 @@ impl Sidecar {
             let error = match app
                 .shell()
                 .sidecar("agentctl")
-                .map(|c| c.args(&args).spawn())
+                .map(|c| c.env("NIDO_LANG", crate::i18n::current()).args(&args).spawn())
             {
                 Err(e) | Ok(Err(e)) => format!("cannot start agentctl: {e}"),
                 Ok(Ok((rx, child))) => {

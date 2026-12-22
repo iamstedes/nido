@@ -231,6 +231,7 @@ pub async fn open_session(
         .shell()
         .sidecar("agentctl")
         .map_err(|e| CmdError::local(format!("cannot start agentctl: {e}")))?
+        .env("NIDO_LANG", crate::i18n::current())
         .args(["open-terminal", "--cwd", cwd.as_str(), "--", program.as_str()])
         .output()
         .await
@@ -302,6 +303,34 @@ pub fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Setti
         crate::voice_engines(&app, &settings);
     }
     if reconnects {
+        restart(&app);
+    }
+    Ok(())
+}
+
+/// The UI's language: the tray, dictation and the daemon the app starts follow it.
+#[tauri::command]
+pub fn set_language(app: AppHandle, state: State<'_, AppState>, lang: String) -> Result<()> {
+    let lang = crate::i18n::of(&lang);
+    let changed = lang != crate::i18n::current();
+    let settings = {
+        let mut s = state.settings.lock().unwrap();
+        if s.language != lang {
+            s.language = lang.into();
+            s.save(&state.settings_path)
+                .map_err(|e| CmdError::local(e.to_string()))?;
+        }
+        s.clone()
+    };
+    if !changed {
+        return Ok(());
+    }
+    crate::i18n::set(lang);
+    crate::tray::relabel(&app, state.conn.waiting());
+    crate::voice_engines(&app, &settings);
+    // Only the demo restarts: its sessions are made up. A real daemon keeps
+    // its history and takes the language at its next start.
+    if settings.daemon_mode == DaemonMode::Mock {
         restart(&app);
     }
     Ok(())

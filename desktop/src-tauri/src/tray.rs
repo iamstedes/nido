@@ -25,7 +25,7 @@ const ICON: &[u8] = include_bytes!("../icons/tray-template.png");
 const ICON: &[u8] = include_bytes!("../icons/tray.png");
 const ICON_WAITING: &[u8] = include_bytes!("../icons/tray-waiting.png");
 
-pub fn build(app: &AppHandle) -> tauri::Result<()> {
+fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let panel = MenuItem::with_id(app, "panel", t("tray.panel", &[]), true, None::<&str>)?;
     let toggle = MenuItem::with_id(
         app,
@@ -37,7 +37,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let view = MenuItem::with_id(app, "view", t("tray.toggleView", &[]), true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "settings", t("tray.settings", &[]), true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", t("tray.quit", &[]), true, None::<&str>)?;
-    let menu = Menu::with_items(
+    Menu::with_items(
         app,
         &[
             &panel,
@@ -47,7 +47,22 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             &PredefinedMenuItem::separator(app)?,
             &quit,
         ],
-    )?;
+    )
+}
+
+/// The menu and the tooltip again, in the current language.
+pub fn relabel(app: &AppHandle, waiting: usize) {
+    let Some(tray) = app.tray_by_id(TRAY_ID) else {
+        return;
+    };
+    if let Err(e) = menu(app).and_then(|m| tray.set_menu(Some(m))) {
+        log::warn!("tray: cannot change the menu: {e}");
+    }
+    set_waiting(app, waiting);
+}
+
+pub fn build(app: &AppHandle) -> tauri::Result<()> {
+    let menu = menu(app)?;
     TrayIconBuilder::with_id(TRAY_ID)
         // A template on macOS, the same as `icon` elsewhere.
         .icon_templated(Image::from_bytes(ICON)?)

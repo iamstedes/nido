@@ -1,56 +1,56 @@
-# Più computer in Nidō
+# Several computers in Nidō
 
-Puoi vedere in un Nidō solo le sessioni di più computer tuoi: approvare o negare permessi, leggere le
-risposte e scrivere. È spento finché non lo accendi tu, e serve il nuovo `agentctl`
-([BACKEND-NOSTRO.md](BACKEND-NOSTRO.md)) su entrambi.
+You can see in one Nidō only the sessions of several of your computers: approve or deny permissions, read
+the answers and write. It is off until you turn it on, and needs the new `agentctl`
+([BACKEND-NOSTRO.md](BACKEND-NOSTRO.md)) on both.
 
-## Collegarli
+## Joining them
 
-Nidō deve essere acceso su tutti e due, sulla stessa rete (o sulla stessa VPN).
+Nidō must be running on both, on the same network (or the same VPN).
 
-1. Sul computer **da vedere**: `agentctl computers share`. Leggi, rispondi `s` e copia il codice.
-2. Sul computer **da cui guardi**: `agentctl computers add`, e incolla il codice.
+1. On the computer **to be seen**: `agentctl computers share`. Read, answer `y` and copy the code.
+2. On the computer **you watch from**: `agentctl computers add`, and paste the code.
 
-Il codice vale una volta sola, per dieci minuti. Per vedersi a vicenda si ripete nell'altro verso.
+The code works once, for ten minutes. To see each other, repeat in the other direction.
 
-| Comando | Che cosa fa |
+| Command | What it does |
 | --- | --- |
-| `agentctl computers` | elenca i computer collegati e dice se rispondono |
-| `agentctl computers share [indirizzo]` | fa vedere questo computer; di partenza ascolta su `:7353`, oppure per esempio `192.0.2.10:7353` |
-| `agentctl computers invite` | un codice per un altro computer |
-| `agentctl computers revoke <nome>` | toglie l'accesso a un computer, entro pochi secondi |
-| `agentctl computers stop` | chiude la porta: nessuno vede più questo computer |
-| `agentctl computers remove <nome>` | smette di mostrare qui un altro computer |
+| `agentctl computers` | lists the joined computers and says whether they answer |
+| `agentctl computers share [address]` | lets this computer be seen; by default it listens on `:7353`, or for example `192.0.2.10:7353` |
+| `agentctl computers invite` | a code for one more computer |
+| `agentctl computers revoke <name>` | takes a computer's access away, within a few seconds |
+| `agentctl computers stop` | closes the door: nobody sees this computer any more |
+| `agentctl computers remove <name>` | stops showing another computer here |
 
-## Che cosa cambia nell'app
+## What changes in the app
 
-- Le sessioni lontane stanno nello stesso elenco, con il nome del computer accanto alla cartella:
-  «checkout-api · portatile». Compaiono anche negli avvisi di [Telegram](telegram.md).
-- Permessi, domande, testi e lettura della risposta passano al computer giusto. Se non risponde, Nidō lo
-  dice e non riprova da solo: il messaggio potrebbe essere arrivato.
-- Non si può portare davanti la finestra di una sessione lontana, né aprirne una nuova là.
-- Se il collegamento cade, le richieste di permesso spariscono subito e le sessioni dopo dieci secondi.
-  Nidō riprova da solo. La sessione lontana continua e chiede il permesso sul suo computer.
+- Remote sessions are in the same list, with the computer's name next to the folder:
+  "checkout-api · laptop". They show up in [Telegram](telegram.md) notices too.
+- Permissions, questions, texts and reading the answer go to the right computer. If it doesn't answer, Nidō
+  says so and doesn't retry on its own: the message may have arrived.
+- A remote session's window can't be brought to the front, nor can a new one be opened over there.
+- If the connection drops, permission requests disappear at once and the sessions after ten seconds.
+  Nidō retries by itself. The remote session goes on and asks for permission on its own computer.
 
-## Sicurezza
+## Security
 
-- Senza `share` non si apre nessuna porta.
-- Il collegamento usa TLS 1.3 nei due versi. Ogni computer riconosce l'altro dall'impronta del suo
-  certificato, che viaggia nel codice: non ci sono server nel mezzo né autorità esterne.
-- Chi non è abbinato non può nemmeno collegarsi. Mentre un codice è valido può solo provare ad
-  abbinarsi, e il codice contiene 128 bit casuali.
-- Un computer abbinato **vede le sessioni, approva permessi e scrive alle sessioni**: abbina solo computer
-  tuoi. Non può cambiare gli hook o le impostazioni, avviare sessioni, né vedere i computer collegati a questo.
-- Chiave e abbinamenti stanno in `computers/`, nella cartella dei dati di Nidō, leggibili solo da te.
-- Non aprire la porta sul router. Fuori casa usa una VPN.
+- Without `share` no port is opened.
+- The connection uses TLS 1.3 both ways. Each computer recognises the other by the fingerprint of its
+  certificate, which travels in the code: there are no servers in between and no external authorities.
+- Whoever isn't paired can't even connect. While a code is valid they can only try to pair,
+  and the code holds 128 random bits.
+- A paired computer **sees the sessions, approves permissions and writes to the sessions**: pair only
+  computers of yours. It can't change hooks or settings, start sessions, or see the computers joined to this one.
+- The key and pairings are in `computers/`, in Nidō's data folder, readable only by you.
+- Don't open the port on your router. Away from home use a VPN.
 
-Un domani un orologio o un telefono potrebbero abbinarsi allo stesso modo, con una chiave loro.
+Some day a watch or a phone could pair the same way, with a key of its own.
 
-## Che cosa è stato provato
+## What was tested
 
-Il 22 dicembre 2026, su Linux: test automatici con servizi veri e TLS vero sulla stessa macchina
-(permessi, testo passato all'altro servizio, caduta e ritorno, revoca, codici scaduti o già usati, estranei respinti) e
-due `agentctl` separati collegati dai comandi. Con l'app vera su Xvfb, un permesso chiesto al secondo servizio
-(da un hook finto) è comparso nella pillola e «Approva» è arrivato all'hook.
+On 22 December 2026, on Linux: automated tests with real services and real TLS on the same machine
+(permissions, text passed to the other service, drop and return, revocation, expired or used codes, strangers
+rejected) and two separate `agentctl` joined with the commands. With the real app on Xvfb, a permission asked
+to the second service (by a fake hook) appeared in the pill and "Approve" reached the hook.
 
-**Non provato:** due computer veri, una rete vera, il firewall, Windows e macOS (solo compilati), Claude Code vero.
+**Not tested:** two real computers, a real network, the firewall, Windows and macOS (compiled only), real Claude Code.

@@ -75,7 +75,7 @@
   // real, or only copy (the draft stays). Unknown (a 1.0 daemon): "Invia".
   const sendMode = $derived(session.capabilities?.send === true ? 'send' : session.capabilities?.send === false ? 'copy' : 'unknown');
 
-  // «Invia quando finisce»: only while the session works and really takes text.
+  // “Send when it finishes”: only while the session works and really takes text.
   const queued = $derived(store.queuedFor(session.key));
   const later = $derived(!queued && canQueue(session));
 

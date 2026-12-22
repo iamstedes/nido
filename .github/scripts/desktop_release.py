@@ -71,28 +71,28 @@ def notes(root, tag, commit, repo, directory):
     if not (Path(directory) / recommended).is_file():
         raise ValueError(f"{recommended} is missing from {directory}")
     lines = [
-        "Versione di prova di Nidō per Windows 11 (x64).",
+        "Test build of Nidō for Windows 11 (x64).",
         "",
-        f"- **Scarica `{recommended}`**: è l'installer consigliato, senza dettatura.",
+        f"- **Download `{recommended}`**: the recommended installer, without dictation.",
     ]
     if (Path(directory) / dictation).is_file():
-        lines.append(f"- `{dictation}`: come sopra, con la dettatura. Il modello vocale non è incluso: "
-                     "si scarica al primo uso e viene tenuto solo se il suo hash è quello fissato nel codice.")
+        lines.append(f"- `{dictation}`: as above, with dictation. The speech model is not included: "
+                     "it is downloaded at first use and kept only if its hash is the one pinned in the code.")
     lines += [
-        "- `SHA256SUMS`: le impronte dei file. In PowerShell: "
+        "- `SHA256SUMS`: the files' checksums. In PowerShell: "
         f"`Get-FileHash {recommended}`.",
         "",
-        "Se Windows mostra «PC protetto da Windows»: **Ulteriori informazioni**, poi **Esegui comunque**. "
-        "Succede perché l'installer non è firmato, o perché la firma è nuova.",
+        "If Windows shows “Windows protected your PC”: **More info**, then **Run anyway**. "
+        "It happens because the installer is not signed, or because the signature is new.",
         "",
-        f"Commit: [`{commit[:12]}`]({base}/commit/{commit}). App e `agentctl` vengono da questo stesso commit.",
+        f"Commit: [`{commit[:12]}`]({base}/commit/{commit}). The app and `agentctl` come from this same commit.",
         "",
-        "**Provato da GitHub Actions:** test di daemon Desk, interfaccia, core e voce su Linux; "
-        "installazione e disinstallazione silenziose su Windows Server dell'installer consigliato.",
+        "**Tested by GitHub Actions:** tests of the Desk daemon, UI, core and voice on Linux; "
+        "silent install and uninstall of the recommended installer on Windows Server.",
         "",
-        "**Non provato su questi file:** l'uso dell'app su un PC con Windows 11, gli hook e l'invio con Claude Code "
-        "vero, VS Code, microfono e dettatura, l'aggiornamento da una versione precedente. "
-        f"Le prove da fare sono in [docs/windows-prove.md]({base}/blob/{commit}/docs/windows-prove.md).",
+        "**Not tested on these files:** using the app on a Windows 11 PC, hooks and sending with a real Claude "
+        "Code, VS Code, microphone and dictation, upgrading from an earlier version. "
+        f"The tests still to do are in [docs/windows-prove.md]({base}/blob/{commit}/docs/windows-prove.md).",
     ]
     return "\n".join(lines) + "\n"
 

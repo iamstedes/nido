@@ -1,17 +1,17 @@
 # Pixel art
 
-I personaggi e le pose sono di Nidō: nessun file di pixel art viene copiato da upstream.
-`avatar.ts` sceglie la posa: chi usa uno strumento lavora, chi pianifica, tiene la lista delle cose da
-fare o affida un compito a un altro agente pensa. Chi ha finito festeggia per circa cinque secondi.
+The characters and poses are Nidō's: no pixel art file is copied from upstream.
+`avatar.ts` chooses the pose: whoever is using a tool works; whoever plans, keeps the to-do
+list or hands a task to another agent thinks. Whoever has finished celebrates for about five seconds.
 
-## Personaggi di Nidō
+## Nidō characters
 
-`birds.ts` disegna i fotogrammi a 40 × 34 pixel con il profilo temporale di Pixelcore.
-`avatar.ts` associa i ruoli agli uccellini e lo stato alla posa. La striscia di 30 fotogrammi
-viene prodotta al primo utilizzo e riutilizzata per ogni combinazione di personaggio e posa.
-Il componente condiviso `Avatar.svelte` usa una finestra SVG e un’animazione CSS a scatti.
-Con un messaggio in attesa della fine del turno l'uccellino tiene un bigliettino nel becco (`note`).
-Nella striscia la larghezza è 32 px, nelle schede 40 px e nei dettagli 60 px. Con Riduci movimento
-resta visibile il primo fotogramma.
-La posa `loop` («gira a vuoto») cammina in tondo su un cerchio tratteggiato. La freccia circolare in alto
-a destra c'è in ogni fotogramma, quindi si riconosce anche da ferma e senza colore. Il mock mostra solo i ruoli del suo scenario.
+`birds.ts` draws the frames at 40 × 34 pixels with Pixelcore's timing profile.
+`avatar.ts` maps roles to birds and state to pose. The strip of 30 frames
+is produced at first use and reused for each combination of character and pose.
+The shared component `Avatar.svelte` uses an SVG window and a stepped CSS animation.
+With a message waiting for the end of the turn the bird holds a note in its beak (`note`).
+In the strip the width is 32 px, in the cards 40 px and in the details 60 px. With Reduce Motion
+the first frame stays visible.
+The `loop` pose ("spinning its wheels") walks in a circle on a dashed ring. The circular arrow at the top
+right is in every frame, so it is recognizable even when still and without color. The mock shows only the roles of its scenario.

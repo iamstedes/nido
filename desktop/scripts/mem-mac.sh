@@ -8,7 +8,7 @@
 #                                  daemon, its WebKit processes and whisper-cli
 #
 # Two figures: RSS (from ps) and the physical footprint (from `footprint`,
-# what Activity Monitor shows as "Memoria"), when that tool is there.
+# what Activity Monitor shows as "Memory"), when that tool is there.
 # Plain bash 3.2 (the one macOS ships): no associative arrays.
 
 set -u
@@ -21,13 +21,13 @@ webkit_pids() {
 
 if [ "${1:-}" = "baseline" ]; then
   webkit_pids >"$base"
-  echo "WebKit già attivi: $(wc -l <"$base" | tr -d ' ') processi (salvati in $base)"
-  echo "Ora avvia Nidō e, dopo un minuto: scripts/mem-mac.sh avvio"
+  echo "WebKit already running: $(wc -l <"$base" | tr -d ' ') processes (saved in $base)"
+  echo "Now start Nidō and, after a minute: scripts/mem-mac.sh start"
   exit 0
 fi
 
-moment="${1:?uso: scripts/mem-mac.sh baseline | <momento>, es. avvio}"
-[ -f "$base" ] || { echo "manca la baseline: scripts/mem-mac.sh baseline (prima di avviare Nidō)"; exit 1; }
+moment="${1:?usage: scripts/mem-mac.sh baseline | <moment>, e.g. start}"
+[ -f "$base" ] || { echo "missing baseline: scripts/mem-mac.sh baseline (before starting Nidō)"; exit 1; }
 
 footprint_mb() {
   command -v footprint >/dev/null 2>&1 || { echo "-"; return; }
@@ -51,12 +51,12 @@ row() { # pid role
     esac
   done
   for p in $(pgrep -x agentctl); do
-    ps -o command= -p "$p" | grep -q 'Nid[^/]*\.app' || row "$p" "daemon (agentctl, fuori dall'app)"
+    ps -o command= -p "$p" | grep -q 'Nid[^/]*\.app' || row "$p" "daemon (agentctl, outside the app)"
   done
   for p in $(pgrep -x whisper-cli); do row "$p" "whisper-cli"; done
   for p in $(webkit_pids); do
     grep -qx "$p" "$base" || row "$p" "WebKit $(ps -o comm= -p "$p" | sed 's/.*com\.apple\.WebKit\.//')"
   done
-  [ "$found" = 1 ] || echo "# Nidō non trovato: è avviato dal pacchetto .app?"
+  [ "$found" = 1 ] || echo "# Nidō not found: was it started from the .app bundle?"
 } | tee -a "$out"
-echo "(aggiunto a $(pwd)/$out)"
+echo "(appended to $(pwd)/$out)"

@@ -1,257 +1,258 @@
-# Nidō — visione e roadmap di prodotto
+# Nidō — product vision and roadmap
 
-**19 dicembre 2026 · Verso la 0.2.** Sul Mac Intel la pillola Pixel si apre e si richiude
-senza lo scatto laterale nella prova con il simulatore. Il prossimo passo è ripetere il flusso
-con due sessioni vere, mantenendo il controllo del focus e del destinatario.
+**19 December 2026 · Towards 0.2.** On the Intel Mac the Pixel pill opens and closes
+without the sideways jump in the test with the simulator. The next step is to repeat the flow
+with two real sessions, keeping focus and recipient under control.
 
-[Stato delle prove](#stato-delle-prove) · [Milestone](#milestone) · [Prossima verifica](#prossima-verifica)
+[Test status](#test-status) · [Milestones](#milestones) · [Next check](#next-check)
 
-## A cosa serve
+## What it is for
 
-Nidō è un posto comodo dove vedere lo stato delle sessioni Claude Code e rispondere in fretta,
-senza spostarsi da una scheda all'altra. Mentre scrivo codice, capisco con uno sguardo chi lavora
-e chi mi aspetta. Rispondo da lì a un permesso, a una domanda o con un breve seguito.
+Nidō is a comfortable place to see the state of your Claude Code sessions and answer quickly,
+without moving from one tab to another. While I write code, I understand at a glance who is working
+and who is waiting for me. From there I answer a permission, a question or with a short follow-up.
 
-È un progetto personale, per sviluppatori: chiunque lo voglia può provarlo. La voce non è il centro
-(decisione del 19 dicembre 2026). La **dettatura** resta come scorciatoia facoltativa. La **lettura a
-voce** è spenta e in pausa.
+It is a personal project, for developers: anyone who wants to can try it. Voice is not the centre
+(decision of 19 December 2026). **Dictation** remains as an optional shortcut. **Reading
+aloud** is off and paused.
 
 > Nidō — Your agents, one glance away.
 >
 > See them. Hear them. Guide them.
 
-**Da rivedere (19 dicembre 2026):** il motto «See them. Hear them. Guide them.» mette la voce
-al centro, e oggi non è più così. Resta qui finché non se ne sceglie uno nuovo.
+**To be revisited (19 December 2026):** the motto "See them. Hear them. Guide them." puts voice
+at the centre, and that is no longer so. It stays here until a new one is chosen.
 
-Sono due proposte di messaggio. L’ipotesi da validare è che stato, subagenti e
-permessi nello stesso posto riducano i cambi di contesto. Per valutare il vantaggio rispetto
-ad altri prodotti servono prove con utenti e un confronto aggiornato.
+These are two message proposals. The hypothesis to validate is that state, subagents and
+permissions in the same place reduce context switches. Judging the advantage over
+other products needs tests with users and an up-to-date comparison.
 
-**Scenario di riferimento.** Lavoro in VS Code e ho tre sessioni Claude Code aperte, una nel
-terminale e una nell'app desktop. Guardo la pillola: il backend aspetta un permesso e il frontend
-ha una domanda. Approvo il permesso e scelgo l'opzione senza cambiare finestra. Poi scrivo al backend
-«Continua con i test», controllo il destinatario e premo «Invia». Se ho le mani occupate, posso
-dettarlo. A fine giornata guardo «Oggi».
-Questo scenario guida lo sviluppo. La tabella delle prove distingue i passaggi disponibili.
+**Reference scenario.** I work in VS Code and have three Claude Code sessions open, one in the
+terminal and one in the desktop app. I look at the pill: the backend is waiting for a permission and the frontend
+has a question. I approve the permission and pick the option without changing window. Then I write to the backend
+"Continue with the tests", check the recipient and press "Send". If my hands are busy, I can
+dictate it. At the end of the day I look at "Today".
+This scenario guides development. The test table tells which steps are available.
 
-## Una pillola, cinque stati
+## One pill, five states
 
-| Stato | Cosa vedo e cosa posso fare |
+| State | What I see and can do |
 | --- | --- |
-| Riposo | Una pillola discreta in alto. Posso sbloccarla, trascinarla e riportarla al centro. |
-| Lavoro | Personaggi e indicatori seguono le attività. Al passaggio del mouse cresce solo il personaggio puntato e compare il nome. Un clic apre i suoi dettagli. |
-| Attenzione | Vedo progetto, agente, motivo e tempo disponibile. Posso approvare o negare un permesso. Per le domande, l’obiettivo è scegliere una risposta nella pillola; oggi la pillola si apre da sola e mostra la domanda con le opzioni. Dove il daemon lo permette (`capabilities.choose`, una domanda a scelta singola di una sessione avviata con `agentctl run`) un clic sull'opzione risponde subito, senza conferma, e si può scrivere una risposta propria (decisione del 19 dicembre 2026); altrimenti si risponde in Claude. Niente «Copia». L'apertura automatica è del 18 dicembre 2026, non ancora vista su un desktop vero. Quando la pillola si è aperta da sola, un clic sulle risposte o su Approva/Nega viene ignorato nei primi 400 ms e finché il puntatore non si è mosso nel pannello; con la tastiera conta solo il ritardo. Il clic ignorato non è muto: il controllo si scuote per 260 ms e mostra un bordo tratteggiato (solo il bordo con «Riduci movimento»), e uno screen reader legge «Clic ignorato: la richiesta si è appena aperta. Riprova.». Se l'apertura è dell'utente (clic o tastiera), nessun ritardo per ciò che c'era già (decisione del 19 dicembre 2026). Una richiesta che arriva a pannello già aperto aspetta invece 400 ms, con il mouse e con la tastiera. In tutte le viste, un clic del mouse viene ignorato anche nei 400 ms dopo che un altro controllo è comparso sotto il puntatore fermo: basta spostare il puntatore o aspettare, e la tastiera non è toccata. Un secondo clic entro mezzo secondo su «Approva», «Nega» o «Invia» non conta, e Invio tenuto premuto preme un pulsante una volta sola. |
-| Interazione | Scrivo un breve seguito, verifico il destinatario e confermo l’invio. In alternativa, la dettatura: vedo quando il microfono ascolta e modifico la trascrizione prima di confermare. |
-| Esplorazione | Apro l’elenco, seguo il rapporto tra sessione e subagenti, consulto tempi, token e dettagli. |
+| Rest | A discreet pill at the top. I can unlock it, drag it and bring it back to the centre. |
+| Work | Characters and indicators follow the activity. On hover only the pointed character grows and its name appears. A click opens its details. |
+| Attention | I see project, agent, reason and time available. I can approve or deny a permission. For questions, the goal is to choose an answer in the pill; today the pill opens by itself and shows the question with its options. Where the daemon allows it (`capabilities.choose`, a single choice question of a session started with `agentctl run`) a click on the option answers at once, without confirmation, and you can write an answer of your own (decision of 19 December 2026); otherwise you answer in Claude. No "Copy". The automatic opening is from 18 December 2026, not yet seen on a real desktop. When the pill has opened by itself, a click on the answers or on Approve/Deny is ignored in the first 400 ms and until the pointer has moved in the panel; with the keyboard only the delay counts. The ignored click isn't silent: the control shakes for 260 ms and shows a dashed border (only the border with "Reduce motion"), and a screen reader reads "Click ignored: the request had just opened. Try again.". If the person opens it (click or keyboard), there is no delay for what was already there (decision of 19 December 2026). A request that arrives with the panel already open waits 400 ms instead, with mouse and keyboard. In all views, a mouse click is also ignored in the 400 ms after another control appeared under the still pointer: moving the pointer or waiting is enough, and the keyboard is untouched. A second click within half a second on "Approve", "Deny" or "Send" doesn't count, and a held Enter presses a button only once. |
+| Interaction | I write a short follow-up, check the recipient and confirm the send. Or dictation: I see when the microphone listens and edit the transcription before confirming. |
+| Exploration | I open the list, follow the relation between session and subagents, look at times, tokens and details. |
 
-**Regole di interazione.** Il passaggio del mouse lascia chiuso il pannello.
-Riduci ed Esc conservano la bozza e lasciano in sospeso le richieste. Durante la chiusura
-il centro resta fermo e le aree liberate tornano cliccabili. Nessuna azione cambia
-destinatario mentre l’utente la sta scegliendo.
+**Interaction rules.** Hovering leaves the panel closed.
+Collapse and Esc keep the draft and leave the requests pending. While closing
+the centre stays still and the freed areas become clickable again. No action changes
+recipient while the person is choosing it.
 
-**Identità scelta.** Vetro scuro, tipografia professionale e minimale, personaggi Pixel
-originali. Un gufo arancione identifica Claude, un uccellino blu Codex e gli accessori dei
-pulcini distinguono i ruoli. Movimento breve a molla, indicatori stabili, stato leggibile
-anche senza colore o animazioni. Tenere in primo piano chi aspetta e cosa fare.
-Spostare nei dettagli le capacità tecniche e mostrare accanto all’azione il limite rilevante,
-per esempio «Invio diretto non disponibile per questa sessione».
+**Chosen identity.** Dark glass, professional and minimal typography, original Pixel
+characters. An orange owl identifies Claude, a blue bird Codex, and the chicks'
+accessories tell the roles apart. Short springy motion, stable indicators, state readable
+even without colour or animation. Keep in the foreground who is waiting and what to do.
+Move technical capabilities into the details and show next to the action the relevant limit,
+for example "Direct send not available for this session".
 
-## Stato delle prove
+## Test status
 
-### In breve (20 dicembre 2026)
+### In short (20 December 2026)
 
-Una riga per capacità, una colonna per sistema. **Vero**: provato con Claude Code vero.
-**Solo daemon**: Claude vero, ma senza l'app Nidō (Windows: fase 0, 13 dicembre, CLI e app desktop,
-[rapporto](phase0/report.md#windows-11-verifica-del-daemon)). **Finto**: solo test, mock o browser.
-**No**: non esiste o non funziona. **—**: non provato. **VM**: Windows 11 in macchina virtuale con Claude Code vero, non il
-PC di lavoro ([prove](../desktop/README.md#windows-11-in-macchina-virtuale-prove-con-claude-code-e-rscode-19-dicembre-2026)). I dettagli sono nella tabella che segue e nel
-[registro desktop](../desktop/README.md).
+One row per capability, one column per system. **Real**: tried with a real Claude Code. **Daemon only**: real Claude,
+but without the Nidō app (Windows: phase 0, 13 December, CLI and desktop app,
+[report](phase0/report.md)). **Fake**: only tests, mock or browser.
+**No**: doesn't exist or doesn't work. **—**: not tried. **VM**: Windows 11 in a virtual machine with a real Claude Code, not the
+work PC ([tests](../desktop/README.md)). Details are in the table that follows and in the
+[desktop log](../desktop/README.md).
 
-| Capacità | Linux (X11) | macOS Intel | Windows 11 |
+| Capability | Linux (X11) | macOS Intel | Windows 11 |
 | --- | --- | --- | --- |
-| Pillola: apri e chiudi senza scatti | Vero (Xvfb) | Vero (mock) | Vero (macchina virtuale, mock) |
-| Sessioni e stato | Vero | Vero | Vero (VM), anche dopo un riavvio del daemon |
-| Subagenti | Vero | Vero | Solo daemon |
-| Permessi: approva o nega da Nidō | Vero | Vero | Vero (VM, terminale e plugin in RSCode) |
-| Domande: leggerle in Nidō | Vero | Vero | Vero (VM) |
-| Domande: scegliere un'opzione (`agentctl run`) | Vero | Vero (con la conferma, tolta il 19 dicembre) | Vero (VM) |
-| Clic accidentali sulla pillola aperta da sola | Finto (vitest, Chromium) | — | Vero (VM, puntatore simulato) |
-| Giro di risposte (più richieste, una alla volta) | Finto (vitest, Chromium con `desk-mock`); mai provato con Claude vero né nella finestra nativa | — | — |
-| Domande: risposta scritta (1.10) | — | Vero (interfaccia in Chrome) | — |
-| Invio: sessione aperta dal + | Vero | Vero | Vero (VM) |
-| Invio: `claude` scritto a mano (`install-shell`) | — | Vero | Vero (VM) con il profilo scritto a mano; con i criteri predefiniti di Windows il profilo non si carica (`agentctl run claude` sì) |
-| Invio: sessione già aperta, anche app desktop (casella, 1.8) | — | Vero | Finto (test Go su Linux con un socket al posto della pipe; compilato per Windows). Non provato con la pipe vera: vedi prova 19 di [windows-prove.md](windows-prove.md) |
-| Messaggio nel nido: parte a fine turno | Finto (vitest, Chromium con il mock) | — | — |
-| Passaggio di consegne: la risposta di una sessione in bozza per un'altra | Finto (vitest, Chromium con il mock) | — | — |
-| Pannello semplificato (una cosa per volta, «…», «Dettagli») | Finto (vitest, Chromium con il mock) | — | — |
-| Elenco semplificato (una riga per sessione, subagenti dietro un clic) | Finto (vitest, Chromium con il mock) | — | — |
-| Impostazioni e «Oggi» semplificati (righe chiuse, eventi principali) | Finto (vitest, `cargo test`, Chromium con il mock) | — | — |
-| Prova guidata (cinque prove, riepilogo da copiare) | Finto (vitest, Chromium con il mock); mai usata con Claude vero né nella finestra nativa | — | — |
-| Porta in primo piano | No | Non confermato (clic sintetico rifiutato) | Vero (VM): se non è sicuro della finestra non la sposta e lo dice |
-| Dettatura | — | Vero (microfono vero) | — |
-| Lettura a voce | Spenta | Spenta | Spenta |
-| Primo avvio guidato | Hook veri, interfaccia finta | Visto solo «Non ora» | Vero (VM) |
-| «Oggi» e cronologia | Daemon vero, interfaccia finta | Vero | Vero (VM) |
-| Sessioni cloud (1.9) | — | Vero (manca la fine del turno) | — |
-| Avviso versione di Claude Code (1.11) | Finto (test Go e vitest, mock) | — | — |
-| Indizio «gira a vuoto» (1.13) | Finto (test Go, anche con un errore Bash registrato da Claude vero; mock in Chromium). Mai visto un ciclo vero | — | — |
-| Pannello aperto dall'icona (barra dei menu, tray) | Finto (vitest, Chromium); nel tray solo dalla voce di menu | — | — |
-| Tema a scelta (Essenziale, Carta, Tramonto) | Finto (vitest, Chromium; 22 dicembre anche nella finestra vera, XFCE/X11 sotto Xvfb) | — | — |
-| **Plugin Claude per VS Code** | — | — | — in VS Code. In RSCode (VM): stato e permessi sì, invio no |
-| Codex | Solo rilevamento | — | — |
+| Pill: open and close without jumps | Real (Xvfb) | Real (mock) | Real (virtual machine, mock) |
+| Sessions and state | Real | Real | Real (VM), also after a daemon restart |
+| Subagents | Real | Real | Daemon only |
+| Permissions: approve or deny from Nidō | Real | Real | Real (VM, terminal and plugin in RSCode) |
+| Questions: read them in Nidō | Real | Real | Real (VM) |
+| Questions: pick an option (`agentctl run`) | Real | Real (with the confirmation, removed on 19 December) | Real (VM) |
+| Accidental clicks on the pill that opened by itself | Fake (vitest, Chromium) | — | Real (VM, simulated pointer) |
+| Round of answers (several requests, one at a time) | Fake (vitest, Chromium with `desk-mock`); never tried with a real Claude nor in the native window | — | — |
+| Questions: written answer (1.10) | — | Real (interface in Chrome) | — |
+| Send: session opened from + | Real | Real | Real (VM) |
+| Send: `claude` typed by hand (`install-shell`) | — | Real | Real (VM) with the profile written by hand; with Windows' default policy the profile doesn't load (`agentctl run claude` does) |
+| Send: already open session, desktop app too (inbox, 1.8) | — | Real | Fake (Go tests on Linux with a socket in place of the pipe; compiled for Windows). Not tried with the real pipe: see test 19 of [windows-prove.md](windows-prove.md) |
+| Message held in Nidō: goes at the end of the turn | Fake (vitest, Chromium with the mock) | — | — |
+| Handoff: a session's answer as a draft for another | Fake (vitest, Chromium with the mock) | — | — |
+| Simplified panel (one thing at a time, "…", "Details") | Fake (vitest, Chromium with the mock) | — | — |
+| Simplified list (one row per session, subagents behind a click) | Fake (vitest, Chromium with the mock) | — | — |
+| Simplified Settings and "Today" (closed rows, main events) | Fake (vitest, `cargo test`, Chromium with the mock) | — | — |
+| Guided test (five tests, report to copy) | Fake (vitest, Chromium with the mock); never used with a real Claude nor in the native window | — | — |
+| Bring to front | No | Not confirmed (synthetic click refused) | Real (VM): if unsure of the window it doesn't move it and says so |
+| Dictation | — | Real (real microphone) | — |
+| Reading aloud | Off | Off | Off |
+| Guided first run | Real hooks, fake interface | Only "Not now" seen | Real (VM) |
+| "Today" and history | Real daemon, fake interface | Real | Real (VM) |
+| Cloud sessions (1.9) | — | Real (the end of the turn is missing) | — |
+| Claude Code version notice (1.11) | Fake (Go tests and vitest, mock) | — | — |
+| "Going in circles" hint (1.13) | Fake (Go tests, also with a Bash error recorded by a real Claude; mock in Chromium). A real loop never seen | — | — |
+| Panel opened from the icon (menu bar, tray) | Fake (vitest, Chromium); in the tray only from the menu item | — | — |
+| Choice of theme (Essential, Paper, Sunset) | Fake (vitest, Chromium; 22 December also in the real window, XFCE/X11 under Xvfb) | — | — |
+| Interface in English and Italian | Fake (vitest, Chromium with the mock); native window and tray not tried | — | — |
+| **Claude plugin for VS Code** | — | — | — in VS Code. In RSCode (VM): state and permissions yes, send no |
+| Codex | Detection only | — | — |
 
-Il plugin VS Code è tra i tipi di sessione da coprire (decisione del 19 dicembre 2026, [pilot](VOICE-PILOT.md)),
-ed è come lavora il manutentore. Il 19 dicembre lo stesso plugin è stato provato in **RSCode** (un editor compatibile,
-non VS Code) nella macchina virtuale: la sessione compare, i permessi si approvano e si negano da Nidō, l'invio non c'è,
-Nidō la chiama «editor» e «Porta in primo piano» apre la finestra giusta anche se l'editor ne ha due ([riprova del 20
-dicembre](../desktop/README.md#windows-11-in-macchina-virtuale-riprova-con-le-correzioni-20-dicembre-2026)). In VS Code non è ancora provato.
+The VS Code plugin is among the session types to cover (decision of 19 December 2026, [pilot](VOICE-PILOT.md)),
+and is how the maintainer works. On 19 December the same plugin was tried in **RSCode** (a compatible editor,
+not VS Code) in the virtual machine: the session appears, permissions are approved and denied from Nidō, there is no send,
+Nidō calls it "editor" and "Bring to front" opens the right window even if the editor has two ([retest of 20
+December](../desktop/README.md)). In VS Code it hasn't been tried yet.
 
-### Dettagli
+### Details
 
-| Area | Evidenza al 18 dicembre | Cosa resta aperto |
+| Area | Evidence as of 18 December | What remains open |
 | --- | --- | --- |
-| Linux | Debian 13 amd64, XFCE/X11 su Xvfb. Build Tauri di debug da `7560a9b` con modifiche locali. Con il mock eliminato lo scatto laterale in tre cicli misurati. Superati focus iniziale, trascinamento, ricentraggio, Esc, clic esterno e sovrapposizione a schermo intero. Il 18 dicembre, su Ubuntu 24.04, `npm run test:linux` passa sulla build Pixel e l'app nativa mostra sessioni Claude vere ([dettagli](../desktop/README.md#finestra-tauri-nativa-su-linux-ubuntu-2404)). Su Wayland (Weston headless) l'app parte ma la posizione la sceglie il compositore. | Installazione del .deb su macchina pulita, schermo reale, più monitor e centratura su Wayland, e la voce. |
-| Pillola unica | [#27](https://github.com/iamstedes/nido-archivio/pull/27) e [#28](https://github.com/iamstedes/nido-archivio/pull/28) integrate nel branch desktop. Riduci, Esc e blocco al centro. Su macOS, con un'altra app davanti, un clic apre la pillola ([#53](https://github.com/iamstedes/nido-archivio/pull/53); [prova](../desktop/README.md#correzioni-di-finitura-dellinterfaccia), sessioni finte). | Il resto del focus tra applicazioni, il clic con mouse o trackpad fatto da una persona, trascinamento libero, più monitor e schermo intero. |
-| Identità e movimento | [#29](https://github.com/iamstedes/nido-archivio/pull/29), build `9a1fb03` su macOS Intel con `desk-mock`. Verificati clic sul subagente, Riduci ed Esc. Confermata dall’utente la scomparsa dello scatto. Il 19 dicembre, in una macchina virtuale Windows 11 al 125%, corretto lo spostamento laterale della finestra all’apertura e alla chiusura, misurato sulla finestra e confermato a occhio dall’utente ([prova](../desktop/README.md#windows-11-la-pillola-si-apre-e-si-chiude-senza-spostarsi-19-dicembre-2026)). | Al momento della prova la PR è aperta. Ripetere con carico reale, movimento ridotto e Windows 11. |
-| Sessioni e permessi | Su Mac Intel, [prove precedenti con Claude Code](../desktop/README.md#verifiche-fatte) in terminale e app desktop, con hook di progetto. Permessi indirizzati alla sessione corretta. Su Linux, il 18 dicembre, con `agentctl serve` vero e sessioni Claude Code vere ([dettagli](../desktop/README.md#claude-code-reale-su-linux)): rilevamento, subagente, avviso di permesso, approvazione e rifiuto dai pulsanti, hook globali, invio diretto con due sessioni, completamento, fine sessione, rimozione dopo la conservazione e un errore `model_not_found`. Il 19 dicembre, su macOS con Claude Code 2.1.353 e il daemon di una build di prova, una **sessione cloud collegata a una cartella del Mac** compare nell'albero tramite gli hook del processo `claude --attach-serve`, con i comandi eseguiti sul Mac; la fine del suo turno non arriva ([dettagli](CLOUD-SESSIONS.md#prove)). Il contratto 1.9 la marca `cloud`, la rimette `idle` 90 s dopo l'ultimo comando e ne blocca focus e invio: provato con test Go e vitest, non ancora con il daemon vero. | Ripetere sulla build Pixel. Codex reale, hook globali e Windows 11 da verificare. Le domande con opzioni si leggono in Nidō (opzioni numerate, [#43](https://github.com/iamstedes/nido-archivio/pull/43)): provato con Claude Code vero su Linux, che manda `kind: question` con titolo e opzioni; in una sessione avviata con `agentctl run` si può anche scegliere l'opzione da Nidō, allora con conferma esplicita, tolta il 19 dicembre insieme a «Copia»: il daemon preme un solo tasto numerico ([#46](https://github.com/iamstedes/nido-archivio/pull/46), contratto 1.6). Provato con Claude Code vero su Linux (2.1.352), con due sessioni che chiedevano insieme: il tasto arriva solo a quella scelta, l'altra resta in attesa, una seconda pressione e una domanda cambiata vengono rifiutate. Moduli con più domande e scelta multipla non si premono (si leggono): la regola è provata con una sessione finta, non con Claude vero. Per le altre sessioni si risolve nello strumento. Su Linux restano da provare la finestra nativa e una sessione già aperta prima degli hook. Il 19 dicembre, su macOS con Claude Code 2.1.353, un daemon di prova e due sessioni che chiedevano insieme, con l'interfaccia in Chrome senza schermo: la risposta libera («Type something else», contratto 1.10) arriva com'è scritta solo alla sessione scelta, anche con una bozza già nel campo del terminale; un doppio clic su un'opzione preme una volta; dopo Esc nel terminale Nidō non scrive nulla e tiene il testo; se si risponde nel terminale mentre si scrive, il testo resta in Nidō. Non visto: la finestra nativa, Windows 11, più di 9 opzioni, opzioni con anteprima (la CLI provata le rifiuta), altre versioni di Claude Code. |
-| Clic accidentali | Il 19 dicembre: prove vitest sulla regola (`open-guard.test.ts`) e prova in Chromium con `agentctl desk-mock --question` e Playwright, movimento ridotto: clic subito dopo l'apertura ignorato, con il segno visibile (classe e animazione, senza animazione con movimento ridotto) e la riga `aria-live` letta; clic dopo 400 ms senza movimento del puntatore ignorato; tastiera dopo 400 ms accettata; puntatore mosso nel pannello più attesa accettati, e un doppio clic invia una sola risposta. | **Non provato nella finestra nativa** (Tauri, macOS, Windows, Linux), dove il puntatore e la finestra che si ridimensiona si comportano diversamente. Non provato con un clic vero in arrivo mentre la pillola si apre. Le regole a pannello già aperto (richiesta in arrivo, controllo comparso sotto il puntatore fermo, doppio clic) sono provate con vitest e in Chromium con un daemon finto, il 22 dicembre; Invio tenuto premuto solo in Chromium. |
-| Avvio e invio | Il [daemon](desk-protocol.md#invio-diretto-agentctl-run) supporta sessioni gestite tramite `agentctl run`. [#23](https://github.com/iamstedes/nido-archivio/pull/23) (`agentctl open-terminal`) è integrata e il pulsante + apre la sessione da Nidō. Su Linux, con Claude Code vero: la sessione aperta dal + compare dopo circa 1 s con invio diretto disponibile, e un invio risponde `sent` ([dettagli](../desktop/README.md#pulsante--milestone-03-passo-2)). Il 18 dicembre, su macOS 26.7.4 Intel con Claude Code 2.1.346 e la finestra Tauri nativa (build `a2fb175`, hook di progetto), il + apre Terminal.app e la sessione compare dopo circa 12 s con invio diretto; con due sessioni gestite, una bozza confermata con TextEdit in primo piano arriva **una volta** solo a quella scelta; se la sessione sparisce la bozza resta e non va ad altri; per una sessione senza `agentctl run` «Copia» non incolla né invia ([dettagli](../desktop/README.md#macos-26-intel--milestone-04-finestra-nativa-claude-code-vero)). Il secondo terminale è stato aperto da shell con lo stesso comando, non dal pannello. Sullo stesso Mac (Claude Code 2.1.352), per i `claude` scritti a mano: `agentctl install-shell` (anteprima e conferma) li fa passare da `agentctl run`; con tre sessioni vere in Terminal.app il messaggio arriva **una volta** solo alla scelta, anche con TextEdit davanti, dopo un riavvio del daemon e dopo `--resume`; la sessione senza `agentctl run` risponde `fallback` con il motivo (contratto 1.7, `sendBlock`) ([dettagli](../desktop/README.md#macos-26-intel--invio-alle-sessioni-scritte-a-mano)). Dal contratto 1.8 una sessione Claude Code **aperta senza** `agentctl run` riceve il testo nella sua casella (`sendVia: inbox`, macOS): con daemon vero, `sent` solo alla destinazione scelta, anche mentre lavora e nell'app desktop di Claude; comandi `/` e scelta delle opzioni restano alle sessioni di `agentctl run` ([dettagli](../desktop/README.md#invio-a-una-sessione-già-aperta-le-strade-su-macos-26)). | Un `claude` digitato a mano da una persona, il riquadro «perché non si può inviare» nella finestra nativa, iTerm2, bash, PowerShell (il comando non scrive il profilo). La casella delle sessioni (1.8) con la voce, su Windows 11 e su Linux. Windows 11. La seconda sessione aperta dal + (non dalla shell). Una cartella non fidata aperta dal +. «Porta in primo piano» su macOS con un clic vero: con il clic sintetico ha risposto «macOS did not activate Terminale». |
-| Voce | Esistono dettatura, sintesi e bozze. Il manutentore ha provato il microfono separatamente. Il 18 dicembre su macOS 26.7.4 Intel, build da `main` `850e244` con whisper in-process e modello `small` (hash fissato verificato): con il **microfono vero** due frasi italiane sono state riconosciute senza errori, la bozza confermata è arrivata **una volta** alla sessione Claude scelta e a nessun'altra, con due candidate ([dettagli](../desktop/README.md#macos-26-intel--dettatura-con-il-microfono-vero)). La sintesi non c'era (Piper non installato): «Leggi» e gli annunci non si sentono. **Dal 19 dicembre la lettura a voce è nascosta** (pulsanti «Leggi», riepilogo letto, annunci, voce Piper): il manutentore ha sentito la voce di sistema e campioni di Supertonic 3 e Piper e non ne accetta nessuna. La dettatura resta. La voce naturale è in pausa: locale, per Windows, macOS e Linux, ed espressiva. Il codice c’è ancora, spento da un interruttore nell’app (`lib/voice/features.ts`) e uno nel core (`voice/engines.rs`). Memoria (19 dicembre, stesso Mac, build release con `small-q5_1`, [dettagli](ram-mac-test.md#esito-del-19-dicembre-2026-mac-intel)): il modello entra in memoria alla dettatura e ne esce dopo 5 minuti; app, daemon e WebKit insieme circa 92 MB all'avvio, 368 MB subito dopo una dettatura, 165–172 MB a riposo dopo un'ora. | Qualità e memoria di `small-q5_1` contro `small` con la voce vera; il picco di memoria durante la trascrizione sul Mac (dal 20 dicembre: su Linux da 680 a 394–562 MB; sul Mac il primo margine, 128, ha fatto ripetere una frase breve, il margine 256 non è ancora provato lì); Apple Silicon. Latenza dal rilascio alla bozza; il cambio di finestra prima dell'«Invia» (non registrato dal log); permesso negato, pressione senza parlare, oltre 30 s, scorciatoia occupata, `base` contro `small`, «approva» a voce; la voce con Windows 11; la lettura a voce, quando si riapre. |
-| Backend nostro | Il 22 dicembre, su Linux in un contenitore: il nuovo `agentctl`, senza codice di Agents Deck, passa i test e dà gli stessi risultati del vecchio sulle registrazioni di hook ([dettagli](BACKEND-NOSTRO.md#che-cosa-è-stato-provato)). L’app ora compila il nuovo. | Prove con Claude Code vero, prima su Windows 11 e poi su macOS e Linux. [Telegram](telegram.md) è provato solo con un server finto, [più computer](computers.md) solo tra due servizi sulla stessa macchina. |
-| Installazione e token | Build locale e DMG Intel verificati con il mock. Token disponibili per agente. L’interfaccia non mostra più costi in dollari (decisione del 18 dicembre 2026): molti utenti hanno un abbonamento, non pagano a consumo, e una cifra in dollari sarebbe fuorviante. Il daemon continua a inviare `costUsd` e `costExact`; la UI non li usa. Scheda di primo avvio guidato (demo o agenti veri, hook con anteprima e conferma) provata nel browser con il mock e, per l'installazione degli hook, con Claude Code vero su Linux. Cronologia **in memoria** (`GET /desk/v1/history`, contratto 1.5, niente su disco): provata con test Go, daemon vero su Linux e il pannello «Oggi» nel browser con il mock. Riepilogo «Cosa è successo mentre ero via?» composto da regole: provato con vitest e nel browser con il mock (la riga della spesa che c'era è stata tolta il 18 dicembre 2026). | Sulla finestra nativa macOS (18 dicembre, Claude vero) sono visti «Scegli» (conferma esplicita, un solo tasto, Claude risponde con l'opzione scelta) e il pannello «Oggi» con ricerca. Restano da vedere, nella finestra nativa, la scheda di primo avvio (visto solo «Non ora») e il riepilogo con eventi (visto solo lo stato vuoto); su Linux anche «Oggi». Opzioni di una domanda (una per riga), pannelli a tutta altezza e testo del collegamento sono corretti ([prova](../desktop/README.md#correzioni-di-finitura-dellinterfaccia), sessioni finte): da rivedere con Claude vero e su Windows e Linux. Il minuto su una macchina pulita. Il tetto di 500 eventi su una giornata di lavoro vera. Cronologia dopo il riavvio del daemon (per scelta non esiste). Lettura ad alta voce del riepilogo: dal pulsante «Leggi il riepilogo» (solo a richiesta), provata con la voce finta e `cargo test`; da ascoltare con Piper su un Mac. Distribuzione sui tre sistemi. |
+| Linux | Debian 13 amd64, XFCE/X11 on Xvfb. Debug Tauri build from `7560a9b` with local changes. With the mock the sideways jump was gone in three measured cycles. Initial focus, dragging, recentring, Esc, outside click and full screen overlap passed. On 18 December, on Ubuntu 24.04, `npm run test:linux` passes on the Pixel build and the native app shows real Claude sessions ([details](../desktop/README.md)). On Wayland (headless Weston) the app starts but the compositor picks the position. | Installing the .deb on a clean machine, a real screen, several monitors and centring on Wayland, and voice. |
+| Single pill | [#27](https://github.com/iamstedes/nido-archivio/pull/27) and [#28](https://github.com/iamstedes/nido-archivio/pull/28) merged into the desktop branch. Collapse, Esc and lock in the centre. On macOS, with another app in front, a click opens the pill ([#53](https://github.com/iamstedes/nido-archivio/pull/53); [test](../desktop/README.md), fake sessions). | The rest of focus between applications, a mouse or trackpad click made by a person, free dragging, several monitors and full screen. |
+| Identity and motion | [#29](https://github.com/iamstedes/nido-archivio/pull/29), build `9a1fb03` on macOS Intel with `desk-mock`. Verified click on the subagent, Collapse and Esc. The user confirmed the jump is gone. On 19 December, in a Windows 11 virtual machine at 125%, the sideways shift of the window on opening and closing was fixed, measured on the window and confirmed by eye by the user ([test](../desktop/README.md)). | At the time of the test the PR is open. Repeat with real load, reduced motion and Windows 11. |
+| Sessions and permissions | On the Intel Mac, [earlier tests with Claude Code](../desktop/README.md) in terminal and desktop app, with project hooks. Permissions addressed to the right session. On Linux, on 18 December, with a real `agentctl serve` and real Claude Code sessions ([details](../desktop/README.md)): detection, subagent, permission notice, approval and denial from the buttons, global hooks, direct send with two sessions, completion, session end, removal after retention and a `model_not_found` error. On 19 December, on macOS with Claude Code 2.1.353 and the daemon of a test build, a **cloud session connected to a folder of the Mac** appears in the tree through the hooks of the `claude --attach-serve` process, with commands run on the Mac; the end of its turn doesn't arrive ([details](CLOUD-SESSIONS.md)). Contract 1.9 marks it `cloud`, puts it back to `idle` 90 s after the last command and blocks its focus and send: tried with Go tests and vitest, not yet with the real daemon. | Repeat on the Pixel build. Real Codex, global hooks and Windows 11 to be verified. Questions with options are read in Nidō (numbered options, [#43](https://github.com/iamstedes/nido-archivio/pull/43)): tried with a real Claude Code on Linux, which sends `kind: question` with title and options; in a session started with `agentctl run` you can also pick the option from Nidō, then with an explicit confirmation, removed on 19 December together with "Copy": the daemon presses a single number key ([#46](https://github.com/iamstedes/nido-archivio/pull/46), contract 1.6). Tried with a real Claude Code on Linux (2.1.352), with two sessions asking together: the key reaches only the chosen one, the other stays waiting, a second press and a changed question are refused. Forms with several questions and multiple choice are not pressed (they are read): the rule is tried with a fake session, not with a real Claude. For other sessions you resolve in the tool. On Linux the native window and a session already open before the hooks remain to be tried. On 19 December, on macOS with Claude Code 2.1.353, a test daemon and two sessions asking together, with the interface in headless Chrome: the free answer ("Type something else", contract 1.10) arrives as written only to the chosen session, even with a draft already in the terminal's field; a double click on an option presses once; after Esc in the terminal Nidō writes nothing and keeps the text; if you answer in the terminal while typing, the text stays in Nidō. Not seen: the native window, Windows 11, more than 9 options, options with preview (the CLI tried refuses them), other versions of Claude Code. |
+| Accidental clicks | On 19 December: vitest tests on the rule (`open-guard.test.ts`) and a test in Chromium with `agentctl desk-mock --question` and Playwright, reduced motion: click right after opening ignored, with the sign visible (class and animation, no animation with reduced motion) and the `aria-live` line read; click after 400 ms without pointer movement ignored; keyboard after 400 ms accepted; pointer moved in the panel plus wait accepted, and a double click sends a single answer. | **Not tried in the native window** (Tauri, macOS, Windows, Linux), where the pointer and the resizing window behave differently. Not tried with a real click arriving while the pill opens. The rules with the panel already open (arriving request, control appearing under the still pointer, double click) are tried with vitest and in Chromium with a fake daemon, on 22 December; held Enter only in Chromium. |
+| Start and send | The [daemon](desk-protocol.md) supports sessions managed through `agentctl run`. [#23](https://github.com/iamstedes/nido-archivio/pull/23) (`agentctl open-terminal`) is merged and the + button opens the session from Nidō. On Linux, with a real Claude Code: the session opened from + appears after about 1 s with direct send available, and a send answers `sent` ([details](../desktop/README.md)). On 18 December, on macOS 26.7.4 Intel with Claude Code 2.1.346 and the native Tauri window (build `a2fb175`, project hooks), + opens Terminal.app and the session appears after about 12 s with direct send; with two managed sessions, a draft confirmed with TextEdit in front arrives **once** only at the chosen one; if the session disappears the draft stays and goes to no one else; for a session without `agentctl run` "Copy" neither pastes nor sends ([details](../desktop/README.md)). The second terminal was opened from a shell with the same command, not from the panel. On the same Mac (Claude Code 2.1.352), for hand-typed `claude`: `agentctl install-shell` (preview and confirmation) routes them through `agentctl run`; with three real sessions in Terminal.app the message arrives **once** only at the chosen one, also with TextEdit in front, after a daemon restart and after `--resume`; the session without `agentctl run` answers `fallback` with the reason (contract 1.7, `sendBlock`) ([details](../desktop/README.md)). Since contract 1.8 a Claude Code session **opened without** `agentctl run` receives the text in its inbox (`sendVia: inbox`, macOS): with a real daemon, `sent` only to the chosen destination, also while it works and in the Claude desktop app; `/` commands and option picking remain for `agentctl run` sessions ([details](../desktop/README.md)). | A `claude` typed by hand by a person, the "why can't it be sent" box in the native window, iTerm2, bash, PowerShell (the command doesn't write the profile). The session inbox (1.8) with voice, on Windows 11 and Linux. Windows 11. The second session opened from + (not from the shell). An untrusted folder opened from +. "Bring to front" on macOS with a real click: with the synthetic click it answered "macOS did not activate Terminale". |
+| Voice | Dictation, synthesis and drafts exist. The maintainer tried the microphone separately. On 18 December on macOS 26.7.4 Intel, build from `main` `850e244` with in-process whisper and the `small` model (pinned hash verified): with the **real microphone** two Italian sentences were recognised without errors, the confirmed draft arrived **once** at the chosen Claude session and at no other, with two candidates ([details](../desktop/README.md)). There was no synthesis (Piper not installed): "Read" and the announcements aren't heard. **Since 19 December reading aloud is hidden** ("Read" buttons, read summary, announcements, Piper voice): the maintainer heard the system voice and samples of Supertonic 3 and Piper and accepts none. Dictation remains. The natural voice is paused: local, for Windows, macOS and Linux, and expressive. The code is still there, turned off by one switch in the app (`lib/voice/features.ts`) and one in the core (`voice/engines.rs`). Memory (19 December, same Mac, release build with `small-q5_1`, [details](ram-mac-test.md)): the model enters memory at dictation and leaves after 5 minutes; app, daemon and WebKit together about 92 MB at start, 368 MB right after a dictation, 165–172 MB at rest after an hour. | Quality and memory of `small-q5_1` against `small` with a real voice; the memory peak during transcription on the Mac (since 20 December: on Linux from 680 to 394–562 MB; on the Mac the first margin, 128, made a short sentence repeat, the 256 margin is not tried there yet); Apple Silicon. Latency from release to draft; changing window before "Send" (not recorded in the log); permission denied, press without speaking, over 30 s, shortcut taken, `base` against `small`, "approve" by voice; voice with Windows 11; reading aloud, when it reopens. |
+| Our own backend | On 22 December, on Linux in a container: the new `agentctl`, without Agents Deck code, passes the tests and gives the same results as the old one on the hook recordings ([details](BACKEND-NOSTRO.md)). The app now builds the new one. | Tests with a real Claude Code, first on Windows 11 and then on macOS and Linux. [Telegram](telegram.md) is tried only with a fake server, [several computers](computers.md) only between two services on the same machine. |
+| Installation and tokens | Local build and Intel DMG verified with the mock. Tokens available per agent. The interface no longer shows costs in dollars (decision of 18 December 2026): many people have a subscription, don't pay per use, and a figure in dollars would mislead. The daemon keeps sending `costUsd` and `costExact`; the UI doesn't use them. Guided first run card (demo or real agents, hooks with preview and confirmation) tried in the browser with the mock and, for hook installation, with a real Claude Code on Linux. History **in memory** (`GET /desk/v1/history`, contract 1.5, nothing on disk): tried with Go tests, a real daemon on Linux and the "Today" panel in the browser with the mock. "What happened while I was away?" summary composed by rules: tried with vitest and in the browser with the mock (the spending row there was removed on 18 December 2026). | On the native macOS window (18 December, real Claude) "Choose" (explicit confirmation, a single key, Claude answers with the chosen option) and the "Today" panel with search were seen. Still to see, in the native window, the first run card (only "Not now" seen) and the summary with events (only the empty state seen); on Linux "Today" too. A question's options (one per row), full height panels and link text are fixed ([test](../desktop/README.md), fake sessions): to check again with a real Claude and on Windows and Linux. The first minute on a clean machine. The cap of 500 events on a real working day. History after a daemon restart (by choice it doesn't exist). Reading the summary aloud: from the "Read the summary" button (on request only), tried with the fake voice and `cargo test`; to be heard with Piper on a Mac. Distribution on the three systems. |
 
-## Milestone
+## Milestones
 
-Le versioni sono obiettivi proposti. Le fasi del [piano tecnico](PLAN.md) descrivono
-il lavoro di implementazione e possono avanzare in parallelo.
+Versions are proposed targets. The phases of the [technical plan](PLAN.md) describe
+the implementation work and may proceed in parallel.
 
-| Obiettivo | Quando possiamo considerarlo raggiunto |
+| Target | When we can call it reached |
 | --- | --- |
-| 0.2 · Pillola e identità | La pillola Pixel resta stabile e utilizzabile da mouse e tastiera. Il passaggio tra app, la chiusura, il trascinamento e il ritorno al centro funzionano senza rubare il focus né intercettare clic esterni. |
-| 0.3 · Primo avvio e sessioni | Su una macchina pulita si arriva alla prima sessione o a una demo in circa un minuto. Il pulsante + permette di scegliere progetto e agente. Claude e Codex mostrano le capacità effettivamente disponibili. |
-| 0.4 · Conversazione e storia | Dettatura (facoltativa), invio confermato, risposte alle domande e riepiloghi funzionano con più sessioni. Posso cercare gli eventi di oggi (dall'avvio del daemon: la cronologia non va su disco) e distinguere i dati mancanti. Nessun costo in dollari nell’interfaccia (decisione del 18 dicembre 2026). |
-| 1.0 · Distribuzione | Installazione, aggiornamento, diagnosi e ripristino provati su Linux, macOS e Windows 11. Verificati accessibilità, errori, permessi e materiali dimostrativi sulla build distribuita. |
+| 0.2 · Pill and identity | The Pixel pill stays stable and usable by mouse and keyboard. Switching between apps, closing, dragging and returning to the centre work without stealing focus or intercepting outside clicks. |
+| 0.3 · First run and sessions | On a clean machine you reach the first session or a demo in about a minute. The + button lets you choose project and agent. Claude and Codex show the capabilities actually available. |
+| 0.4 · Conversation and history | Dictation (optional), confirmed send, answers to questions and summaries work with several sessions. I can search today's events (since the daemon started: history doesn't go to disk) and tell missing data apart. No cost in dollars in the interface (decision of 18 December 2026). |
+| 1.0 · Distribution | Installation, update, diagnosis and recovery tried on Linux, macOS and Windows 11. Accessibility, errors, permissions and demo material verified on the distributed build. |
 
-### Ordine di lavoro
+### Order of work
 
-- **P0.** Stabilità e focus, primo avvio, sessioni reali, consegna affidabile. Prima prova:
-  Windows 11 + plugin VS Code, poi terminale e app desktop (decisione del 19 dicembre 2026).
-  Provare subito l’invio gestito.
-- **P1.** Consolidare l’identità Pixel, rispondere alle domande e costruire la cronologia.
-  La dettatura resta secondaria; la lettura a voce è in pausa. Per «Cosa è successo mentre ero via?» partire
-  dagli eventi locali e indicare lavori finiti, blocchi, decisioni in attesa. Nessuna spesa stimata: l’interfaccia non mostra costi.
-- **P2.** Aggiornamenti automatici, diagnosi e riparazione di hook o connessione.
-  Valutare un companion iPhone per vedere chi aspetta lontano dalla scrivania.
-- **P3.** Personalizzazione avanzata degli avatar.
+- **P0.** Stability and focus, first run, real sessions, reliable delivery. First test:
+  Windows 11 + VS Code plugin, then terminal and desktop app (decision of 19 December 2026).
+  Try managed sending right away.
+- **P1.** Consolidate the Pixel identity, answer questions and build the history.
+  Dictation stays secondary; reading aloud is paused. For "What happened while I was away?" start
+  from local events and report finished work, blocks, waiting decisions. No estimated spend: the interface shows no costs.
+- **P2.** Automatic updates, diagnosis and repair of hooks or connection.
+  Consider an iPhone companion to see who is waiting away from the desk.
+- **P3.** Advanced avatar customisation.
 
-**Primo avvio desiderato.** Installo l’app e un personaggio mi accoglie nella pillola.
-Nidō rileva Claude Code e Codex, spiega i permessi e mi propone quali collegare.
-Posso scegliere la voce e provare il microfono oppure saltare il passaggio.
-Se non ho agenti disponibili, parte una demo su richiesta. Nessuna compilazione,
-comando da terminale o configurazione manuale del socket.
+**Desired first run.** I install the app and a character welcomes me in the pill.
+Nidō detects Claude Code and Codex, explains permissions and proposes which to connect.
+I can choose the voice and try the microphone or skip the step.
+If I have no agents available, a demo starts on request. No compilation,
+terminal command or manual socket configuration.
 
-**Concentrazione.** Scegliere quali eventi interrompono il lavoro tra permessi, errori
-e blocchi, completamenti, tutti o nessuno. In silenzioso le richieste restano consultabili.
-Gli annunci vocali automatici restano disattivati all’inizio.
+**Concentration.** Choose which events interrupt work among permissions, errors
+and blocks, completions, all or none. When silent, requests can still be looked at.
+Automatic voice announcements are off at the start.
 
-**Collaudo Linux di `7560a9b`.** In Chrome con `desk-mock`, Invio ed Esc aprono e
-riducono la pillola mantenendo il focus su «Mostra sessioni». Da riprovare il primo clic
-su «Fissa in alto al centro» durante l’apertura. Il [registro desktop](../desktop/README.md#linux-nel-container)
-distingue queste prove dai controlli nativi ancora aperti.
+**Linux trial of `7560a9b`.** In Chrome with `desk-mock`, Enter and Esc open and
+collapse the pill keeping focus on "Show sessions". To retry: the first click
+on "Pin to top center" during the opening. The [desktop log](../desktop/README.md)
+tells these tests apart from the native checks still open.
 
-### Limiti noti e lavoro posticipato
+### Known limits and postponed work
 
-- **Versioni di Claude Code.** Nidō dipende da parti non documentate di Claude Code e questo cambia spesso.
-  Dal contratto 1.11 il daemon dice la versione di ogni sessione (letta dal transcript) e quella installata
-  (`claude --version`), e se è tra quelle provate: `2.1.346`, `2.1.352`, `2.1.353`, le sole con una prova
-  reale scritta qui o nel [registro desktop](../desktop/README.md). In Impostazioni → Claude Code e nei dettagli
-  di una sessione una riga dice che la versione non è provata; nella pillola non compare nulla. Provato con
-  test Go (confronto, transcript, eseguibile finto) e vitest, e nel browser con `agentctl desk-mock`; **non con
-  il daemon e un Claude Code veri**, e il campo `version` del transcript non è documentato. L'elenco si
-  aggiorna a mano quando una nuova versione ha una prova reale.
+- **Claude Code versions.** Nidō depends on undocumented parts of Claude Code, and it changes often.
+  Since contract 1.11 the daemon tells each session's version (read from the transcript) and the installed one
+  (`claude --version`), and whether it is among the tried ones: `2.1.346`, `2.1.352`, `2.1.353`, the only ones with a
+  real test written here or in the [desktop log](../desktop/README.md). In Settings → Claude Code and in a
+  session's details a line says the version isn't tried; nothing appears in the pill. Tried with
+  Go tests (comparison, transcript, fake executable) and vitest, and in the browser with `agentctl desk-mock`; **not with
+  a real daemon and Claude Code**, and the transcript's `version` field isn't documented. The list is
+  updated by hand when a new version has a real test.
 
-- **Wayland: posizione e primo piano.** Su Wayland una finestra non sceglie dove stare né se
-  restare sopra le altre: lo decide il compositore. Con Weston (headless) l'app parte e mostra le
-  sessioni, ma la pillola non è centrata in alto. Su X11 funziona ([prova](../desktop/README.md#finestra-tauri-nativa-su-linux-ubuntu-2404)).
-  È un **limite noto** e non blocca lo sviluppo. **Lavoro posticipato**, da riprendere dopo una prova
-  su una macchina vera con GNOME o KDE:
-  1. provare l'app su GNOME e KDE reali e annotare dove finisce la pillola;
-  2. valutare di avviarla come app X11 (XWayland) quando c'è Wayland: costa poco, ma può sfocare con
-     la scala frazionaria e non risolve le scorciatoie globali;
-  3. valutare `layer-shell` (overlay ancorato in alto al centro): funziona su KDE, sway e Hyprland,
-     non su GNOME, e richiede lavoro nativo in Rust.
+- **Wayland: position and foreground.** On Wayland a window doesn't choose where to be nor whether
+  to stay above others: the compositor decides. With Weston (headless) the app starts and shows the
+  sessions, but the pill isn't centred at the top. On X11 it works ([test](../desktop/README.md)).
+  It is a **known limit** and doesn't block development. **Postponed work**, to resume after a test
+  on a real machine with GNOME or KDE:
+  1. try the app on real GNOME and KDE and note where the pill ends up;
+  2. consider starting it as an X11 app (XWayland) under Wayland: cheap, but it may blur with
+     fractional scaling and doesn't solve global shortcuts;
+  3. consider `layer-shell` (overlay anchored at the top centre): works on KDE, sway and Hyprland,
+     not on GNOME, and needs native Rust work.
 
-- **Sessione già aperta prima degli hook** (fatto per Claude, contratto 1.8, `tracking: seen`). Il
-  daemon legge l'elenco delle sessioni aperte di Claude Code, che non è documentato: la sessione compare
-  subito, con lavora o ferma, titolo e token, e riceve il testo nella casella. Approvazioni, domande e
-  subagenti arrivano solo con gli hook. Codex resta escluso.
-- **Primo avvio di Claude Code in una cartella nuova** (milestone 0.3, passo 1: fatto per le sessioni
-  avviate con `agentctl run`). Claude chiede tema e fiducia, con «No, esci» preselezionato, prima di
-  poter eseguire un hook. Ora `agentctl run` si annuncia al daemon (contratto 1.3, `pendingRuns`) e,
-  dopo 8 s di silenzio, la pillola dice «Claude non ha ancora risposto: guarda il terminale». Provato
-  con Claude Code vero su Linux ([dettagli](../desktop/README.md#sessione-avviata-ma-muta-milestone-03-passo-1)).
-  Resta aperto: la finestra nativa, macOS e Windows 11, e il primo avvio guidato che accompagna la
-  persona (passo 4 del piano, ora fatto in parte: vedi sotto). Un terminale avviato a mano o l'app desktop di Claude non si annunciano.
-- **Capacità prima della sessione** (milestone 0.3, passo 3: fatto per il rilevamento). Impostazioni →
-  «Claude Code» e «Codex» dicono cosa si può fare prima di una sessione (contratto 1.4,
-  `server.agents`). Per Codex ogni «sì» è «da verificare» finché non c'è una prova con Codex vero. «Non
-  trovato» non vuol dire «non installato»: un daemon avviato da un'app può avere un `PATH` più corto
-  ([dettagli](../desktop/README.md#strumenti-trovati-e-capacità-prima-della-sessione-milestone-03-passo-3)).
-- **Primo avvio guidato** (milestone 0.3, passo 4: fatto in parte). L'app parte sul daemon finto, quindi
-  al primo avvio dice «Stai guardando una demo» e offre «Usa i miei agenti». Con un daemon vero che trova
-  Claude Code o Codex senza hook globali, propone di installarli: prima «Mostra cosa cambia» (prova a
-  vuoto), poi «Installa gli hook», con copia di sicurezza fatta dal daemon. Se non trova nessuno dei due,
-  lo dice e offre la demo. Non c'è ancora un passo per il microfono (una riga dice che è facoltativo e
-  si imposta dopo) e nessun giro guidato dentro la finestra. Dalla prima prova su Windows 11: chiusa
-  la scheda il pannello restava aperto, senza un ritorno visibile alla pillola. Ora l'app torna alla
-  pillola da sola, se il pannello l'aveva aperto lei (provato con vitest su un trasporto finto, non
-  nella finestra nativa). Provato: daemon vero su una cartella di
-  configurazione temporanea, interfaccia in Chromium con il daemon finto; **non** provato: finestra
-  Tauri nativa, macchina pulita, macOS, Windows, Codex
-  ([dettagli](../desktop/README.md#primo-avvio-guidato-milestone-03-passo-4)).
-- **Pulsante «+»** (milestone 0.3, passo 2: fatto in parte). Vista estesa: strumento e cartella, poi
-  `agentctl open-terminal`. Provato su Linux con Claude Code vero (terminale xterm in Xvfb): la sessione
-  compare dopo 1 s e un invio diretto arriva. Non provato: la finestra Tauri nativa, macOS, Windows 11,
-  Codex, la cartella non fidata, e il messaggio con **due** sessioni candidate. Nessun selettore nativo di
-  cartelle. Nella demo non apre niente
-  ([dettagli](../desktop/README.md#pulsante--milestone-03-passo-2)).
-- **Errore dopo la chiusura della sessione** (milestone 0.4). Se la sessione si chiude subito (per
-  esempio `claude -p`), l'avviso di errore sparisce con lei. Da decidere con la cronologia degli
-  eventi ([piano 0.4](PLAN.md#10-milestone-04--conversazione-e-storia-piano)).
-- **Sidecar orfano.** Se l'app viene uccisa, il suo mock resta vivo e il riavvio si collega ai dati
-  vecchi. Riguarda soprattutto chi sviluppa. Posticipato.
-- **Test Go su Linux.** `go vet ./... && go test ./...` passa su Linux (Debian, util-linux `script`),
-  senza `zsh` installato. I due test che usano `script`
-  (`TestLiveSessionsFindsAHandStartedClaude`, `TestWatchedHandStartedSession`) usano già la sintassi
-  di util-linux su Linux e girano. Del test `TestCompletionFromEachScript` i sotto-casi `zsh` vengono
-  saltati se `zsh` non c'è; con `zsh` installato girano, ma non sono stati provati qui. Nessun
-  codice di produzione toccato.
-- **Più monitor, Windows 11, macOS con la build Pixel, Codex, app desktop di Claude, `.deb` su una
-  macchina pulita, focus sulla finestra dell'agente.** Non provati: vedi lo
-  [stato delle prove](#stato-delle-prove).
+- **Session already open before the hooks** (done for Claude, contract 1.8, `tracking: seen`). The
+  daemon reads Claude Code's list of open sessions, which isn't documented: the session appears
+  at once, with working or stopped, title and tokens, and receives text in its inbox. Approvals, questions and
+  subagents arrive only with the hooks. Codex stays excluded.
+- **First start of Claude Code in a new folder** (milestone 0.3, step 1: done for sessions
+  started with `agentctl run`). Claude asks for theme and trust, with "No, exit" preselected, before it can
+  run a hook. Now `agentctl run` announces itself to the daemon (contract 1.3, `pendingRuns`) and,
+  after 8 s of silence, the pill says "Claude has not answered yet: look at the terminal". Tried
+  with a real Claude Code on Linux ([details](../desktop/README.md)).
+  Still open: the native window, macOS and Windows 11, and the guided first run that accompanies the
+  person (step 4 of the plan, now partly done: see below). A terminal started by hand or the Claude desktop app don't announce themselves.
+- **Capabilities before the session** (milestone 0.3, step 3: done for detection). Settings →
+  "Claude Code" and "Codex" say what can be done before a session (contract 1.4,
+  `server.agents`). For Codex every "yes" is "to be verified" until there is a test with a real Codex. "Not
+  found" doesn't mean "not installed": a daemon started by an app may have a shorter `PATH`
+  ([details](../desktop/README.md)).
+- **Guided first run** (milestone 0.3, step 4: partly done). The app starts on the fake daemon, so
+  at first run it says "You are looking at a demo" and offers "Use my agents". With a real daemon that finds
+  Claude Code or Codex without global hooks, it proposes installing them: first "Show what changes" (dry
+  run), then "Install the hooks", with a backup made by the daemon. If it finds neither,
+  it says so and offers the demo. There is no step for the microphone yet (a line says it is optional and
+  set up later) and no guided tour inside the window. From the first test on Windows 11: with the card closed
+  the panel stayed open, with no visible return to the pill. Now the app goes back to the
+  pill by itself, if it had opened the panel (tried with vitest on a fake transport, not
+  in the native window). Tried: a real daemon on a temporary configuration
+  folder, interface in Chromium with the fake daemon; **not** tried: native Tauri
+  window, clean machine, macOS, Windows, Codex
+  ([details](../desktop/README.md)).
+- **"+" button** (milestone 0.3, step 2: partly done). Expanded view: tool and folder, then
+  `agentctl open-terminal`. Tried on Linux with a real Claude Code (xterm in Xvfb): the session
+  appears after 1 s and a direct send arrives. Not tried: the native Tauri window, macOS, Windows 11,
+  Codex, the untrusted folder, and the message with **two** candidate sessions. No native folder
+  picker. In the demo it opens nothing
+  ([details](../desktop/README.md)).
+- **Error after the session closes** (milestone 0.4). If the session closes at once (for
+  example `claude -p`), the error notice disappears with it. To be decided with the event
+  history ([plan 0.4](PLAN.md)).
+- **Orphan sidecar.** If the app is killed, its mock stays alive and the restart connects to old
+  data. It mostly concerns developers. Postponed.
+- **Go tests on Linux.** `go vet ./... && go test ./...` passes on Linux (Debian, util-linux `script`),
+  without `zsh` installed. The two tests that use `script`
+  (`TestLiveSessionsFindsAHandStartedClaude`, `TestWatchedHandStartedSession`) already use the
+  util-linux syntax on Linux and run. Of `TestCompletionFromEachScript` the `zsh` subcases are
+  skipped if `zsh` isn't there; with `zsh` installed they run, but weren't tried here. No
+  production code touched.
+- **Several monitors, Windows 11, macOS with the Pixel build, Codex, Claude desktop app, `.deb` on a
+  clean machine, focus on the agent's window.** Not tried: see the
+  [test status](#test-status).
 
-## Prossima verifica
+## Next check
 
-Il primo traguardo è **Windows 11 + plugin Claude per VS Code** (sistema principale del manutentore,
-decisione del 19 dicembre 2026). Linux resta per lo sviluppo quotidiano. Ripetere i controlli sulla
-stessa revisione in sessioni dedicate, registrando separatamente i risultati di ogni sistema.
+The first target is **Windows 11 + Claude plugin for VS Code** (the maintainer's main system,
+decision of 19 December 2026). Linux remains for everyday development. Repeat the checks on the
+same revision in dedicated sessions, recording each system's results separately.
 
-1. Su Windows 11 aprire **Impostazioni → «Prova guidata»**: accompagna nelle cinque prove importanti e prepara un
-   riepilogo da copiare, senza dati di lavoro, che separa «verificato da Nidō» da «detto da te». Un riepilogo fatto con
-   la demo dice «FINTA» e non cambia la tabella qui sopra.
-   Per il resto seguire [windows-prove.md](windows-prove.md), a partire dalle prove di base e poi dalla
-   prova 18 (VS Code): nome della sessione, permesso approvato da Nidō, invio, «Porta in primo piano».
-   Poi terminale e app desktop di Claude, locale e cloud. **Invio nel plugin senza `agentctl run`** (casella
-   su Windows, scritta il 21 dicembre 2026 secondo la documentazione di Claude Code, mai provata con la pipe
-   vera): prova 19. Se la pipe non accetta la riga di autenticazione o il suo nome non è quello che l'hook
-   vede, la sessione resta «solo copia» o risponde `fallback: check`; serve il registro della prova.
-2. Su macOS Intel aprire due sessioni Claude Code di prova, una gestita e una già attiva.
-   Aprire un subagente, ridurre con bozza o permesso pendente e cliccare subito nell’altra app.
-   Verificare anche trascinamento, ricentraggio e schermo intero.
-3. Cambiare finestra prima della conferma. Verificare che un solo messaggio arrivi alla
-   sessione selezionata. Se la destinazione sparisce o è ambigua, conservare la bozza.
-   Copia, focus e incolla non attestano la consegna. L’approvazione di un permesso resta separata.
-4. Una prova minima con Codex su Mac è facoltativa. Per il [pilot](VOICE-PILOT.md) serve Claude Code;
-   Codex fa parte dell’obiettivo di prodotto e non blocca il pilot.
-5. Registrare qui build, sistema, client, tipo di prova e risultato quando cambia lo stato.
-   Conservare i dettagli riproducibili nel [registro delle verifiche desktop](../desktop/README.md).
+1. On Windows 11 open **Settings → "Guided test"**: it walks through the five important tests and prepares a
+   report to copy, without work data, that separates "verified by Nidō" from "told by you". A report made with
+   the demo says "FAKE" and doesn't change the table above.
+   For the rest follow [windows-prove.md](windows-prove.md), starting with the basic tests and then
+   test 18 (VS Code): session name, permission approved from Nidō, send, "Bring to front".
+   Then terminal and Claude desktop app, local and cloud. **Send in the plugin without `agentctl run`** (inbox
+   on Windows, written on 21 December 2026 following Claude Code's documentation, never tried with the real
+   pipe): test 19. If the pipe doesn't accept the authentication line or its name isn't the one the hook
+   sees, the session stays "copy only" or answers `fallback: check`; the test log is needed.
+2. On macOS Intel open two test Claude Code sessions, one managed and one already active.
+   Open a subagent, collapse with a draft or permission pending and click at once in the other app.
+   Also check dragging, recentring and full screen.
+3. Change window before confirming. Check that a single message arrives at the
+   selected session. If the destination disappears or is ambiguous, keep the draft.
+   Copy, focus and paste don't attest delivery. A permission's approval stays separate.
+4. A minimal test with Codex on Mac is optional. The [pilot](VOICE-PILOT.md) needs Claude Code;
+   Codex is part of the product goal and doesn't block the pilot.
+5. Record here build, system, client, kind of test and result when the status changes.
+   Keep reproducible details in the [desktop verification log](../desktop/README.md).

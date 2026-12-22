@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"log"
 	"net/http"
 	"os"
@@ -191,7 +192,7 @@ func (b *bridge) permission(ctx context.Context, p api.PermissionRequest) {
 	ctx, cancel := context.WithDeadline(ctx, p.ExpiresAt) // later there is nothing to press
 	defer cancel()
 	s, n := b.find(ctx, p.SessionKey, p.NodeID)
-	text := "🔐 Permesso · " + name(s) + "\n" + who(n.AgentType) + "Vuole usare " + oneLine(p.Tool)
+	text := lang.Pick("🔐 Permesso · ", "🔐 Permission · ") + name(s) + "\n" + who(n.AgentType) + lang.Pick("Vuole usare ", "Wants to use ") + oneLine(p.Tool)
 	if p.Detail != "" {
 		text += ":\n\n" + p.Detail
 	}
@@ -199,9 +200,9 @@ func (b *bridge) permission(ctx context.Context, p api.PermissionRequest) {
 		text += "\n\n" + p.Context
 	}
 	c := &card{session: p.SessionKey, node: p.NodeID, perm: p.ID, allow: whole(p.Detail) && units(text) <= maxText-100}
-	row := []button{{"✅ Approva", "allow"}, {"⛔ Nega", "deny"}}
+	row := []button{{lang.Pick("✅ Approva", "✅ Approve"), "allow"}, {lang.Pick("⛔ Nega", "⛔ Deny"), "deny"}}
 	if !c.allow { // nobody approves what they can't read
-		text = cut(text, maxText-100) + "\n\nÈ troppo lungo per vederlo tutto qui: si approva dal computer."
+		text = cut(text, maxText-100) + lang.Pick("\n\nÈ troppo lungo per vederlo tutto qui: si approva dal computer.", "\n\nToo long to show in full here: approve it on the computer.")
 		row = row[1:]
 	}
 	b.send(ctx, text, &markup{Rows: [][]button{row}}, c)
@@ -224,13 +225,13 @@ func (b *bridge) find(ctx context.Context, session, node string) (api.Session, a
 			return s.Session, api.Node{}
 		}
 	}
-	return api.Session{Folder: "sessione", Capabilities: api.Capabilities{SendBlock: api.BlockEnded}}, api.Node{}
+	return api.Session{Folder: lang.Pick("sessione", "session"), Capabilities: api.Capabilities{SendBlock: api.BlockEnded}}, api.Node{}
 }
 
 func (b *bridge) journal(ctx context.Context, ev api.JournalEvent) {
 	switch ev.Kind {
 	case api.JournalAttentionCleared:
-		b.close(ctx, "Non è più in attesa.", func(c *card) bool { return c.node == ev.NodeID && c.reason == ev.Reason })
+		b.close(ctx, lang.Pick("Non è più in attesa.", "No longer waiting."), func(c *card) bool { return c.node == ev.NodeID && c.reason == ev.Reason })
 	case api.JournalNeedsYou:
 		if ev.RequestID == "" && !b.paused() { // the others come as "permission"
 			b.needsYou(ctx, ev)
@@ -240,11 +241,11 @@ func (b *bridge) journal(ctx context.Context, ev api.JournalEvent) {
 			return
 		}
 		s, _ := b.find(ctx, ev.SessionKey, ev.NodeID)
-		text := "🏁 Finito · " + name(s)
+		text := lang.Pick("🏁 Finito · ", "🏁 Done · ") + name(s)
 		if ev.Title != "" {
 			text += "\n\n" + ev.Title
 		}
-		b.send(ctx, text, &markup{Rows: [][]button{{{"Leggi la risposta", "answer"}}}}, &card{session: ev.SessionKey, node: ev.NodeID})
+		b.send(ctx, text, &markup{Rows: [][]button{{{lang.Pick("Leggi la risposta", "Read the answer"), "answer"}}}}, &card{session: ev.SessionKey, node: ev.NodeID})
 	}
 }
 
@@ -257,7 +258,7 @@ func (b *bridge) needsYou(ctx context.Context, ev api.JournalEvent) {
 		if a == nil || a.Kind != "question" {
 			return // already answered
 		}
-		text := "❓ Domanda · " + name(s) + "\n" + who(ev.AgentType) + "\n" + a.Title
+		text := lang.Pick("❓ Domanda · ", "❓ Question · ") + name(s) + "\n" + who(ev.AgentType) + "\n" + a.Title
 		var under *markup
 		if options := strings.Split(a.Detail, "\n"); a.Detail != "" {
 			text += "\n\n" + numbered(options)
@@ -269,18 +270,18 @@ func (b *bridge) needsYou(ctx context.Context, ev api.JournalEvent) {
 		text = strings.TrimSpace(cut(text, maxText-200))
 		switch {
 		case c.write:
-			text += "\n\nScegli un numero, o rispondi a questo messaggio con parole tue."
+			text += lang.Pick("\n\nScegli un numero, o rispondi a questo messaggio con parole tue.", "\n\nPick a number, or reply to this message in your own words.")
 		case !c.press:
-			text += "\n\nA questa domanda si risponde sul computer."
+			text += lang.Pick("\n\nA questa domanda si risponde sul computer.", "\n\nThis question is answered on the computer.")
 		}
 		b.send(ctx, text, under, c)
 	case "error":
 		c.reason = "" // never cleared
-		b.send(ctx, "⚠️ Errore · "+name(s)+"\n\n"+ev.Detail, nil, c)
+		b.send(ctx, lang.Pick("⚠️ Errore · ", "⚠️ Error · ")+name(s)+"\n\n"+ev.Detail, nil, c)
 	case "permission":
-		b.send(ctx, "🔐 Permesso · "+name(s)+"\n"+who(ev.AgentType)+"\n"+ev.Detail+"\n\nA questo permesso si risponde sul computer.", nil, c)
+		b.send(ctx, lang.Pick("🔐 Permesso · ", "🔐 Permission · ")+name(s)+"\n"+who(ev.AgentType)+"\n"+ev.Detail+lang.Pick("\n\nA questo permesso si risponde sul computer.", "\n\nThis permission is answered on the computer."), nil, c)
 	default:
-		b.send(ctx, "✋ Aspetta te · "+name(s)+"\n"+who(ev.AgentType)+"\n"+ev.Detail, nil, c)
+		b.send(ctx, lang.Pick("✋ Aspetta te · ", "✋ Waiting for you · ")+name(s)+"\n"+who(ev.AgentType)+"\n"+ev.Detail, nil, c)
 	}
 }
 
@@ -392,7 +393,7 @@ func (b *bridge) card(id int64) (card, bool) {
 func (b *bridge) pressed(ctx context.Context, id int64, data string) string {
 	c, ok := b.card(id)
 	if !ok {
-		return "Questo messaggio è vecchio: non fa più niente."
+		return lang.Pick("Questo messaggio è vecchio: non fa più niente.", "This message is old: it does nothing any more.")
 	}
 	what, arg, _ := strings.Cut(data, " ")
 	number := 0
@@ -402,20 +403,20 @@ func (b *bridge) pressed(ctx context.Context, id int64, data string) string {
 		err := b.desk.Decide(ctx, c.perm, what == "allow")
 		switch {
 		case errors.Is(err, client.ErrClosed):
-			return "Troppo tardi: non è più in attesa."
+			return lang.Pick("Troppo tardi: non è più in attesa.", "Too late: no longer waiting.")
 		case err != nil:
 			log.Printf("telegram: decision not taken: %v", err)
-			return "Non riuscito. Riprova."
+			return lang.Pick("Non riuscito. Riprova.", "That didn't work. Try again.")
 		case what == "allow":
-			return "Approvato"
+			return lang.Pick("Approvato", "Approved")
 		}
-		return "Negato"
+		return lang.Pick("Negato", "Denied")
 	case what == "option" && c.press:
 		r, err := b.desk.Choose(ctx, c.node, api.ChoiceRequest{Question: c.question, Detail: c.options, Option: number})
 		if err != nil || r.Status != "sent" {
-			return "Risposta non arrivata: guarda la sessione sul computer."
+			return lang.Pick("Risposta non arrivata: guarda la sessione sul computer.", "The answer did not arrive: check the session on the computer.")
 		}
-		return fmt.Sprintf("Scelto: %d", number)
+		return fmt.Sprintf(lang.Pick("Scelto: %d", "Chosen: %d"), number)
 	case what == "answer":
 		return b.readOut(ctx, c)
 	case what == "pick" && number >= 0 && number < len(c.picks):
@@ -424,30 +425,30 @@ func (b *bridge) pressed(ctx context.Context, id int64, data string) string {
 			b.send(ctx, name(s)+": "+whyNot(s.Capabilities.SendBlock), nil, nil)
 			return ""
 		}
-		b.send(ctx, "✏️ Rispondi a questo messaggio per scrivere a "+name(s)+".", &markup{ForceReply: true},
+		b.send(ctx, lang.Pick("✏️ Rispondi a questo messaggio per scrivere a ", "✏️ Reply to this message to write to ")+name(s)+".", &markup{ForceReply: true},
 			&card{session: s.Key, node: s.RootID})
 		return ""
 	}
-	return "Non è più in attesa."
+	return lang.Pick("Non è più in attesa.", "No longer waiting.")
 }
 
 // readOut sends a session's last answer, in a few messages at most.
 func (b *bridge) readOut(ctx context.Context, c card) string {
 	a, err := b.desk.Answer(ctx, c.node)
 	if err != nil || strings.TrimSpace(a.Text) == "" {
-		return "Nessuna risposta da leggere."
+		return lang.Pick("Nessuna risposta da leggere.", "No answer to read.")
 	}
 	s, _ := b.find(ctx, c.session, c.node)
-	title := "💬 Ultima risposta · "
+	title := lang.Pick("💬 Ultima risposta · ", "💬 Last answer · ")
 	if !a.Complete {
-		title = "💬 Solo una parte della risposta · "
+		title = lang.Pick("💬 Solo una parte della risposta · ", "💬 Only part of the answer · ")
 	}
 	rest := title + name(s) + "\n\n" + strings.TrimSpace(a.Text)
 	for i := 0; i < 4 && rest != ""; i++ {
 		var part string
 		part, rest = split(rest, maxText-60)
 		if i == 3 && rest != "" {
-			part += "\n\n(continua sul computer)"
+			part += lang.Pick("\n\n(continua sul computer)", "\n\n(continues on the computer)")
 		}
 		b.send(ctx, part, nil, &card{session: c.session, node: c.node})
 	}
@@ -464,13 +465,13 @@ func (b *bridge) message(ctx context.Context, m *Message) {
 	command, _, _ = strings.Cut(command, "@")
 	switch strings.ToLower(command) {
 	case "/start", "/aiuto", "/help":
-		say(helpText)
-	case "/sessioni":
+		say(helpText())
+	case "/sessioni", "/sessions":
 		b.sessions(ctx)
-	case "/pausa", "/riprendi":
-		b.pause(strings.ToLower(command) == "/pausa", say)
+	case "/pausa", "/pause", "/riprendi", "/resume":
+		b.pause(strings.HasPrefix(strings.ToLower(command), "/pa"), say)
 	default:
-		say("Non so a quale sessione mandarlo, quindi non l'ho mandato. Rispondi a un messaggio della sessione, o usa /sessioni.")
+		say(lang.Pick("Non so a quale sessione mandarlo, quindi non l'ho mandato. Rispondi a un messaggio della sessione, o usa /sessioni.", "I don't know which session to send it to, so I didn't send it. Reply to a message from the session, or use /sessions."))
 	}
 }
 
@@ -487,31 +488,31 @@ func (b *bridge) pause(on bool, say func(string)) {
 		log.Printf("telegram: %v", err)
 	}
 	if on {
-		say("Avvisi fermi. Con /riprendi tornano.")
+		say(lang.Pick("Avvisi fermi. Con /riprendi tornano.", "Notices stopped. /resume brings them back."))
 	} else {
-		say("Avvisi accesi.")
+		say(lang.Pick("Avvisi accesi.", "Notices on."))
 	}
 }
 
 func (b *bridge) sessions(ctx context.Context) {
 	t, err := b.desk.Tree(ctx)
 	if err != nil {
-		b.send(ctx, "Nidō non risponde. Riprova tra poco.", nil, nil)
+		b.send(ctx, lang.Pick("Nidō non risponde. Riprova tra poco.", "Nidō is not answering. Try again shortly."), nil, nil)
 		return
 	}
 	c, rows := &card{}, [][]button{}
 	var text strings.Builder
-	text.WriteString("Sessioni aperte\n")
+	text.WriteString(lang.Pick("Sessioni aperte\n", "Open sessions\n"))
 	for _, s := range t.Sessions {
 		if s.Ended || len(s.Nodes) == 0 || len(c.picks) == 10 {
 			continue
 		}
 		fmt.Fprintf(&text, "\n%d. %s: %s", len(c.picks)+1, name(s.Session), stateName(s.Nodes[0].State))
-		rows = append(rows, []button{{cut(fmt.Sprintf("Scrivi a %d. %s", len(c.picks)+1, s.Folder), 60), fmt.Sprint("pick ", len(c.picks))}})
+		rows = append(rows, []button{{cut(fmt.Sprintf(lang.Pick("Scrivi a %d. %s", "Write to %d. %s"), len(c.picks)+1, s.Folder), 60), fmt.Sprint("pick ", len(c.picks))}})
 		c.picks = append(c.picks, s.Key)
 	}
 	if len(c.picks) == 0 {
-		b.send(ctx, "Nessuna sessione aperta.", nil, nil)
+		b.send(ctx, lang.Pick("Nessuna sessione aperta.", "No open sessions."), nil, nil)
 		return
 	}
 	b.send(ctx, text.String(), &markup{Rows: rows}, c)
@@ -523,39 +524,39 @@ func (b *bridge) reply(ctx context.Context, m *Message, say func(string)) {
 	c, ok := b.card(m.ReplyTo.ID)
 	switch {
 	case !ok || c.session == "":
-		say("Non so più a quale sessione si riferisce, quindi non l'ho mandato. Usa /sessioni.")
+		say(lang.Pick("Non so più a quale sessione si riferisce, quindi non l'ho mandato. Usa /sessioni.", "I no longer know which session this is about, so I didn't send it. Use /sessions."))
 		return
 	case strings.TrimSpace(m.Text) == "":
-		say("Posso mandare solo testo.")
+		say(lang.Pick("Posso mandare solo testo.", "I can only send text."))
 		return
 	case len(m.Text) > 4000:
-		say("È troppo lungo: non l'ho mandato. Il massimo è 4000 byte.")
+		say(lang.Pick("È troppo lungo: non l'ho mandato. Il massimo è 4000 byte.", "Too long: I didn't send it. The maximum is 4000 bytes."))
 		return
 	case b.bot.now().Sub(time.Unix(m.Date, 0)) > tooLate:
-		say("Questo messaggio mi è arrivato tardi, quindi non l'ho mandato. Se serve ancora, riscrivilo.")
+		say(lang.Pick("Questo messaggio mi è arrivato tardi, quindi non l'ho mandato. Se serve ancora, riscrivilo.", "This message reached me late, so I didn't send it. If you still need it, write it again."))
 		return
 	}
 	s, _ := b.find(ctx, c.session, c.node)
 	if c.write {
 		r, err := b.desk.Choose(ctx, c.node, api.ChoiceRequest{Question: c.question, Detail: c.options, Text: m.Text})
 		if err != nil || r.Status != "sent" {
-			say("Risposta non arrivata: guarda la sessione sul computer.")
+			say(lang.Pick("Risposta non arrivata: guarda la sessione sul computer.", "The answer did not arrive: check the session on the computer."))
 			return
 		}
-		say("Consegnato a " + name(s) + ".")
+		say(lang.Pick("Consegnato a ", "Delivered to ") + name(s) + ".")
 		return
 	}
 	if !s.Capabilities.Send {
-		say("Non mandato. " + name(s) + ": " + whyNot(s.Capabilities.SendBlock))
+		say(lang.Pick("Non mandato. ", "Not sent. ") + name(s) + ": " + whyNot(s.Capabilities.SendBlock))
 		return
 	}
 	r, err := b.desk.Text(ctx, s.RootID, m.Text)
 	switch {
 	case err == nil && r.Status == "sent":
-		say("Consegnato a " + name(s) + ".")
+		say(lang.Pick("Consegnato a ", "Delivered to ") + name(s) + ".")
 	case err != nil && !errors.Is(err, client.ErrClosed), r.Fallback == api.FallbackCheck:
-		say("Non so se è arrivato: guarda la sessione prima di mandarlo di nuovo.")
+		say(lang.Pick("Non so se è arrivato: guarda la sessione prima di mandarlo di nuovo.", "I don't know whether it arrived: check the session before sending it again."))
 	default:
-		say("Non mandato: " + name(s) + " adesso non può ricevere messaggi.")
+		say(lang.Pick("Non mandato: ", "Not sent: ") + name(s) + lang.Pick(" adesso non può ricevere messaggi.", " can't take messages right now."))
 	}
 }

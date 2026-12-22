@@ -1,238 +1,241 @@
 # deck-voice
 
-La voce di Nidō. Su richiesta dice a che punto è una sessione e legge l'ultima
-risposta di un agente. Prepara come bozza il testo dettato e lo manda solo quando glielo dici. Se
-la accendi, annuncia anche gli eventi del daemon (Fase 4). La parte in entrata è il prototipo della
-Fase 5. È una crate Rust autonoma: ha un `[workspace]` vuoto nel proprio `Cargo.toml` e la sessione
-di integrazione la collegherà all'app Tauri.
+Nidō's voice. On request it says where a session is and reads an agent's
+last answer. It prepares dictated text as a draft and sends it only when you say so. If
+you turn it on, it also announces the daemon's events (Phase 4). The input side is the prototype of
+Phase 5. It is a standalone Rust crate: it has an empty `[workspace]` in its own `Cargo.toml` and the
+integration session connects it to the Tauri app.
 
-Il perimetro del pilot è in [`docs/VOICE-PILOT.md`](../../../docs/VOICE-PILOT.md) e questa crate lo
-segue:
+**It speaks and understands Italian only.** The spoken phrases below are quoted as they are said, with an
+English gloss.
 
-- gli annunci automatici sono spenti di default;
-- stato e lettura dell'ultima risposta sono due azioni distinte;
-- il testo dettato diventa una bozza modificabile, con destinatario e invio esplicito;
-- le approvazioni a voce sono post-pilot: c'è un'opzione, spenta di default.
+The pilot's scope is in [`docs/VOICE-PILOT.md`](../../../docs/VOICE-PILOT.md) and this crate
+follows it:
 
-Il contratto con il daemon è in [`docs/desk-protocol.md`](../../../docs/desk-protocol.md); i tipi che
-servono alla voce sono in `src/types.rs`.
+- automatic announcements are off by default;
+- status and reading the last answer are two distinct actions;
+- dictated text becomes an editable draft, with a recipient and explicit send;
+- voice approvals are post-pilot: there is an option, off by default.
 
-## Cosa fa
+The contract with the daemon is in [`docs/desk-protocol.md`](../../../docs/desk-protocol.md); the types the
+voice needs are in `src/types.rs`.
 
-**Annunci automatici (spenti di default).** Con `QueueConfig.auto_announce` a `false` (il
-default) gli eventi `journal` servono solo a tenere traccia dei permessi aperti e chiusi, e la voce
-dice soltanto quello che l'utente chiede. Quando l'utente li accende esplicitamente
-(`QueueConfig::announcing()`, impostazioni dell'app), gli eventi diventano frasi in italiano:
+## What it does
 
-| Evento | Frase (default) |
+**Automatic announcements (off by default).** With `QueueConfig.auto_announce` at `false` (the
+default) `journal` events only serve to track permissions opened and closed, and the voice
+says only what the user asks. When the user turns them on explicitly
+(`QueueConfig::announcing()`, app settings), events become sentences in Italian:
+
+| Event | Sentence (default) |
 |---|---|
-| `needs_you` (permesso) | "Il programmatore di checkout api chiede il permesso di eseguire enne pi emme test." |
-| `needs_you` (domanda, input, errore) | "L'agente principale di checkout api ti fa una domanda." … |
-| `task_done` | "Il task principale di checkout api è finito, in un minuto e cinque secondi. Costo: quindici centesimi." |
-| `subagent_done` | "L'esploratore ha finito: mappa i percorsi di retry dei pagamenti." |
-| più `subagent_done` vicini | "Tre subagenti di checkout api hanno finito." |
-| `subagent_started`, `session_ended` | spenti per default, si accendono dalla configurazione |
+| `needs_you` (permission) | "Il programmatore di checkout api chiede il permesso di eseguire enne pi emme test." (The coder of checkout api asks permission to run npm test.) |
+| `needs_you` (question, input, error) | "L'agente principale di checkout api ti fa una domanda." (The main agent of checkout api has a question for you.) … |
+| `task_done` | "Il task principale di checkout api è finito, in un minuto e cinque secondi. Costo: quindici centesimi." (The main task of checkout api is done, in one minute and five seconds. Cost: fifteen cents.) |
+| `subagent_done` | "L'esploratore ha finito: mappa i percorsi di retry dei pagamenti." (The explorer is done: map the payment retry paths.) |
+| several `subagent_done` close together | "Tre subagenti di checkout api hanno finito." (Three subagents of checkout api are done.) |
+| `subagent_started`, `session_ended` | off by default, turned on in the configuration |
 
-Regole della coda (`src/queue.rs`):
+Queue rules (`src/queue.rs`):
 
-- un annuncio alla volta, con almeno 300 ms di silenzio tra due;
-- priorità `needs_you` > `task_done` > `subagent_done`; le risposte ai comandi vocali passano prima di tutto;
-- i `subagent_done` aspettano 700 ms e vengono fusi con gli altri in coda, anche con quelli arrivati
-  mentre la voce parlava;
-- `permission_closed` (o un evento `permission` non più `open`) toglie dalla coda gli annunci di
-  quella richiesta e interrompe quello in corso, se riguarda lei; un `needs_you` arrivato dopo la
-  chiusura viene ignorato;
-- al massimo 12 annunci al minuto (`needs_you` escluso); quello che aspetta troppo viene scartato
-  (`subagent_done` dopo 20 s, `task_done` dopo 60 s, `needs_you` dopo 2 minuti);
-- **silenzioso**: non annuncia niente; **muto** (per un tempo o fino a nuovo ordine): interrompe e
-  scarta, ma risponde ai comandi vocali;
-- "ripeti" ripete l'annuncio in corso o l'ultimo;
-- eventi e motivi di `needs_you` da annunciare, costo sì/no, tempi e limiti sono in `QueueConfig`
-  (serde: si carica da TOML o JSON).
+- one announcement at a time, with at least 300 ms of silence between two;
+- priority `needs_you` > `task_done` > `subagent_done`; replies to voice commands go before everything;
+- `subagent_done`s wait 700 ms and are merged with others in the queue, including those that arrived
+  while the voice was speaking;
+- `permission_closed` (or a `permission` event no longer `open`) removes that request's
+  announcements from the queue and interrupts the current one, if it concerns it; a `needs_you` arriving after
+  closure is ignored;
+- at most 12 announcements a minute (`needs_you` excluded); what waits too long is dropped
+  (`subagent_done` after 20 s, `task_done` after 60 s, `needs_you` after 2 minutes);
+- **silent**: announces nothing; **muted** (for a time or until further notice): interrupts and
+  discards, but answers voice commands;
+- "ripeti" (repeat) repeats the current or last announcement;
+- events and `needs_you` reasons to announce, cost yes/no, times and limits are in `QueueConfig`
+  (serde: loads from TOML or JSON).
 
-**Eventi `speaking`.** `VoiceService` (`src/service.rs`) chiama un callback con
-`VoiceEvent::Speaking(SpeakingEvent { node_id, state })` all'inizio e alla fine di ogni annuncio,
-per ogni nodo che "parla" (più nodi per una raffica fusa). `SpeakingEvent` si serializza già come
-`{"nodeId": "...", "state": "start" | "end"}`: l'app lo inoltra come evento Tauri `voice://speaking`.
+**`speaking` events.** `VoiceService` (`src/service.rs`) calls a callback with
+`VoiceEvent::Speaking(SpeakingEvent { node_id, state })` at the start and end of each announcement,
+for each node that "speaks" (several nodes for a merged burst). `SpeakingEvent` already serializes as
+`{"nodeId": "...", "state": "start" | "end"}`: the app forwards it as the Tauri event `voice://speaking`.
 
-**Frasi.** Sono in [`voice/it.toml`](voice/it.toml) (incluso nel binario): ruoli, frasi per evento,
-azioni per strumento (`Bash` → "eseguire {comando}", `Edit` → "modificare {file}"…), risposte ai
-comandi e un lessico di pronuncia. Un file dell'utente con le stesse tabelle sovrascrive solo le chiavi
-che contiene (`Templates::italian_with_overrides`); un segnaposto sconosciuto è un errore.
+**Sentences.** They are in [`voice/it.toml`](voice/it.toml) (included in the binary): roles, sentences per event,
+actions per tool (`Bash` → "eseguire {comando}", run {command}; `Edit` → "modificare {file}", edit {file}…), replies to
+commands and a pronunciation lexicon. A user file with the same tables overrides only the keys
+it contains (`Templates::italian_with_overrides`); an unknown placeholder is an error.
 
-**Pronuncia.** Prima di essere letti, titoli, cartelle e comandi passano da `src/pronounce.rs`:
+**Pronunciation.** Before being read, titles, folders and commands go through `src/pronounce.rs`:
 `npm` → "enne pi emme", `src/auth/session.test.ts` → "session punto test punto ti esse",
-`refreshToken` → "refresh Token", `checkout-api` → "checkout api", flag e URL accorciati, numeri in
-lettere. Numeri, durate e costi in italiano sono in `src/italian.rs` ("ventitré", "un'ora e tre
+`refreshToken` → "refresh Token", `checkout-api` → "checkout api", flags and URLs shortened, numbers in
+words. Numbers, durations and costs in Italian are in `src/italian.rs` ("ventitré", "un'ora e tre
 minuti", "un dollaro e quarantanove").
 
-**Comandi vocali.** `commands::parse` trasforma una trascrizione in un `Command`:
+**Voice commands.** `commands::parse` turns a transcript into a `Command`:
 
-| Detto | Comando |
+| Said | Command |
 |---|---|
-| "a che punto siamo?", "a che punto siamo con il checkout?", "come va il login?", "stato" | `Status { query }` |
-| "leggi l'ultima risposta", "leggimi la risposta", "cosa ha risposto?" | `ReadLast` |
-| "stop", "fermati", "basta così" | `Stop` |
-| "scrivi: …", "digli che …", qualsiasi altra frase | `Text` (diventa una bozza) |
-| "invia", "invialo", "manda il messaggio" | `Send` (invia la bozza) |
-| "conferma", "sì" / "annulla", "no", "lascia stare" | `Confirm` / `Cancel` |
-| "porta in primo piano", "mostrami la finestra", "focus" | `Focus` |
-| "silenzio", "zitto", "silenzio per cinque minuti", "per mezz'ora" | `Silence { duration }` |
-| "riattiva la voce", "puoi parlare" | `Unmute` |
-| "ripeti", "come?", "cosa hai detto?" | `Repeat` |
-| *post-pilot:* "approva", "consenti", "procedi" | `Approve` |
-| *post-pilot:* "nega", "rifiuta", "nega perché i test sono lenti" | `Deny { message }` |
-| *post-pilot:* "approva tutto", "approvali tutti" | `ApproveAll` (chiede conferma) |
+| "a che punto siamo?", "a che punto siamo con il checkout?", "come va il login?", "stato" (where are we?, where are we with checkout?, how is login going?, status) | `Status { query }` |
+| "leggi l'ultima risposta", "leggimi la risposta", "cosa ha risposto?" (read the last answer, what did it answer?) | `ReadLast` |
+| "stop", "fermati", "basta così" (stop, that's enough) | `Stop` |
+| "scrivi: …", "digli che …", any other sentence (write: …, tell it that …) | `Text` (becomes a draft) |
+| "invia", "invialo", "manda il messaggio" (send) | `Send` (sends the draft) |
+| "conferma", "sì" / "annulla", "no", "lascia stare" (confirm, yes / cancel, no, leave it) | `Confirm` / `Cancel` |
+| "porta in primo piano", "mostrami la finestra", "focus" (bring to front, show me the window) | `Focus` |
+| "silenzio", "zitto", "silenzio per cinque minuti", "per mezz'ora" (quiet, quiet for five minutes, for half an hour) | `Silence { duration }` |
+| "riattiva la voce", "puoi parlare" (turn the voice back on, you can talk) | `Unmute` |
+| "ripeti", "come?", "cosa hai detto?" (repeat, sorry?, what did you say?) | `Repeat` |
+| *post-pilot:* "approva", "consenti", "procedi" (approve, allow, proceed) | `Approve` |
+| *post-pilot:* "nega", "rifiuta", "nega perché i test sono lenti" (deny, refuse, deny because the tests are slow) | `Deny { message }` |
+| *post-pilot:* "approva tutto", "approvali tutti" (approve all) | `ApproveAll` (asks for confirmation) |
 
-Un comando deve essere tutta la frase, a parte riempitivi e cortesie: "approva e poi lancia i test"
-è testo libero, non un'approvazione. Il parser tollera maiuscole, accenti, punteggiatura, riempitivi
-("ehm", "allora", "per favore"), una o due lettere sbagliate nelle parole lunghe ("aprova") e le frasi
-che whisper inventa sul silenzio ("Sottotitoli creati dalla comunità Amara.org"), che danno `None`.
-"Sì" e "no" da soli valgono solo come conferma o annullamento, mai come approvazione.
+A command must be the whole sentence, apart from fillers and courtesies: "approva e poi lancia i test"
+(approve and then run the tests) is free text, not an approval. The parser tolerates capitals, accents,
+punctuation, fillers ("ehm", "allora", "per favore"), one or two wrong letters in long words ("aprova")
+and the sentences whisper invents on silence ("Sottotitoli creati dalla comunità Amara.org"), which give `None`.
+"Sì" and "no" on their own only count as confirmation or cancellation, never as approval.
 
-`router::Router` trasforma il comando in azioni per l'app.
+`router::Router` turns the command into actions for the app.
 
-- **Stato** (`Action::Status`). Se c'è una ricerca, risponde per le sessioni la cui cartella o il
-  cui titolo la contiene; altrimenti per il nodo selezionato. Se più sessioni corrispondono, anche
-  dello stesso progetto, chiede quale con `Action::ChooseSession` e "Ci sono due sessioni: …
-  Quale intendi?". Gli stati possibili sono: al lavoro, aspetta te, ha finito, fermo, non
-  disponibile.
-- **Lettura dell'ultima risposta** (`Action::ReadAnswer`, poi `Router::readback` →
-  `Action::Readback`). È un'azione separata dallo stato e si ferma con "stop". Senza il daemon 1.1 la
-  fonte è `Node.lastMessage`, un'anteprima di al massimo 1000 caratteri:
-  la voce lo dice ("Ho solo un'anteprima dell'ultima risposta di …") e `preview: true` lo segnala
-  all'app. Il codice non viene letto ("qui c'è del codice, non lo leggo") e i segni di Markdown
-  vengono tolti. `ReadSource::Final` è pronto per la risposta intera, che dal contratto 1.1 si
-  chiede con `GET /desk/v1/nodes/{id}/answer` (`plain` è il testo da leggere, `complete` dice se è
-  intera). L'app la collega in `desktop/src-tauri/src/voice/`, e `Input::Readback` segna la frase
-  perché l'app emetta `voice://readback`.
-- **Dettatura** (`Action::Draft`). Il testo dettato diventa una bozza con il destinatario, cioè il
-  nodo selezionato in quel momento, e l'app la mostra modificabile (`edit_draft`,
-  `retarget_draft`, `discard_draft`). L'invio (`Action::SendText`) parte solo con "invia" o
-  "conferma", oppure con il pulsante dell'app (`send_draft`), e va sempre al destinatario della
-  bozza, anche se nel frattempo è stato selezionato un altro nodo. Se il destinatario non è stato
-  scelto o non c'è più nell'albero, la bozza resta e la voce chiede di selezionarlo di nuovo. Il
-  testo non va mai alla finestra in primo piano. "Inviato." lo dice l'app, e solo quando il daemon
-  conferma `sent`: il ripiego `fallback: clipboard` è una copia dichiarata, non una consegna.
-- **Approvazioni a voce** (post-pilot). Sono spente di default (`RouterConfig.voice_approvals`):
-  "approva", "nega" e "approva tutto" ricevono solo "Le approvazioni a voce non sono attive:
-  rispondi dal deck." Con l'opzione accesa producono `Decide` con `Decision { by: "voice" }` sul
-  permesso aperto del nodo selezionato; se non c'è un nodo selezionato e c'è un solo permesso
-  aperto, si usa quello. "Approva tutto" aspetta "conferma" per 15 s e approva solo le richieste
-  ancora aperte. Dettare testo non approva mai niente.
-- **Altre azioni**: `Focus`, `Mute`/`Unmute`/`Repeat`/`StopSpeaking` per il servizio, e `Say` con
-  la risposta da dire.
+- **Status** (`Action::Status`). If there is a query, it answers for the sessions whose folder or
+  title contains it; otherwise for the selected node. If several sessions match, even from
+  the same project, it asks which with `Action::ChooseSession` and "Ci sono due sessioni: …
+  Quale intendi?" (There are two sessions: … Which do you mean?). Possible states are: working, waiting for you,
+  finished, idle, unavailable.
+- **Reading the last answer** (`Action::ReadAnswer`, then `Router::readback` →
+  `Action::Readback`). It is an action separate from status and stops with "stop". Without daemon 1.1 the
+  source is `Node.lastMessage`, a preview of at most 1000 characters:
+  the voice says so ("Ho solo un'anteprima dell'ultima risposta di …", I only have a preview of the last answer of …) and `preview: true` tells
+  the app. Code isn't read ("qui c'è del codice, non lo leggo", there's code here, I won't read it) and Markdown marks
+  are removed. `ReadSource::Final` is ready for the whole answer, which since contract 1.1 is
+  requested with `GET /desk/v1/nodes/{id}/answer` (`plain` is the text to read, `complete` says whether it is
+  whole). The app wires it in `desktop/src-tauri/src/voice/`, and `Input::Readback` marks the sentence
+  so the app emits `voice://readback`.
+- **Dictation** (`Action::Draft`). Dictated text becomes a draft with a recipient, that is the
+  node selected at that moment, and the app shows it editable (`edit_draft`,
+  `retarget_draft`, `discard_draft`). Sending (`Action::SendText`) happens only with "invia" or
+  "conferma", or with the app's button (`send_draft`), and always goes to the draft's
+  recipient, even if another node was selected in the meantime. If the recipient wasn't
+  chosen or is no longer in the tree, the draft stays and the voice asks you to select it again. The
+  text never goes to the foreground window. "Inviato." (Sent) is said by the app, and only when the daemon
+  confirms `sent`: the `fallback: clipboard` fallback is a stated copy, not a delivery.
+- **Voice approvals** (post-pilot). They are off by default (`RouterConfig.voice_approvals`):
+  "approva", "nega" and "approva tutto" only get "Le approvazioni a voce non sono attive:
+  rispondi dal deck." (Voice approvals aren't active: answer from the deck.) With the option on they produce `Decide` with `Decision { by: "voice" }` on the
+  open permission of the selected node; if no node is selected and there is only one open
+  permission, that one is used. "Approva tutto" waits for "conferma" for 15 s and approves only the requests
+  still open. Dictating text never approves anything.
+- **Other actions**: `Focus`, `Mute`/`Unmute`/`Repeat`/`StopSpeaking` for the service, and `Say` with
+  the reply to speak.
 
-## Motori
+## Engines
 
-| | Trait | Implementazioni |
+| | Trait | Implementations |
 |---|---|---|
-| Sintesi | `tts::TtsEngine` (`synth(text) -> Pcm`) | `PiperTts`: il programma `piper` lanciato per frase (`--model … --config … --output_raw`, testo su stdin, PCM 16 bit su stdout), con timeout e senza finestra di console su Windows; `SilentTts`: silenzio lungo quanto la frase (test, macchine senza Piper) |
-| Uscita audio | `audio::AudioSink` | `RodioSink` (feature `playback`); `TimedSink`: non suona, ma dura quanto l'audio |
-| Riconoscimento | `stt::SttEngine` (`transcribe(&Pcm) -> String`) | `WhisperCli`: `whisper-cli -m <modello> -l it -nt -np --prompt <comandi> -f <wav>` su un WAV temporaneo a 16 kHz; `WhisperRs` (feature `whisper-rs`): whisper.cpp nel processo, modello caricato una volta; `FixedStt` per i test |
-| Microfono | — | `capture::PushToTalk` (feature `capture`, cpal): `start()` a tasto premuto, `stop() -> Pcm` al rilascio, al massimo 30 s |
+| Synthesis | `tts::TtsEngine` (`synth(text) -> Pcm`) | `PiperTts`: the `piper` program launched per sentence (`--model … --config … --output_raw`, text on stdin, 16-bit PCM on stdout), with a timeout and no console window on Windows; `SilentTts`: silence as long as the sentence (tests, machines without Piper) |
+| Audio output | `audio::AudioSink` | `RodioSink` (feature `playback`); `TimedSink`: doesn't play, but lasts as long as the audio |
+| Recognition | `stt::SttEngine` (`transcribe(&Pcm) -> String`) | `WhisperCli`: `whisper-cli -m <model> -l <language> -nt -np --prompt <commands> -f <wav>` on a temporary 16 kHz WAV (the app passes its own language); `WhisperRs` (feature `whisper-rs`): whisper.cpp in-process, model loaded once; `FixedStt` for tests |
+| Microphone | — | `capture::PushToTalk` (feature `capture`, cpal): `start()` on key press, `stop() -> Pcm` on release, at most 30 s |
 
-Cambiare motore vuol dire scrivere un'altra implementazione del trait. `vad::Vad` taglia il silenzio
-prima e dopo la registrazione e scarta quelle senza voce, così whisper non trascrive il silenzio.
-`stt::ModelSize::recommend(cpu, memoria, gpu)` sceglie `base`, `small` o `medium`.
+Changing engine means writing another implementation of the trait. `vad::Vad` trims the silence
+before and after a recording and discards those without voice, so whisper doesn't transcribe silence.
+`stt::ModelSize::recommend(cpu, memory, gpu)` chooses `base`, `small` or `medium`.
 
-**Voci e modelli** si scaricano al primo uso (`assets::ensure`, `ensure_voice`), in un file `.part`
-rinominato solo se lo SHA-256 torna; accanto al file resta `<file>.sha256`, controllato a ogni avvio.
-Con un hash fissato nella configurazione il file deve corrispondere; senza, la policy `RequirePinned`
-(default) rifiuta il download e `TrustOnFirstUse` tiene quello che arriva la prima volta. Il download
-HTTPS è nella feature `download` (ureq + rustls, rispetta `HTTPS_PROXY`); dove salvare i file lo
-decide l'app (la cartella dati di Tauri). `assets::ITALIAN_VOICES` elenca le voci in ordine di
-preferenza: `it_IT-serena-high`, `it_IT-paola-medium`, `it_IT-riccardo-x_low`.
+**Voices and models** are downloaded at first use (`assets::ensure`, `ensure_voice`), into a `.part` file
+renamed only if the SHA-256 matches; next to the file stays `<file>.sha256`, checked at every start.
+With a hash pinned in the configuration the file must match; without it, the `RequirePinned` policy
+(default) refuses the download and `TrustOnFirstUse` keeps what arrives the first time. The HTTPS
+download is in the `download` feature (ureq + rustls, honors `HTTPS_PROXY`); where to save files is up to
+the app (Tauri's data folder). `assets::ITALIAN_VOICES` lists the voices in order of
+preference: `it_IT-serena-high`, `it_IT-paola-medium`, `it_IT-riccardo-x_low`.
 
-## Feature
+## Features
 
-| Feature | Cosa aggiunge | Serve per compilare |
+| Feature | What it adds | Needed to build |
 |---|---|---|
-| (nessuna) | tutto tranne audio, microfono, download e whisper-rs | — |
-| `playback` | `audio::RodioSink` | su Linux gli header ALSA (`libasound2-dev`) |
-| `capture` | `capture::PushToTalk` | idem |
+| (none) | everything except audio, microphone, download and whisper-rs | — |
+| `playback` | `audio::RodioSink` | on Linux the ALSA headers (`libasound2-dev`) |
+| `capture` | `capture::PushToTalk` | same |
 | `download` | `assets::HttpFetcher` | — |
-| `whisper-rs` | `stt::WhisperRs` | `cmake` e `clang` (compila whisper.cpp) |
+| `whisper-rs` | `stt::WhisperRs` | `cmake` and `clang` (builds whisper.cpp) |
 
-## Provarla
+## Trying it
 
 ```sh
-cargo test                       # nessuna scheda audio, microfono, rete o modello
+cargo test                       # no sound card, microphone, network or model
 cargo clippy --all-targets --all-features
 
-# in un altro terminale, il daemon finto
+# in another terminal, the mock daemon
 cd backend && go build -o agentctl ./cmd/nido/agentctl && ./agentctl desk-mock --speed 4
 
-cargo run --example demo                         # stampa le frasi con i tempi
-cargo run --example demo -- --annunci            # con gli annunci automatici
-cargo run --example demo -- --approvazioni       # con le approvazioni a voce (post-pilot)
-cargo run --example demo -- --socket <percorso del socket del mock>
+cargo run --example demo                         # prints sentences with timings
+cargo run --example demo -- --annunci            # with automatic announcements
+cargo run --example demo -- --approvazioni       # with voice approvals (post-pilot)
+cargo run --example demo -- --socket <path of the mock's socket>
 cargo run --features playback --example demo -- --piper piper --voice it_IT-paola-medium.onnx
 ```
 
-Il demo si collega a `/desk/v1/events` (TCP o socket unix, con riconnessione e `Last-Event-ID`),
-e stampa ogni evento, la frase detta, gli eventi `voice://speaking` e la latenza dall'arrivo
-dell'evento. Le righe scritte su stdin fanno da trascrizioni:
+The demo connects to `/desk/v1/events` (TCP or unix socket, with reconnection and `Last-Event-ID`),
+and prints every event, the spoken sentence, the `voice://speaking` events and the latency from the arrival
+of the event. Lines written on stdin act as transcripts:
 
-- "a che punto siamo?" e "leggi l'ultima risposta" leggono lo stato e l'anteprima dall'albero;
-- una frase libera stampa la BOZZA con il destinatario, e "invia" la manda a `/nodes/{id}/text`
-  (il demo dice se il daemon l'ha inviata o se è solo una copia negli appunti);
-- "primo piano" chiede il focus-target;
-- con `--approvazioni`, "approva" manda `POST /desk/v1/permissions/{id}` con
+- "a che punto siamo?" and "leggi l'ultima risposta" read status and preview from the tree;
+- a free sentence prints the DRAFT with the recipient, and "invia" sends it to `/nodes/{id}/text`
+  (the demo says whether the daemon sent it or it is only a copy to the clipboard);
+- "primo piano" asks for the focus target;
+- with `--approvazioni`, "approva" sends `POST /desk/v1/permissions/{id}` with
   `{"decision":"allow","by":"voice"}`.
 
-Il nodo "selezionato" è quello dell'ultimo `needs_you`, oppure quello scelto con `:sel <nodeId>`.
-Senza `--voice` (o `DECK_VOICE_PIPER_MODEL`), o se Piper non parte, usa `SilentTts`.
+The "selected" node is that of the last `needs_you`, or the one chosen with `:sel <nodeId>`.
+Without `--voice` (or `DECK_VOICE_PIPER_MODEL`), or if Piper doesn't start, it uses `SilentTts`.
 
-## Integrazione nell'app
+## Integration in the app
 
-Fatta in `desktop/src-tauri/src/voice/` (eventi e comandi in `docs/desk-voice-app.md`). Lo schema:
+Done in `desktop/src-tauri/src/voice/` (events and commands in `docs/desk-voice-app.md`). The scheme:
 
-1. Il client SSE dell'app passa `journal` e `permission` a `VoiceHandle::journal` / `::permission`
-   (`sse::Parser` e `sse::decode` si possono riusare).
-2. Il callback di `VoiceService::start` inoltra `VoiceEvent::Speaking` come `voice://speaking`.
-3. Impostazioni → `Input::SetConfig` (gli annunci automatici si accendono con
-   `auto_announce: true`, una scelta esplicita dell'utente), `SetSilent`, `SetVolume`;
-   approvazioni a voce → `Router::set_config`. Muto dalla tray → `Input::Mute`.
-4. Push-to-talk: scorciatoia globale → `PushToTalk::start/stop` → `Vad::trim` → `SttEngine` →
-   `commands::parse` → `Router::route`, con il nodo selezionato, i nodi del `tree`
-   (`sse::DeskEvent::Tree { nodes, .. }` oppure `readout::nodes_from_tree`) e `Tree.permissions`.
-5. Smistamento delle azioni:
-   - `Draft` mostra l'anteprima modificabile con il destinatario e un pulsante Invia
-     (`Router::send_draft`); `DraftDiscarded` la nasconde;
-   - `SendText` va al daemon: l'app dice "Inviato." solo con `status: "sent"`, mentre `fallback`
-     va mostrato come copia;
-   - `Status`, `Readback` e `Say` vanno a `VoiceHandle::send(Input::Reply { text, node_id })`;
-     `StopSpeaking` va a `Input::Skip`;
-   - `Focus` e `Decide` vanno al daemon (`Decide` solo con le approvazioni a voce accese).
+1. The app's SSE client passes `journal` and `permission` to `VoiceHandle::journal` / `::permission`
+   (`sse::Parser` and `sse::decode` can be reused).
+2. The `VoiceService::start` callback forwards `VoiceEvent::Speaking` as `voice://speaking`.
+3. Settings → `Input::SetConfig` (automatic announcements are turned on with
+   `auto_announce: true`, an explicit user choice), `SetSilent`, `SetVolume`;
+   voice approvals → `Router::set_config`. Mute from the tray → `Input::Mute`.
+4. Push-to-talk: global shortcut → `PushToTalk::start/stop` → `Vad::trim` → `SttEngine` →
+   `commands::parse` → `Router::route`, with the selected node, the nodes of the `tree`
+   (`sse::DeskEvent::Tree { nodes, .. }` or `readout::nodes_from_tree`) and `Tree.permissions`.
+5. Dispatching the actions:
+   - `Draft` shows the editable preview with the recipient and a Send button
+     (`Router::send_draft`); `DraftDiscarded` hides it;
+   - `SendText` goes to the daemon: the app says "Inviato." only with `status: "sent"`, while `fallback`
+     is shown as a copy;
+   - `Status`, `Readback` and `Say` go to `VoiceHandle::send(Input::Reply { text, node_id })`;
+     `StopSpeaking` goes to `Input::Skip`;
+   - `Focus` and `Decide` go to the daemon (`Decide` only with voice approvals on).
 
-## Cosa resta da verificare
+## What remains to verify
 
-- **Risposta finale completa.** Collegata: l'app chiede `GET /desk/v1/nodes/{id}/answer` (contratto
-  1.1) e la legge con `ReadSource::Final` (`Router::readback`, `readout::readback_for`); se il
-  daemon dà solo un'anteprima o un testo tagliato, la voce lo dice. Il daemon vero va provato con
-  una sessione Claude reale.
-- **Consegna al destinatario giusto.** Il router manda il testo solo al nodo della bozza, ma che
-  arrivi una volta alla sessione prevista (due sessioni aperte, cambio di finestra) va provato
-  sull'app e sul daemon veri.
+- **Complete final answer.** Wired: the app asks `GET /desk/v1/nodes/{id}/answer` (contract
+  1.1) and reads it with `ReadSource::Final` (`Router::readback`, `readout::readback_for`); if the
+  daemon gives only a preview or a cut text, the voice says so. The real daemon must be tried with
+  a real Claude session.
+- **Delivery to the right recipient.** The router sends the text only to the draft's node, but that it
+  arrives once at the expected session (two open sessions, window change) must be tried
+  on the real app and daemon.
 
-- **H10, la voce `it_IT-serena-high`.** Non l'ho potuta controllare: dal container la rete non
-  raggiunge il catalogo delle voci Piper. Nel catalogo che conosco ci sono `it_IT-paola-medium` e
-  `it_IT-riccardo-x_low`; non sono sicuro che `serena` esista. La voce è configurabile
-  (`PiperConfig.model`, `assets::piper_voice(id)`) e la lista di preferenza prova `serena-high`,
-  poi `paola-medium`. Da fare: guardare `voices.json` di rhasspy/piper-voices, scegliere la voce
-  e **fissare gli SHA-256** dei suoi `.onnx` e `.onnx.json` (il catalogo dà solo MD5).
-- **SHA-256 dei modelli whisper** (`ggml-base/small/medium.bin`): da fissare allo stesso modo.
-- **Piper vero**: protocollo provato con un finto `piper` (script di shell). Da provare con il
-  binario reale su Windows e macOS: i nomi dei flag (`--output_raw`, `--length_scale`) sono quelli
-  di Piper in C++; un'altra build si adatta con `extra_args`. Latenza: Piper carica la voce a ogni
-  frase; se sui due PC si superano gli 1,5 s del criterio della Fase 4, il passo successivo è un
-  processo Piper persistente.
-- **whisper**: `WhisperRs` compila (whisper.cpp incluso) ma non è stato eseguito con un modello;
-  `WhisperCli` è provato con un finto `whisper-cli`. Precisione dei comandi e tempi (criteri della
-  Fase 5) sono da misurare sui due PC.
-- **Audio e microfono reali**: `RodioSink` e `PushToTalk` compilano su Linux, ma il container non ha
-  né scheda audio né microfono. Su macOS servono `NSMicrophoneUsageDescription` e l'entitlement del
-  microfono nell'app.
-- **Windows e macOS**: nessuna build provata; il codice specifico è solo `CREATE_NO_WINDOW` per i
-  processi esterni e la ricerca di `piper.exe`/`whisper-cli.exe`.
+- **H10, the `it_IT-serena-high` voice.** It couldn't be checked: from the container the network doesn't
+  reach the Piper voice catalog. In the catalog I know there are `it_IT-paola-medium` and
+  `it_IT-riccardo-x_low`; I'm not sure `serena` exists. The voice is configurable
+  (`PiperConfig.model`, `assets::piper_voice(id)`) and the preference list tries `serena-high`,
+  then `paola-medium`. To do: look at rhasspy/piper-voices' `voices.json`, choose the voice
+  and **pin the SHA-256** of its `.onnx` and `.onnx.json` (the catalog only gives MD5).
+- **SHA-256 of the whisper models** (`ggml-base/small/medium.bin`): to be pinned the same way.
+- **Real Piper**: protocol tested with a fake `piper` (shell script). To be tried with the real
+  binary on Windows and macOS: the flag names (`--output_raw`, `--length_scale`) are those
+  of Piper in C++; another build adapts with `extra_args`. Latency: Piper loads the voice for every
+  sentence; if on the two PCs the 1.5 s of the Phase 4 criterion is exceeded, the next step is a
+  persistent Piper process.
+- **whisper**: `WhisperRs` compiles (whisper.cpp included) but hasn't been run with a model;
+  `WhisperCli` is tested with a fake `whisper-cli`. Command accuracy and timings (Phase 5
+  criteria) are to be measured on the two PCs.
+- **Real audio and microphone**: `RodioSink` and `PushToTalk` compile on Linux, but the container has
+  neither a sound card nor a microphone. On macOS the app needs `NSMicrophoneUsageDescription` and the microphone
+  entitlement.
+- **Windows and macOS**: no build tried; the specific code is only `CREATE_NO_WINDOW` for
+  external processes and the lookup of `piper.exe`/`whisper-cli.exe`.

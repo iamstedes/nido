@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"io"
 	"os"
 	"os/signal"
@@ -23,7 +24,22 @@ import (
 const TelegramUsage = `  agentctl telegram setup|status|off   notices and answers on Telegram
 `
 
-const telegramIntro = `Nidō può avvisarti su Telegram e portare le tue risposte alle sessioni.
+func telegramIntro() string { return lang.Pick(telegramIntroIT, telegramIntroEN) }
+
+const telegramIntroEN = `Nidō can notify you on Telegram and carry your answers to the sessions.
+
+Before going on:
+- folder, session title, commands and questions go through Telegram's
+  servers. Chats with a bot are not end-to-end encrypted.
+- whoever holds your Telegram will be able to approve permissions and write
+  to the sessions on this computer.
+
+1. In Telegram open @BotFather, send /newbot and follow the instructions.
+2. Paste here the token it gives you (it stays on this computer).
+
+Token: `
+
+const telegramIntroIT = `Nidō può avvisarti su Telegram e portare le tue risposte alle sessioni.
 
 Prima di continuare:
 - cartella, titolo della sessione, comandi e domande passano dai server di
@@ -50,18 +66,18 @@ func Telegram(args []string) int {
 		s, e := telegram.Load(telegram.File())
 		switch {
 		case errors.Is(e, os.ErrNotExist):
-			fmt.Println("Telegram non è collegato.")
+			fmt.Println(lang.Pick("Telegram non è collegato.", "Telegram is not connected."))
 		case e != nil:
 			err = e
 		case s.Paused:
-			fmt.Printf("Telegram è collegato con @%s, avvisi in pausa.\n", s.Bot)
+			fmt.Printf(lang.Pick("Telegram è collegato con @%s, avvisi in pausa.\n", "Telegram is connected to @%s, notices paused.\n"), s.Bot)
 		default:
-			fmt.Printf("Telegram è collegato con @%s.\n", s.Bot)
+			fmt.Printf(lang.Pick("Telegram è collegato con @%s.\n", "Telegram is connected to @%s.\n"), s.Bot)
 		}
 	case "off":
 		if err = os.Remove(telegram.File()); err == nil || errors.Is(err, os.ErrNotExist) {
 			err = nil
-			fmt.Println("Telegram è scollegato. Il bot esiste ancora: per eliminarlo, manda /deletebot a @BotFather.")
+			fmt.Println(lang.Pick("Telegram è scollegato. Il bot esiste ancora: per eliminarlo, manda /deletebot a @BotFather.", "Telegram is disconnected. The bot still exists: to delete it, send /deletebot to @BotFather."))
 		}
 	default:
 		fmt.Fprint(os.Stderr, TelegramUsage)
@@ -76,19 +92,19 @@ func Telegram(args []string) int {
 
 func telegramSetup() error {
 	if _, err := os.Stat(telegram.File()); err == nil {
-		return errors.New("è già collegato. Per rifarlo, prima: agentctl telegram off")
+		return errors.New(lang.Pick("è già collegato. Per rifarlo, prima: agentctl telegram off", "already connected. To do it again, first: agentctl telegram off"))
 	}
 	if err := home.Ensure(); err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	fmt.Print(telegramIntro)
+	fmt.Print(telegramIntro())
 	in := bufio.NewReader(os.Stdin)
 	line, _ := in.ReadString('\n')
 	token := strings.TrimSpace(line)
 	if !telegram.ValidToken(token) {
-		return errors.New("non sembra il token di un bot")
+		return errors.New(lang.Pick("non sembra il token di un bot", "that doesn't look like a bot token"))
 	}
 	return pair(ctx, telegram.NewBot(token), token, in, os.Stdout, 5*time.Minute)
 }
@@ -107,15 +123,15 @@ func pair(ctx context.Context, bot *telegram.Bot, token string, in *bufio.Reader
 		return err
 	}
 	code := hex.EncodeToString(secret)
-	fmt.Fprintf(out, "\n3. Entro %d minuti apri questo indirizzo e premi Avvia:\n\n   https://t.me/%s?start=%s\n\n   Oppure manda al bot: /start %s\n\n", int(limit.Minutes()), me.Username, code, code)
+	fmt.Fprintf(out, lang.Pick("\n3. Entro %d minuti apri questo indirizzo e premi Avvia:\n\n   https://t.me/%s?start=%s\n\n   Oppure manda al bot: /start %s\n\n", "\n3. Within %d minutes open this address and press Start:\n\n   https://t.me/%s?start=%s\n\n   Or send the bot: /start %s\n\n"), int(limit.Minutes()), me.Username, code, code)
 	var next int64
 	for {
 		list, err := bot.Updates(ctx, next, 25*time.Second)
 		if ctx.Err() != nil {
-			return errors.New("nessuno ha mandato il codice: non è stato collegato niente")
+			return errors.New(lang.Pick("nessuno ha mandato il codice: non è stato collegato niente", "nobody sent the code: nothing was connected"))
 		}
 		if err != nil {
-			fmt.Fprintln(out, "  riprovo:", err)
+			fmt.Fprintln(out, lang.Pick("  riprovo:", "  retrying:"), err)
 			select {
 			case <-ctx.Done():
 			case <-time.After(3 * time.Second):
@@ -132,10 +148,10 @@ func pair(ctx context.Context, bot *telegram.Bot, token string, in *bufio.Reader
 			if m.From.Username != "" {
 				who += " (@" + printable(m.From.Username) + ")"
 			}
-			fmt.Fprintf(out, "Ha scritto %s. Sei tu? Potrà approvare permessi su questo computer. [s/N] ", who)
+			fmt.Fprintf(out, lang.Pick("Ha scritto %s. Sei tu? Potrà approvare permessi su questo computer. [s/N] ", "%s wrote. Is that you? They will be able to approve permissions on this computer. [y/N] "), who)
 			line, _ := in.ReadString('\n')
 			if !isYes(line) {
-				return errors.New("non è stato collegato niente")
+				return errors.New(lang.Pick("non è stato collegato niente", "nothing was connected"))
 			}
 			done, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
 			defer cancel()
@@ -144,8 +160,8 @@ func pair(ctx context.Context, bot *telegram.Bot, token string, in *bufio.Reader
 				return err
 			}
 			_ = bot.Commands(done)
-			_, _ = bot.Send(done, m.Chat.ID, "Collegato a Nidō. Manda /aiuto per vedere che cosa posso fare.", nil)
-			fmt.Fprintln(out, "Collegato. Funziona mentre Nidō è acceso. Per scollegare: agentctl telegram off")
+			_, _ = bot.Send(done, m.Chat.ID, lang.Pick("Collegato a Nidō. Manda /aiuto per vedere che cosa posso fare.", "Connected to Nidō. Send /help to see what I can do."), nil)
+			fmt.Fprintln(out, lang.Pick("Collegato. Funziona mentre Nidō è acceso. Per scollegare: agentctl telegram off", "Connected. It works while Nidō is running. To disconnect: agentctl telegram off"))
 			return nil
 		}
 	}

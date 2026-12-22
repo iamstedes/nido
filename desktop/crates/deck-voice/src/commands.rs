@@ -63,6 +63,9 @@ const HALLUCINATIONS: &[&str] = &[
     "musica",
     "applausi",
     "silenzio stampa",
+    "thank you for watching",
+    "thanks for watching",
+    "subtitles by the amara org community",
 ];
 
 const LEADING_FILLERS: &[&str] = &[

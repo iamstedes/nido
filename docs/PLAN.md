@@ -1,285 +1,285 @@
-| 3 | **Capacità effettive** (fatto). Contratto **1.4**: `server.agents` (il daemon trova `claude` e `codex`). In Impostazioni, «Strumenti»: per ciascuno trovato, stato, lettura, primo piano, copia, invio diretto, **prima** di ogni sessione. Per Codex nessun «sì» finché non è provato con uno vero. | `backend/internal/desk/agents.go`, `derive.ts`, `AgentsPanel.svelte` | Nessun «sì» che il daemon non abbia verificato; il non trovato dice cosa manca. | Reale per il rilevamento su Linux; Codex solo rilevazione; macOS e Windows da provare |
-# Nidō — piano di implementazione desktop
+| 3 | **Actual capabilities** (done). Contract **1.4**: `server.agents` (the daemon finds `claude` and `codex`). In Settings, "Tools": for each one found, status, reading, bring to front, copy, direct send, **before** any session. For Codex no "yes" until tested with a real one. | `backend/internal/desk/agents.go`, `derive.ts`, `AgentsPanel.svelte` | No "yes" the daemon hasn't verified; "not found" says what is missing. | Real for detection on Linux; Codex detection only; macOS and Windows to try |
+# Nidō — desktop implementation plan
 
-Per le decisioni di prodotto, le milestone 0.2–1.0 e lo stato delle prove, partire dalla
-[roadmap di Nidō](PRODUCT.md). Le fasi qui sotto conservano la pianificazione tecnica originale.
+For product decisions, the 0.2–1.0 milestones and test status, start from
+[Nidō's roadmap](PRODUCT.md). The phases below keep the original technical planning.
 
-Il lavoro corrente usa una sola app Tauri per Linux, Windows 11 e macOS. Su Linux
-il riferimento iniziale è Debian 13 con XFCE su X11. Per riprodurre le prove vedere
-[build e collaudo Linux](../desktop/README.md#linux-debian-13-e-xfce). Verificare su
-ciascun sistema la stessa revisione prima di dichiarare la parità delle funzioni.
+The current work uses a single Tauri app for Linux, Windows 11 and macOS. On Linux
+the initial reference is Debian 13 with XFCE on X11. To reproduce the tests see
+[Linux build and testing](../desktop/README.md#linux-debian-13-and-xfce). Check the same revision on
+each system before declaring feature parity.
 
-> Piano per Windows 11 e macOS 26: overlay desktop (Tauri) con albero
-> padre → subagenti, inspector, permessi dal deck, focus delle finestre e voce (Piper + whisper.cpp).
+> Plan for Windows 11 and macOS 26: desktop overlay (Tauri) with a
+> parent → subagents tree, inspector, permissions from the deck, window focus and voice (Piper + whisper.cpp).
 >
-> **Piano iniziale approvato** (§7). Per le verifiche di partenza e il lavoro in parallelo vedere [phase0/report.md](phase0/report.md) e §7.1.
-> Le note "Fase 0" in questo documento riportano quanto già verificato.
-> **Base analizzata:** codice di partenza al commit `7a3fd0e` (6 dicembre 2026).
+> **Initial plan approved** (§7). For the starting checks and parallel work see [phase0/report.md](phase0/report.md) and §7.1.
+> The "Phase 0" notes in this document report what has already been verified.
+> **Base analyzed:** starting code at commit `7a3fd0e` (6 December 2026).
 
-## Legenda
+## Legend
 
-Nel documento ogni affermazione ha una delle tre etichette:
+Every statement in the document has one of three labels:
 
-- **[V-codice]**: verificato leggendo il codice upstream (indico il file).
-- **[V-doc]**: verificato sulla documentazione ufficiale o sui sorgenti del tool (Claude Code: pagina
-  *Hooks* di code.claude.com; Codex: sorgenti di `openai/codex`, `codex-rs/hooks`, letti il 10/12/2026).
-- **[IPOTESI]**: da verificare nella Fase 0.
+- **[V-code]**: verified by reading the upstream code (I name the file).
+- **[V-doc]**: verified against the official documentation or the tool's sources (Claude Code: *Hooks*
+  page on code.claude.com; Codex: sources of `openai/codex`, `codex-rs/hooks`, read on 10/12/2026).
+- **[HYPOTHESIS]**: to verify in Phase 0.
 
 ---
 
-## 0. Cose da sapere prima di approvare
+## 0. Things to know before approving
 
-Prima del piano, cinque scoperte che cambiano alcune decisioni già prese:
+Before the plan, five discoveries that change some decisions already taken:
 
-1. **Licenza [V-codice].** Al commit analizzato upstream non contiene un file `LICENSE`, e
-   `packaging/linux/copyright` dice esplicitamente `License: none-yet — The repository has no licence
-   file yet`. Hai scritto che la licenza è verificata: forse c'è un accordo con l'autore o una licenza
-   aggiunta dopo. Senza una licenza vale "tutti i diritti riservati", e GitHub permette il fork ma non la
-   modifica né la ridistribuzione. Ti chiedo di confermarlo prima della Fase 0 (vedi Domande aperte, D1).
-2. **Codex non ha hook HTTP [V-doc].** In `codex-rs/hooks` i tipi di handler sono solo `command`,
-   `mcp_tool`, `prompt` e `agent`. Per Codex quindi l'ingest passa da un hook `command` che lancia
-   `agentctl.exe hook codex`: è un binario Go, quindi niente bash e funziona nativamente su Windows.
-   Per Claude restano gli hook `http`, come deciso.
-3. **Codex ha più eventi di quelli elencati [V-doc]:** `SessionStart`, `UserPromptSubmit`,
+1. **License [V-code].** At the analyzed commit upstream contains no `LICENSE` file, and
+   `packaging/linux/copyright` explicitly says `License: none-yet — The repository has no licence
+   file yet`. You wrote that the license is verified: maybe there is an agreement with the author or a license
+   added afterwards. Without a license "all rights reserved" applies, and GitHub allows forking but not
+   modifying or redistributing. I ask you to confirm it before Phase 0 (see Open questions, D1).
+2. **Codex has no HTTP hooks [V-doc].** In `codex-rs/hooks` the handler types are only `command`,
+   `mcp_tool`, `prompt` and `agent`. So for Codex ingestion goes through a `command` hook that launches
+   `agentctl.exe hook codex`: it is a Go binary, so no bash, and it works natively on Windows.
+   For Claude the `http` hooks remain, as decided.
+3. **Codex has more events than those listed [V-doc]:** `SessionStart`, `UserPromptSubmit`,
    `PreToolUse`, `PermissionRequest`, `PostToolUse`, `PreCompact`, `PostCompact`, `SubagentStart`,
-   `SubagentStop`, `Stop`, `Interrupt` (più `SessionEnd`). Questo permette una macchina a stati quasi
-   pari a quella di Claude.
-4. **Upstream oggi non riceve hook dalle sessioni avviate a mano [V-codice].** `agentctl hook` inoltra
-   l'evento solo se è presente `AGENTSTERM_ID` (`cmd/agentctl/main.go:314`), cioè solo per gli agenti
-   che il deck avvia in tmux. Le sessioni esterne, compresa l'app desktop di Claude, sono solo
-   "osservate" tramite transcript e `claude agents --json`, e la roadmap upstream lo dice: *"needs you"
-   isn't visible without hooks*. Gli hook globali sono quindi davvero la parte nuova del fork.
-5. **Su Windows upstream non avvia né controlla agenti [V-codice].** `internal/tmux/run_windows.go`
-   restituisce `ErrUnsupported`, `processTTYs` su Windows è vuoto e il focus non c'è. In compenso
-   **il daemon compila** per `windows/amd64` e `darwin/arm64` (verificato qui con `CGO_ENABLED=0 go build`).
+   `SubagentStop`, `Stop`, `Interrupt` (plus `SessionEnd`). This allows a state machine almost
+   equal to Claude's.
+4. **Upstream today receives no hooks from hand-started sessions [V-code].** `agentctl hook` forwards
+   the event only if `AGENTSTERM_ID` is present (`cmd/agentctl/main.go:314`), that is only for agents
+   the deck starts in tmux. External sessions, including the Claude desktop app, are only
+   "observed" through transcripts and `claude agents --json`, and the upstream roadmap says so: *"needs you"
+   isn't visible without hooks*. So global hooks are really the new part of the fork.
+5. **On Windows upstream neither starts nor controls agents [V-code].** `internal/tmux/run_windows.go`
+   returns `ErrUnsupported`, `processTTYs` on Windows is empty and there's no focus. On the other hand
+   **the daemon compiles** for `windows/amd64` and `darwin/arm64` (verified here with `CGO_ENABLED=0 go build`).
 
 ---
 
-## 1. Architettura attuale di nido (sintesi)
+## 1. Current architecture of nido (summary)
 
-### 1.1 Componenti
+### 1.1 Components
 
-| Parte | Cosa fa | Riuso nel fork |
+| Part | What it does | Reuse in the fork |
 |---|---|---|
-| `backend/cmd/agentctl` | un solo binario: daemon (`serve`), CLI, `hook`, `statusline`, `mcp`, `install` come servizio | **sì**, esteso |
-| `backend/internal/daemon` | orchestrazione: watcher (live, codex, orca, herdr, cmux), azioni (answer, focus, interrupt), `Hook()` | **sì**, con estensioni in file separati |
-| `backend/internal/claude` | `hooks.go` (macchina a stati da hook), `transcript.go` (tail JSONL, token, costo, modello, ultima risposta), `subagents.go` (ciclo di vita dei subagenti dal transcript), `live.go` (`claude agents --json`, scansione dei processi) | **sì**, quasi tutto |
-| `backend/internal/codex` | thread dell'app e della CLI di Codex dai rollout `~/.codex/sessions/…/rollout-*.jsonl` (sqlite3 opzionale, assente su Windows) | **sì** |
-| `backend/internal/store` | `Entry` (Agent + stato interno), persistenza, `Subscribe()` per gli SSE, griglia "Needs you", tempo lavorato (`worked.go`) | **sì** |
-| `backend/internal/model` | tipi wire del protocollo v1 (`Agent`, `Prompt`, `Subagent`, `Tokens`…) | **sì**, senza modifiche |
-| `backend/internal/server` | API `/v1` su tre listener: socket unix (hook, CLI, app), `127.0.0.1:7340` (web, cookie) e `:7341` (TLS 1.3 con certificato client) | **sì** + nuovo namespace `/desk/v1` |
-| `backend/internal/pricing` | tariffe Claude per milione di token, costo e finestra di contesto | **sì** + tariffe OpenAI |
-| `backend/internal/proc` | processi, `Open()`, CPU, con varianti `_windows.go` | **sì** |
-| `backend/internal/web/static` | `deck-core.js`, `pets.js`, `pet-poses.js`: pixel art in **JS puro, senza DOM** | **sì**, nella UI Tauri (se la licenza lo permette) |
-| `clients/flutter`, `clients/macos`, `firmware/`, `link/`, `ble/`, `telegram/` | UI Flutter, app menu bar, schede ESP32, Deck Link, Telegram | **no**: restano nel repo, intatti e fuori dalla build, per facilitare i merge da upstream |
-| `packaging/windows/nido.iss` | installer Inno Setup per utente, senza amministratore | da sostituire con il bundler di Tauri (Fase 6) |
+| `backend/cmd/agentctl` | a single binary: daemon (`serve`), CLI, `hook`, `statusline`, `mcp`, `install` as a service | **yes**, extended |
+| `backend/internal/daemon` | orchestration: watchers (live, codex, orca, herdr, cmux), actions (answer, focus, interrupt), `Hook()` | **yes**, with extensions in separate files |
+| `backend/internal/claude` | `hooks.go` (state machine from hooks), `transcript.go` (JSONL tail, tokens, cost, model, last answer), `subagents.go` (subagent lifecycle from the transcript), `live.go` (`claude agents --json`, process scan) | **yes**, almost all |
+| `backend/internal/codex` | Codex app and CLI threads from the `~/.codex/sessions/…/rollout-*.jsonl` rollouts (sqlite3 optional, absent on Windows) | **yes** |
+| `backend/internal/store` | `Entry` (Agent + internal state), persistence, `Subscribe()` for SSE, "Needs you" grid, time worked (`worked.go`) | **yes** |
+| `backend/internal/model` | v1 protocol wire types (`Agent`, `Prompt`, `Subagent`, `Tokens`…) | **yes**, unchanged |
+| `backend/internal/server` | `/v1` API on three listeners: unix socket (hooks, CLI, app), `127.0.0.1:7340` (web, cookie) and `:7341` (TLS 1.3 with client certificate) | **yes** + new `/desk/v1` namespace |
+| `backend/internal/pricing` | Claude rates per million tokens, cost and context window | **yes** + OpenAI rates |
+| `backend/internal/proc` | processes, `Open()`, CPU, with `_windows.go` variants | **yes** |
+| `backend/internal/web/static` | `deck-core.js`, `pets.js`, `pet-poses.js`: pixel art in **pure JS, without DOM** | **yes**, in the Tauri UI (if the license allows) |
+| `clients/flutter`, `clients/macos`, `firmware/`, `link/`, `ble/`, `telegram/` | Flutter UI, menu bar app, ESP32 boards, Deck Link, Telegram | **no**: they stay in the repo, intact and out of the build, to ease merges from upstream |
+| `packaging/windows/nido.iss` | per-user Inno Setup installer, without administrator | to be replaced by Tauri's bundler (Phase 6) |
 
-### 1.2 Modello e stati [V-codice]
+### 1.2 Model and states [V-code]
 
 - `model.Agent`: `id`, `status` (`starting | running | waiting | idle | error | exited`), `activity`
-  (tool e dettaglio), `waiting` (`Prompt` con `kind` `permission | question | input` e opzioni),
-  `tokens` (input, output, cacheRead, cacheWrite), `context`, `costUsd`, `turns`, `unseen` (turno
-  finito e non ancora guardato), `subagents[]`, `startedAt`, `statusSince`, `lastActive`.
-- **I subagenti non sono agenti**: `model.Subagent` ha solo `{id, title, type, tool}` e compare
-  solo finché lavora. Non ha token, costo, durata o stato proprio. Il ciclo di vita viene ricostruito
-  dal transcript principale (`async_launched`, `task-notification`, `resumedAgentId`) e dai file
-  `<session>/subagents/agent-<id>.jsonl` con `.meta.json` (`agentType`, `description`).
-- Le transizioni sono in `claude.Apply` (`hooks.go`): `UserPromptSubmit`/`PreToolUse` portano a
-  `running`, `PermissionRequest` e `Notification(permission_prompt | elicitation_dialog)` portano a
-  `waiting`, `Stop` porta a `idle` + `unseen` (oppure resta `running` se ci sono subagenti in
-  background), `SessionEnd` porta a `exited`. Gli eventi con `agent_id` vengono attribuiti al
-  subagente e non cambiano lo stato del padre, tranne le richieste di attenzione.
-- `claude.Settle` chiude i turni che gli hook non hanno chiuso, leggendo il transcript (Esc, hook
-  persi).
+  (tool and detail), `waiting` (`Prompt` with `kind` `permission | question | input` and options),
+  `tokens` (input, output, cacheRead, cacheWrite), `context`, `costUsd`, `turns`, `unseen` (turn
+  finished and not looked at yet), `subagents[]`, `startedAt`, `statusSince`, `lastActive`.
+- **Subagents are not agents**: `model.Subagent` has only `{id, title, type, tool}` and appears
+  only while it works. It has no tokens, cost, duration or state of its own. The lifecycle is rebuilt
+  from the main transcript (`async_launched`, `task-notification`, `resumedAgentId`) and from the files
+  `<session>/subagents/agent-<id>.jsonl` with `.meta.json` (`agentType`, `description`).
+- The transitions are in `claude.Apply` (`hooks.go`): `UserPromptSubmit`/`PreToolUse` lead to
+  `running`, `PermissionRequest` and `Notification(permission_prompt | elicitation_dialog)` lead to
+  `waiting`, `Stop` leads to `idle` + `unseen` (or stays `running` if there are background
+  subagents), `SessionEnd` leads to `exited`. Events with `agent_id` are attributed to the
+  subagent and don't change the parent's state, except attention requests.
+- `claude.Settle` closes the turns that hooks didn't close, by reading the transcript (Esc, lost
+  hooks).
 
-### 1.3 API ed eventi [V-codice, `docs/protocol.md`]
+### 1.3 API and events [V-code, `docs/protocol.md`]
 
-- `GET /v1/state` e `GET /v1/events` (SSE): un evento `state` con **lo stato completo** a ogni
-  modifica (debounce di circa 150 ms), più `: ping` ogni 15 s. Non ci sono delta.
-- Azioni: `POST /v1/agents/{id}/answer | prompt | focus | interrupt | dismiss`.
-  `answer` **digita il tasto nel terminale** (tmux, herdr, cmux, Orca). Per le sessioni esterne
-  restituisce un errore.
-- Regola di upstream (`AGENTS.md`): ogni nuovo campo di `Agent` o endpoint `/v1` richiede il
-  corrispondente in `link.proto`, altrimenti un test fallisce. **Per questo il fork non tocca `/v1`.**
-- Esiste già un modo sicuro di modificare il `settings.json` di Claude: `claude/accountstatus.go`
-  preserva l'ordine delle chiavi, fa il backup in `settings.json.nido.bak` e scrive in modo
-  atomico. Lo riuso per `install-hooks`.
+- `GET /v1/state` and `GET /v1/events` (SSE): a `state` event with **the full state** at every
+  change (debounce of about 150 ms), plus `: ping` every 15 s. There are no deltas.
+- Actions: `POST /v1/agents/{id}/answer | prompt | focus | interrupt | dismiss`.
+  `answer` **types the key in the terminal** (tmux, herdr, cmux, Orca). For external sessions
+  it returns an error.
+- Upstream rule (`AGENTS.md`): every new field of `Agent` or `/v1` endpoint requires the
+  corresponding one in `link.proto`, otherwise a test fails. **That is why the fork doesn't touch `/v1`.**
+- There is already a safe way to modify Claude's `settings.json`: `claude/accountstatus.go`
+  preserves key order, backs up to `settings.json.nido.bak` and writes
+  atomically. I reuse it for `install-hooks`.
 
-### 1.4 Stato su Windows [V-codice + README]
+### 1.4 State on Windows [V-code + README]
 
-| Funzione | Windows upstream |
+| Function | Upstream Windows |
 |---|---|
-| build del daemon, servizio all'avvio, aggiornamenti, socket unix (`%LOCALAPPDATA%\nido\agentd.sock`) | sì (mai provato su un PC reale) |
-| sessioni Claude osservate (`claude agents --json`, oppure processi via PowerShell) | sì, senza TTY |
-| avviare agenti, digitare nei terminali, saltare alla finestra | **no** |
-| tray app | **no** (apre il browser) |
+| daemon build, service at startup, updates, unix socket (`%LOCALAPPDATA%\nido\agentd.sock`) | yes (never tried on a real PC) |
+| observed Claude sessions (`claude agents --json`, or processes via PowerShell) | yes, without TTY |
+| starting agents, typing into terminals, jumping to the window | **no** |
+| tray app | **no** (opens the browser) |
 
-### 1.5 Test
+### 1.5 Tests
 
-`go vet ./...` è pulito. `go test ./...` passa in 34 pacchetti su 35. Qui fallisce solo
-`daemon/TestWatchedHandStartedSession`, che dipende dalla scansione dei processi nel container: è un
-problema di ambiente, non del codice. Da ricontrollare su macOS e Windows reali in Fase 0.
+`go vet ./...` is clean. `go test ./...` passes in 34 packages out of 35. Here only
+`daemon/TestWatchedHandStartedSession` fails, which depends on the process scan in the container: it is an
+environment problem, not a code one. To recheck on real macOS and Windows in Phase 0.
 
 ---
 
-## 2. Architettura target
+## 2. Target architecture
 
-### 2.1 Diagramma
+### 2.1 Diagram
 
 ```mermaid
 flowchart LR
-  subgraph Tools["Agenti (Windows / macOS)"]
-    CD["Claude Desktop app<br/>(scheda Code)"]
+  subgraph Tools["Agents (Windows / macOS)"]
+    CD["Claude Desktop app<br/>(Code tab)"]
     CC["Claude Code CLI"]
     XD["Codex app"]
     XC["Codex CLI"]
   end
 
-  subgraph Disk["File locali"]
+  subgraph Disk["Local files"]
     CT["~/.claude/projects/**/*.jsonl<br/>+ subagents/agent-*.jsonl"]
     XT["~/.codex/sessions/**/rollout-*.jsonl"]
   end
 
   subgraph Daemon["agentctl serve (Go, sidecar)"]
     HIN["/desk/v1/hooks/claude<br/>(HTTP, loopback + token)"]
-    HCX["/desk/v1/hooks/codex<br/>(socket unix)"]
-    PERM["Permission broker<br/>(richieste in attesa + timeout)"]
-    TREE["internal/desk: albero<br/>Session → Agent(parent_id)"]
+    HCX["/desk/v1/hooks/codex<br/>(unix socket)"]
+    PERM["Permission broker<br/>(pending requests + timeout)"]
+    TREE["internal/desk: tree<br/>Session → Agent(parent_id)"]
     UP["upstream: store + claude.Apply<br/>+ Tail + Subagents + codex"]
-    EVJ["Journal degli eventi<br/>(subagent_done, needs_you, task_done)"]
-    SSE["/desk/v1/events (SSE)<br/>+ /v1 invariato"]
+    EVJ["Event journal<br/>(subagent_done, needs_you, task_done)"]
+    SSE["/desk/v1/events (SSE)<br/>+ /v1 unchanged"]
   end
 
   subgraph App["Nidō (Tauri)"]
-    RS["Core Rust: client SSE (socket unix),<br/>tray, hotkey, focus Win32/AppKit"]
-    UI["Webview: overlay pixel-art,<br/>albero, inspector"]
-    TTS["Coda TTS → Piper"]
-    STT["PTT → whisper.cpp → router comandi"]
+    RS["Rust core: SSE client (unix socket),<br/>tray, hotkey, focus Win32/AppKit"]
+    UI["Webview: pixel-art overlay,<br/>tree, inspector"]
+    TTS["TTS queue → Piper"]
+    STT["PTT → whisper.cpp → command router"]
   end
 
-  CD & CC -- "hook http" --> HIN
-  XD & XC -- "hook command:<br/>agentctl hook codex" --> HCX
-  CD & CC -. scrive .-> CT
-  XD & XC -. scrive .-> XT
+  CD & CC -- "http hook" --> HIN
+  XD & XC -- "command hook:<br/>agentctl hook codex" --> HCX
+  CD & CC -. writes .-> CT
+  XD & XC -. writes .-> XT
   CT & XT -. tail .-> UP
   HIN & HCX --> UP --> TREE --> EVJ --> SSE
   HIN & HCX <--> PERM
   SSE --> RS --> UI
   RS --> TTS
-  STT --> RS -- "decisione / testo" --> PERM
-  RS -- "focus finestra" --> CD & CC & XD & XC
+  STT --> RS -- "decision / text" --> PERM
+  RS -- "window focus" --> CD & CC & XD & XC
 ```
 
-### 2.2 Decisioni (tue, con le precisazioni emerse)
+### 2.2 Decisions (yours, with the clarifications that emerged)
 
-| # | Decisione | Precisazione |
+| # | Decision | Clarification |
 |---|---|---|
-| 1 | Shell Tauri 2 | Il core Rust parla con il daemon **attraverso il socket unix**, che esiste anche su Windows 10 1803+ [V-codice], e inoltra gli eventi alla webview. In questo modo non servono cookie, porte esposte o pairing: è lo stesso modello di fiducia dell'app menu bar di upstream. |
-| 2 | Daemon come sidecar | Upstream installa `agentctl` come **servizio al login**, attivo anche ad app chiusa. Da sidecar il daemon vive solo con l'app. Quando il daemon è giù, un hook HTTP di Claude fallisce in modo non bloccante e Claude prosegue normalmente [V-doc]; `agentctl hook codex` esce subito con 0. Propongo il sidecar come default e il servizio al login come opzione (D4). **Il fork usa una cartella dati e porte proprie** (es. `nido`, `127.0.0.1:7350`), così può convivere con un nido originale installato. |
-| 3 | Hook globali | Claude: `type: "command"` con `agentctl hook claude` dal 20 dicembre 2026 (prima `type: "http"`: a daemon spento Claude mostrava un errore a ogni evento, vedi §3.1). Codex: `type: "command"` con `agentctl hook codex` (vedi §0.2). |
-| 4 | Token dai transcript | Si riusa `claude.Tail` sul transcript principale **e su ogni `subagents/agent-<id>.jsonl`** (percorso esatto in `SubagentStop.agent_transcript_path` [V-doc]). Per Codex si legge `token_count` nei rollout. |
-| 5 | Permessi dal deck | Si usa la risposta della richiesta HTTP, o lo stdout di `agentctl hook codex`. Allo scadere si risponde 2xx a corpo vuoto, oppure exit 0 senza output: **[IPOTESI]** l'app mostra allora la propria finestra di dialogo (la doc non lo dice esplicitamente). |
-| 6 | Focus delle finestre | Lo fa **il processo Tauri**, non il daemon. Il click sul deck rende l'app il processo in primo piano, e su Windows il processo in primo piano può cedere il foreground (`AllowSetForegroundWindow` e `SetForegroundWindow`): è il modo più affidabile per aggirare il foreground lock. Il daemon fornisce solo il bersaglio (tipo di app, PID, catena dei processi). |
-| 7–8 | Piper, whisper.cpp | Nel processo Tauri, dietro le interfacce `TtsEngine` e `SttEngine`. |
+| 1 | Tauri 2 shell | The Rust core talks to the daemon **through the unix socket**, which also exists on Windows 10 1803+ [V-code], and forwards events to the webview. This way no cookies, exposed ports or pairing are needed: it is the same trust model as upstream's menu bar app. |
+| 2 | Daemon as a sidecar | Upstream installs `agentctl` as a **login service**, active even with the app closed. As a sidecar the daemon lives only with the app. When the daemon is down, a Claude HTTP hook fails non-blockingly and Claude carries on normally [V-doc]; `agentctl hook codex` exits right away with 0. I propose the sidecar as default and the login service as an option (D4). **The fork uses its own data folder and ports** (e.g. `nido`, `127.0.0.1:7350`), so it can coexist with an installed original nido. |
+| 3 | Global hooks | Claude: `type: "command"` with `agentctl hook claude` since 20 December 2026 (before `type: "http"`: with the daemon off Claude showed an error at every event, see §3.1). Codex: `type: "command"` with `agentctl hook codex` (see §0.2). |
+| 4 | Tokens from transcripts | `claude.Tail` is reused on the main transcript **and on every `subagents/agent-<id>.jsonl`** (exact path in `SubagentStop.agent_transcript_path` [V-doc]). For Codex `token_count` is read from the rollouts. |
+| 5 | Permissions from the deck | The HTTP request's response, or the stdout of `agentctl hook codex`, is used. On expiry it answers 2xx with an empty body, or exit 0 without output: **[HYPOTHESIS]** the app then shows its own dialog (the doc doesn't say so explicitly). |
+| 6 | Window focus | **The Tauri process** does it, not the daemon. A click on the deck makes the app the foreground process, and on Windows the foreground process can hand over the foreground (`AllowSetForegroundWindow` and `SetForegroundWindow`): it is the most reliable way around the foreground lock. The daemon only provides the target (app type, PID, process chain). |
+| 7–8 | Piper, whisper.cpp | In the Tauri process, behind the `TtsEngine` and `SttEngine` interfaces. |
 
-### 2.3 Moduli nuovi e modificati
+### 2.3 New and modified modules
 
-Il principio: **aggiungere file, non riscriverli.** Le modifiche ai file upstream sono piccole e
-isolate (registrazione di watcher, rotte e comandi).
+The principle: **add files, don't rewrite them.** Changes to upstream files are small and
+isolated (registration of watchers, routes and commands).
 
 ```
 backend/
-  internal/desk/                 NUOVO: tutto ciò che è specifico del fork
-    tree.go                      albero Session → Agent, stati derivati, timer
-    claudehook.go                mappatura evento Claude → albero (+ inoltro a claude.Apply)
-    codexhook.go                 mappatura evento Codex → albero
-    broker.go                    richieste di permesso in attesa (canali, timeout, annullamento)
-    journal.go                   eventi semantici per voce e notifiche (ring buffer + id progressivo)
-    usage.go                     token e costo per subagente (tail dei file subagents/)
-    roles.go                     agent_type → ruolo/avatar (configurabile)
-    install.go                   install-hooks / uninstall-hooks (riusa settingsDoc + backup)
-    server.go                    rotte /desk/v1/* (registrate da server.go con 3 righe)
-  internal/codex/hooks.go        NUOVO: parsing dei payload hook Codex
-  internal/pricing/openai.go     NUOVO: tariffe GPT/Codex (tabella sovrascrivibile da config)
-  cmd/agentctl/desk.go           NUOVO: `hook codex`, `hook claude` (fallback), `install-hooks`,
+  internal/desk/                 NEW: everything specific to the fork
+    tree.go                      Session → Agent tree, derived states, timers
+    claudehook.go                Claude event → tree mapping (+ forwarding to claude.Apply)
+    codexhook.go                 Codex event → tree mapping
+    broker.go                    pending permission requests (channels, timeouts, cancellation)
+    journal.go                   semantic events for voice and notifications (ring buffer + progressive id)
+    usage.go                     tokens and cost per subagent (tail of the subagents/ files)
+    roles.go                     agent_type → role/avatar (configurable)
+    install.go                   install-hooks / uninstall-hooks (reuses settingsDoc + backup)
+    server.go                    /desk/v1/* routes (registered by server.go with 3 lines)
+  internal/codex/hooks.go        NEW: parsing of Codex hook payloads
+  internal/pricing/openai.go     NEW: GPT/Codex rates (table overridable from config)
+  cmd/agentctl/desk.go           NEW: `hook codex`, `hook claude` (fallback), `install-hooks`,
                                  `uninstall-hooks`, `hooks status`
-  internal/daemon/desk.go        NUOVO: collega desk.Tree allo store e ai watcher
-  internal/server/server.go      MODIFICA MINIMA: monta /desk/v1 su unix e loopback
-  cmd/agentctl/main.go           MODIFICA MINIMA: avvia desk, nuovi sottocomandi
-desktop/                         NUOVO: app Tauri 2
+  internal/daemon/desk.go        NEW: connects desk.Tree to the store and the watchers
+  internal/server/server.go      MINIMAL CHANGE: mounts /desk/v1 on unix and loopback
+  cmd/agentctl/main.go           MINIMAL CHANGE: starts desk, new subcommands
+desktop/                         NEW: Tauri 2 app
   src-tauri/
-    src/daemon.rs                avvio sidecar, health check, riavvio
-    src/sse.rs                   client SSE su socket unix → eventi Tauri
-    src/focus/{windows,macos}.rs focus delle finestre
-    src/voice/tts/{mod,piper}.rs trait TtsEngine + coda
-    src/voice/stt/{mod,whisper}.rs trait SttEngine + PTT
-    src/input/{pty,clipboard}.rs invio di testo
+    src/daemon.rs                sidecar start, health check, restart
+    src/sse.rs                   SSE client on unix socket → Tauri events
+    src/focus/{windows,macos}.rs window focus
+    src/voice/tts/{mod,piper}.rs TtsEngine trait + queue
+    src/voice/stt/{mod,whisper}.rs SttEngine trait + PTT
+    src/input/{pty,clipboard}.rs text sending
     tauri.conf.json              sidecar `binaries/agentctl-<triple>`, tray, always-on-top
   src/                           UI (TypeScript + Svelte 5 + Vite)
-    lib/pixel/                   riuso di pets.js / deck-core.js (vedi D1)
+    lib/pixel/                   reuse of pets.js / deck-core.js (see D1)
     components/{Deck,AgentNode,Inspector,PermissionCard,Settings}.svelte
-  resources/voices/, models/     scaricati al primo avvio, non nel repo
+  resources/voices/, models/     downloaded at first start, not in the repo
 docs/PLAN.md, docs/desk-protocol.md, docs/phase0-report.md
 ```
 
-### 2.4 Modello ad albero
+### 2.4 Tree model
 
 ```go
 // internal/desk/tree.go
 type Session struct {
     Key       string    // "claude:<session_id>" | "codex:<session_id>"
     Harness   string    // claude | codex
-    Surface   string    // desktop | cli | unknown   (da Fase 0: come distinguerle)
+    Surface   string    // desktop | cli | unknown   (from Phase 0: how to tell them apart)
     Cwd       string
-    DeckID    string    // id dell'Agent upstream corrispondente (collega /v1 e /desk/v1)
-    RootID    string    // id del nodo padre
-    PID       int       // da `claude agents --json` / scansione processi; 0 se ignoto
+    DeckID    string    // id of the corresponding upstream Agent (links /v1 and /desk/v1)
+    RootID    string    // id of the parent node
+    PID       int       // from `claude agents --json` / process scan; 0 if unknown
 }
 
 type Node struct {
-    ID         string     // root: "<sessionKey>"; subagente: "<sessionKey>/<agent_id>"
-    ParentID   string     // "" per il padre
+    ID         string     // root: "<sessionKey>"; subagent: "<sessionKey>/<agent_id>"
+    ParentID   string     // "" for the parent
     SessionKey string
-    AgentType  string     // "Explore", "general-purpose", "Plan", custom…; "main" per il padre
+    AgentType  string     // "Explore", "general-purpose", "Plan", custom…; "main" for the parent
     Role       string     // explore | coder | reviewer | planner | generic (roles.go)
-    Title      string     // descrizione del task (meta.json / SubagentStart / prompt)
+    Title      string     // task description (meta.json / SubagentStart / prompt)
     State      DeskState  // WORKING | NEEDS_ATTENTION | COMPLETED | IDLE
     Activity   *model.Activity
-    Attention  *Attention // motivo, prompt, richiesta di permesso aperta
+    Attention  *Attention // reason, prompt, open permission request
     Tokens     model.Tokens
     CostUSD    float64
-    CostExact  bool       // false se il modello non è in tabella
+    CostExact  bool       // false if the model isn't in the table
     StartedAt  time.Time
-    EndedAt    time.Time  // zero se in corso → timer live
-    ActiveFor  time.Duration // tempo effettivo in WORKING (per il padre: worked.go)
+    EndedAt    time.Time  // zero if in progress → live timer
+    ActiveFor  time.Duration // actual time in WORKING (for the parent: worked.go)
     Transcript string
-    LastMessage string    // last_assistant_message di SubagentStop/Stop
+    LastMessage string    // last_assistant_message of SubagentStop/Stop
 }
 ```
 
-**Mappatura degli stati.** Upstream resta la fonte di verità per il padre:
+**State mapping.** Upstream remains the source of truth for the parent:
 
-| DeskState | Padre (da `model.Agent`) | Subagente |
+| DeskState | Parent (from `model.Agent`) | Subagent |
 |---|---|---|
-| `WORKING` | `starting`, `running` (anche `Background`) | tra `SubagentStart` e `SubagentStop`, senza richieste aperte |
-| `NEEDS_ATTENTION` | `waiting` (permission, question, input) oppure `error` | evento che chiede attenzione con il suo `agent_id` (`WaitAgent` upstream) |
-| `COMPLETED` | `idle` + `unseen` (turno finito, non ancora visto) oppure `exited` | dopo `SubagentStop`, resta visibile N minuti (configurabile), poi viene archiviato |
-| `IDLE` | `idle` già visto | — |
+| `WORKING` | `starting`, `running` (also `Background`) | between `SubagentStart` and `SubagentStop`, with no open requests |
+| `NEEDS_ATTENTION` | `waiting` (permission, question, input) or `error` | event asking for attention with its `agent_id` (upstream `WaitAgent`) |
+| `COMPLETED` | `idle` + `unseen` (turn finished, not yet seen) or `exited` | after `SubagentStop`, stays visible N minutes (configurable), then archived |
+| `IDLE` | `idle` already seen | — |
 
 ---
 
-## 3. Contratto degli eventi
+## 3. Event contract
 
-### 3.1 Ingresso Claude Code (HTTP hook) — [V-doc] salvo dove indicato
+### 3.1 Claude Code input (HTTP hook) — [V-doc] unless indicated
 
-> **Cambiato il 20 dicembre 2026.** Tutti gli eventi usano ora un hook `command` con `args`
-> (`agentctl`, `["hook", "claude"]`) verso il socket unix. La configurazione `http` qui sotto è quella
-> di prima: funziona ancora e `install-hooks` la sostituisce. Motivo: con un hook `http` un
-> collegamento rifiutato è sempre un errore visibile in Claude e la documentazione non offre un'opzione
-> per tacerlo; in una sessione servita a claude.ai blocca anche i comandi (sotto). Eventi, campi e risposte non cambiano.
+> **Changed on 20 December 2026.** All events now use a `command` hook with `args`
+> (`agentctl`, `["hook", "claude"]`) towards the unix socket. The `http` configuration below is the
+> previous one: it still works and `install-hooks` replaces it. Reason: with an `http` hook a
+> refused connection is always a visible error in Claude and the documentation offers no option
+> to silence it; in a session served to claude.ai it even blocks commands (below). Events, fields and responses don't change.
 
-Configurazione scritta da `install-hooks` in `~/.claude/settings.json`, **solo con il tuo consenso
-esplicito**:
+Configuration written by `install-hooks` into `~/.claude/settings.json`, **only with your explicit
+consent**:
 
 ```jsonc
 {
@@ -287,70 +287,70 @@ esplicito**:
     "PermissionRequest": [{ "matcher": "*", "hooks": [{
       "type": "http",
       "url": "http://127.0.0.1:7350/desk/v1/hooks/claude",
-      "headers": { "X-Desk-Token": "<token generato>" },  // letterale: vedi R5
-      "timeout": 90                                          // > attesa del deck (default 45 s)
+      "headers": { "X-Desk-Token": "<generated token>" },  // literal: see R5
+      "timeout": 90                                          // > the deck's wait (default 45 s)
     }]}],
     "PreToolUse":  [{ "matcher": "*", "hooks": [{ "type": "command", "command": "\"…agentctl\" hook claude", "timeout": 10 }]}],
-    // dal 20 dicembre 2026 anche PreToolUse passa da agentctl: vedi sotto
+    // since 20 December 2026 PreToolUse also goes through agentctl: see below
     "SessionStart": [{ "hooks": [{ "type": "command", "command": "\"…agentctl\" hook claude", "timeout": 5 }]}]
-    // Fase 0 (F2): SessionStart non arriva con un hook http, solo con uno command
+    // Phase 0 (F2): SessionStart doesn't arrive with an http hook, only with a command one
     // + UserPromptSubmit, PostToolUse, PostToolUseFailure, PermissionDenied, Notification,
     //   SubagentStart, SubagentStop, Stop, StopFailure, PreCompact, PostCompact, SessionEnd
   }
 }
 ```
 
-- Ogni gruppo aggiunto porta un marcatore (URL `…/desk/v1/hooks/claude`) che permette a
-  `uninstall-hooks` di togliere **solo** i propri gruppi e lasciare intatti gli hook dell'utente.
-- Ogni gruppo `command` del deck è riconosciuto da `agentctl … hook claude`, per lo stesso motivo.
-- `onFailure` non viene **mai** impostato: con il default, un fallimento non blocca nulla [V-doc]. **Eccezione
-  verificata il 20 dicembre 2026 su macOS:** in una sessione servita a claude.ai (una sessione cloud
-  che usa il Mac via Remote Control) un hook `http` `PreToolUse` che non trova il daemon (Nidō chiuso
-  o `daemonMode: external` senza servizio) blocca ogni comando con «gave no verdict»; con il daemon
-  acceso il comando passa. Per questo `PreToolUse` passa da `agentctl hook claude`, che con il
-  servizio spento esce subito (0, nessun output: circa 6 ms su Linux). Lo stesso
-  giorno ci sono passati anche gli altri eventi (nota in testa a questa sezione). Dopo l'aggiornamento `hooks status` dice `outdated` finché non si
-  reinstallano gli hook.
-- Campi comuni [V-doc]: `session_id`, `prompt_id`, `transcript_path`, `cwd`, `permission_mode`,
-  `hook_event_name`, `agent_id` e `agent_type` (presenti quando l'evento viene da un subagente).
+- Every added group carries a marker (URL `…/desk/v1/hooks/claude`) that lets
+  `uninstall-hooks` remove **only** its own groups and leave the user's hooks intact.
+- Every `command` group of the deck is recognized by `agentctl … hook claude`, for the same reason.
+- `onFailure` is **never** set: with the default, a failure blocks nothing [V-doc]. **Exception
+  verified on 20 December 2026 on macOS:** in a session served to claude.ai (a cloud session
+  using the Mac via Remote Control) an `http` `PreToolUse` hook that doesn't find the daemon (Nidō closed
+  or `daemonMode: external` without a service) blocks every command with "gave no verdict"; with the daemon
+  on the command goes through. That is why `PreToolUse` goes through `agentctl hook claude`, which with the
+  service off exits right away (0, no output: about 6 ms on Linux). The same
+  day the other events went through it too (note at the top of this section). After the update `hooks status` says `outdated` until the
+  hooks are reinstalled.
+- Common fields [V-doc]: `session_id`, `prompt_id`, `transcript_path`, `cwd`, `permission_mode`,
+  `hook_event_name`, `agent_id` and `agent_type` (present when the event comes from a subagent).
 
-| Evento | Campi usati | Effetto sull'albero | Journal |
+| Event | Fields used | Effect on the tree | Journal |
 |---|---|---|---|
-| `SessionStart` (hook `command`, F2) | `source`, `model`, `agent_type`, `session_title` | arricchisce la Session; la Session nasce comunque **al primo evento di qualsiasi tipo**; `source=compact` chiude la compattazione | — |
-| `UserPromptSubmit` | `prompt` | padre → WORKING; `lastPrompt` (con redazione dei segreti, già in upstream) | — |
-| `PreToolUse` | `tool_name`, `tool_input`, `tool_use_id`, `agent_id` | attività del nodo (padre o subagente); `AskUserQuestion` → NEEDS_ATTENTION | — |
-| `PermissionRequest` | `tool_name`, `tool_input`, `permission_suggestions`, `agent_id` | nodo → NEEDS_ATTENTION; **la richiesta resta aperta nel broker** | `needs_you` |
-| `PermissionDenied` | | chiude la richiesta aperta | — |
-| `PostToolUse` / `PostToolUseFailure` | `tool_use_id`, `agent_id` | chiude l'attesa (risposta data altrove), attività azzerata | — |
-| `Notification` | `notification_type` ∈ {`permission_prompt`, `elicitation_dialog`, `agent_needs_input`, `idle_prompt`, `agent_completed`…}, `message` | attenzione o idle (come `claude.Apply`) | `needs_you` (deduplicato) |
-| `SubagentStart` | `agent_id`, `agent_type` | crea un nodo figlio WORKING, `StartedAt` | `subagent_started` (non annunciato di default) |
-| `SubagentStop` | `agent_id`, `agent_type`, `agent_transcript_path`, `last_assistant_message`, `background_tasks` | figlio → COMPLETED, `EndedAt`, tail finale dei token | `subagent_done` |
-| `Stop` | `last_assistant_message`, `background_tasks` | `background_tasks` vuoto → padre COMPLETED; altrimenti resta WORKING per i figli (F7) | `task_done` solo con `background_tasks` vuoto |
-| `StopFailure` | | padre → NEEDS_ATTENTION (errore) | `needs_you` (errore) |
-| `PreCompact` / `PostCompact` | `trigger` | attività "Compact" | — |
-| `SessionEnd` | `reason` | padre → COMPLETED/exited; i figli aperti vengono chiusi | — |
+| `SessionStart` (`command` hook, F2) | `source`, `model`, `agent_type`, `session_title` | enriches the Session; the Session is born anyway **at the first event of any type**; `source=compact` closes compaction | — |
+| `UserPromptSubmit` | `prompt` | parent → WORKING; `lastPrompt` (with secret redaction, already in upstream) | — |
+| `PreToolUse` | `tool_name`, `tool_input`, `tool_use_id`, `agent_id` | node activity (parent or subagent); `AskUserQuestion` → NEEDS_ATTENTION | — |
+| `PermissionRequest` | `tool_name`, `tool_input`, `permission_suggestions`, `agent_id` | node → NEEDS_ATTENTION; **the request stays open in the broker** | `needs_you` |
+| `PermissionDenied` | | closes the open request | — |
+| `PostToolUse` / `PostToolUseFailure` | `tool_use_id`, `agent_id` | closes the wait (answer given elsewhere), activity reset | — |
+| `Notification` | `notification_type` ∈ {`permission_prompt`, `elicitation_dialog`, `agent_needs_input`, `idle_prompt`, `agent_completed`…}, `message` | attention or idle (like `claude.Apply`) | `needs_you` (deduplicated) |
+| `SubagentStart` | `agent_id`, `agent_type` | creates a WORKING child node, `StartedAt` | `subagent_started` (not announced by default) |
+| `SubagentStop` | `agent_id`, `agent_type`, `agent_transcript_path`, `last_assistant_message`, `background_tasks` | child → COMPLETED, `EndedAt`, final token tail | `subagent_done` |
+| `Stop` | `last_assistant_message`, `background_tasks` | empty `background_tasks` → parent COMPLETED; otherwise stays WORKING for the children (F7) | `task_done` only with empty `background_tasks` |
+| `StopFailure` | | parent → NEEDS_ATTENTION (error) | `needs_you` (error) |
+| `PreCompact` / `PostCompact` | `trigger` | "Compact" activity | — |
+| `SessionEnd` | `reason` | parent → COMPLETED/exited; open children are closed | — |
 
-Nota Fase 0: `UserPromptSubmit` arriva anche per le notifiche di fine dei subagenti in background
-(`<task-notification>`, F8): vanno riconosciute e non trattate come un prompt nuovo.
+Phase 0 note: `UserPromptSubmit` also arrives for the completion notifications of background subagents
+(`<task-notification>`, F8): they must be recognized and not treated as a new prompt.
 
-**Risposta HTTP**
+**HTTP response**
 
-- Tutti gli eventi tranne `PermissionRequest`: `204`/`200` a corpo vuoto, entro pochi millisecondi
-  (l'elaborazione è asincrona).
-- `PermissionRequest`: la risposta resta in attesa finché arriva una decisione dal deck o scade il
-  tempo.
+- All events except `PermissionRequest`: `204`/`200` with empty body, within a few milliseconds
+  (processing is asynchronous).
+- `PermissionRequest`: the response stays pending until a decision arrives from the deck or time
+  runs out.
   - allow: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}`
-  - deny: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Negato dal deck"}}}`
-    (il formato del deny segue i campi documentati; la doc non ne dà un esempio completo → verifica in Fase 0)
-  - timeout del deck, deck chiuso o errore: `200` a corpo vuoto, cioè "nessuna decisione".
-    **[IPOTESI H3]** l'app mostra allora la sua finestra di dialogo.
-  - Niente `updatedPermissions` ("consenti sempre") nell'MVP: scriverebbe nelle impostazioni
-    dell'utente. Possibile più avanti, come opzione esplicita.
+  - deny: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from the deck"}}}`
+    (the deny format follows the documented fields; the doc gives no complete example → verify in Phase 0)
+  - deck timeout, deck closed or error: `200` with empty body, that is "no decision".
+    **[HYPOTHESIS H3]** the app then shows its dialog.
+  - No `updatedPermissions` ("always allow") in the MVP: it would write to the user's
+    settings. Possible later, as an explicit option.
 
-### 3.2 Ingresso Codex (hook command) — [V-doc] dai sorgenti `codex-rs/hooks`
+### 3.2 Codex input (command hook) — [V-doc] from the `codex-rs/hooks` sources
 
 ```jsonc
-// ~/.codex/hooks.json (su Windows %USERPROFILE%\.codex\hooks.json; oppure CODEX_HOME)
+// ~/.codex/hooks.json (on Windows %USERPROFILE%\.codex\hooks.json; or CODEX_HOME)
 { "hooks": {
     "PermissionRequest": [{ "hooks": [{ "type": "command",
         "command": "\"C:\\…\\agentctl.exe\" hook codex", "timeout": 90 }]}],
@@ -359,452 +359,452 @@ Nota Fase 0: `UserPromptSubmit` arriva anche per le notifiche di fine dei subage
 } }
 ```
 
-- Formato di `hooks.json` **[V-doc, Fase 0 F13]**: `{"description"?, "hooks": {"<Evento>": [{"matcher"?,
+- Format of `hooks.json` **[V-doc, Phase 0 F13]**: `{"description"?, "hooks": {"<Event>": [{"matcher"?,
   "hooks": [{"type": "command", "command", "commandWindows"?, "timeout"?, "async"?, "statusMessage"?,
-  "onFailure"?}]}]}}`. Per gli eventi che non chiedono risposta si usa `"async": true`.
-- Fiducia: cambiare il comando cambia l'hash e richiede una nuova approvazione (F17), quindi
-  `agentctl` deve stare in un percorso stabile tra un aggiornamento e l'altro.
-- **Trust [V-doc]:** Codex calcola un hash degli hook non gestiti e li esegue solo dopo
-  l'approvazione dell'utente (`hook_trusted_hash`, `bypass_hook_trust`). Un amministratore può
-  imporre `allow_managed_hooks_only` in `requirements.toml`. `install-hooks` lo dice chiaramente e
-  `hooks status` mostra se Codex li ha approvati **[IPOTESI H7: come leggerlo]**.
+  "onFailure"?}]}]}}`. For events that ask for no response `"async": true` is used.
+- Trust: changing the command changes the hash and requires a new approval (F17), so
+  `agentctl` must stay at a stable path from one update to the next.
+- **Trust [V-doc]:** Codex computes a hash of unmanaged hooks and runs them only after
+  the user's approval (`hook_trusted_hash`, `bypass_hook_trust`). An administrator can
+  impose `allow_managed_hooks_only` in `requirements.toml`. `install-hooks` says so clearly and
+  `hooks status` shows whether Codex approved them **[HYPOTHESIS H7: how to read it]**.
 - Payload: `PermissionRequest` → `session_id`, `cwd`, `model`, `permission_mode`, `agent_id`,
-  `agent_type`, tool e input. `SubagentStart` → `agent_id`, `agent_type`, `transcript_path`,
-  `turn_id`. `SubagentStop` → in più `agent_transcript_path`, `last_assistant_message`,
+  `agent_type`, tool and input. `SubagentStart` → `agent_id`, `agent_type`, `transcript_path`,
+  `turn_id`. `SubagentStop` → in addition `agent_transcript_path`, `last_assistant_message`,
   `stop_hook_active`.
-- Uscita per `PermissionRequest`: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"|"deny","message":"…"}}}`.
-  `updatedInput`, `updatedPermissions` e `interrupt` sono **riservati** e Codex li rifiuta. Non vanno inviati.
-- `agentctl hook codex`: legge stdin (max 1 MiB) e lo invia con POST al socket unix
-  (`/desk/v1/hooks/codex`). Per `PermissionRequest` attende la risposta e la scrive su stdout; per
-  tutto il resto non scrive niente. **Esce sempre con 0**, ed entro 2 s se il daemon non risponde.
-  Non usa shell né bash.
+- Output for `PermissionRequest`: `{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"|"deny","message":"…"}}}`.
+  `updatedInput`, `updatedPermissions` and `interrupt` are **reserved** and Codex refuses them. They must not be sent.
+- `agentctl hook codex`: reads stdin (max 1 MiB) and POSTs it to the unix socket
+  (`/desk/v1/hooks/codex`). For `PermissionRequest` it waits for the response and writes it to stdout; for
+  everything else it writes nothing. **It always exits with 0**, and within 2 s if the daemon doesn't answer.
+  It uses no shell or bash.
 
-### 3.3 Uscita verso la UI — `/desk/v1` (solo socket unix e loopback, mai in rete)
+### 3.3 Output towards the UI — `/desk/v1` (only unix socket and loopback, never on the network)
 
-| Metodo | Percorso | Contenuto |
+| Method | Path | Content |
 |---|---|---|
 | GET | `/desk/v1/tree` | `{ sessions: [Session & { nodes: Node[] }], journalSeq }` |
-| GET | `/desk/v1/events` | SSE: `tree` (stato completo, debounce di 150 ms, come upstream), `journal` (un evento semantico alla volta, con `seq`), `permission` (richiesta aperta o chiusa) |
-| POST | `/desk/v1/permissions/{reqId}` | `{"decision":"allow"\|"deny","message"?}` → `204`; `409` se è già chiusa o scaduta |
-| POST | `/desk/v1/nodes/{id}/focus-target` | `{kind: "claude-desktop"\|"codex-desktop"\|"terminal", pid, processChain[], cwd}`: il focus lo esegue Tauri |
-| POST | `/desk/v1/nodes/{id}/text` | `{"text": "..."}` → il PTY se la sessione è gestita dal deck (§5), altrimenti `422` con `fallback: "clipboard"` |
-| POST | `/hooks/v1/install`, `/hooks/v1/uninstall`, GET `/hooks/v1/status` | come la CLI; la UI chiede sempre conferma prima di scrivere |
-| POST | `/desk/v1/hooks/claude` | ingresso degli hook (solo loopback, header `X-Desk-Token`) |
-| POST | `/desk/v1/hooks/codex` | ingresso degli hook (solo socket unix) |
+| GET | `/desk/v1/events` | SSE: `tree` (full state, 150 ms debounce, like upstream), `journal` (one semantic event at a time, with `seq`), `permission` (request opened or closed) |
+| POST | `/desk/v1/permissions/{reqId}` | `{"decision":"allow"\|"deny","message"?}` → `204`; `409` if already closed or expired |
+| POST | `/desk/v1/nodes/{id}/focus-target` | `{kind: "claude-desktop"\|"codex-desktop"\|"terminal", pid, processChain[], cwd}`: Tauri does the focusing |
+| POST | `/desk/v1/nodes/{id}/text` | `{"text": "..."}` → the PTY if the session is managed by the deck (§5), otherwise `422` with `fallback: "clipboard"` |
+| POST | `/hooks/v1/install`, `/hooks/v1/uninstall`, GET `/hooks/v1/status` | like the CLI; the UI always asks for confirmation before writing |
+| POST | `/desk/v1/hooks/claude` | hook input (loopback only, `X-Desk-Token` header) |
+| POST | `/desk/v1/hooks/codex` | hook input (unix socket only) |
 
-Evento del journal:
+Journal event:
 
 ```jsonc
 { "seq": 412, "at": "2026-12-10T14:03:11Z",
   "kind": "subagent_done" | "needs_you" | "task_done" | "subagent_started" | "error",
   "nodeId": "claude:3f…/agent-def456", "sessionKey": "claude:3f…",
-  "agentType": "Explore", "role": "explore", "title": "mappa i percorsi di retry",
+  "agentType": "Explore", "role": "explore", "title": "map the retry paths",
   "reason": "permission" | "question" | "input" | "error" | null,
-  "detail": "npm test",   // già redatto
+  "detail": "npm test",   // already redacted
   "durationMs": 81234, "costUsd": 0.42 }
 ```
 
-`/v1` resta **identico**, quindi l'interfaccia web di upstream continua a funzionare sullo stesso
+`/v1` stays **identical**, so upstream's web interface keeps working on the same
 daemon.
 
 ---
 
 ## 4. Roadmap
 
-Stime indicative per una persona: S ≤ 2 giorni, M 3–5, L 1–2 settimane.
+Indicative estimates for one person: S ≤ 2 days, M 3–5, L 1–2 weeks.
 
-### Fase 0 — Verifiche iniziali (M)
+### Phase 0 — Initial checks (M)
 
-**Obiettivo:** sapere cosa arriva davvero prima di scrivere logica.
+**Goal:** to know what really arrives before writing logic.
 
-**Task**
+**Tasks**
 
-1. Preparazione del repo (dopo la tua approvazione): importare upstream con la storia
-   (`git remote add upstream …`, merge con `--allow-unrelated-histories` in `main` del fork),
-   così i merge futuri da upstream restano semplici. Aggiungere `docs/PLAN.md`.
-2. Build e test del daemon **su Windows 11 reale** e su macOS 26: `go build`, `go vet`, `go test ./...`
-   (annotando i test che dipendono da tmux o pty). Avvio di `agentctl serve` e verifica del socket
-   unix su Windows.
-3. `agentctl hook-probe`: un comando **temporaneo** in un file separato, che apre un endpoint HTTP su
-   loopback e salva in `probe/<data>.jsonl` ogni payload grezzo, intestazioni comprese. Per Codex
-   usa un `command` che salva stdin.
-4. Con il tuo permesso esplicito, file per file: configurare gli hook **in un profilo di prova**.
-   Per Claude conviene `CLAUDE_CONFIG_DIR` puntato a una cartella di prova, se l'app desktop lo
-   rispetta; altrimenti `settings.json` reale con backup. Per Codex, `CODEX_HOME` di prova.
-5. Scenari da registrare in ognuno dei quattro casi (Claude Desktop, Claude CLI, Codex app, Codex CLI)
-   su entrambi gli OS:
-   - prompt semplice, poi tool, poi Stop;
-   - richiesta di permesso: **la finestra dell'app appare mentre l'hook è in attesa?** Cosa succede
-     se rispondo dall'app? E se l'hook risponde vuoto, allow o deny? (H3, H4)
-   - 2–3 subagenti in parallelo, uno in background, uno che chiede un permesso;
-   - domanda (AskUserQuestion), compattazione, interruzione con Esc, chiusura.
-6. Transcript: dove finiscono i file dei subagenti (Claude: `<session>/subagents/agent-*.jsonl` e
-   `.meta.json` [V-codice]; Codex: rollout separati? collegati al padre come?), se **l'uso dei
-   subagenti è incluso o escluso** dal transcript principale (H8), e come distinguere Desktop da CLI
-   (campo `entrypoint`? processo padre?) (H9).
-7. PID e finestre: `claude agents --json` su Windows (con `pid`), catena dei processi fino alla
-   finestra (Windows Terminal, conhost, VS Code), processo dell'app Claude e dell'app Codex.
-8. Voce: test di Piper con la voce italiana (esistenza di `it_IT-serena-high`, H10) e latenza;
-   whisper.cpp `small` e `medium` sui due PC.
+1. Repo preparation (after your approval): import upstream with history
+   (`git remote add upstream …`, merge with `--allow-unrelated-histories` into the fork's `main`),
+   so future merges from upstream stay simple. Add `docs/PLAN.md`.
+2. Build and test of the daemon **on a real Windows 11** and on macOS 26: `go build`, `go vet`, `go test ./...`
+   (noting the tests that depend on tmux or pty). Start `agentctl serve` and check the unix
+   socket on Windows.
+3. `agentctl hook-probe`: a **temporary** command in a separate file, which opens an HTTP endpoint on
+   loopback and saves every raw payload, headers included, into `probe/<date>.jsonl`. For Codex
+   it uses a `command` that saves stdin.
+4. With your explicit permission, file by file: configure the hooks **in a test profile**.
+   For Claude `CLAUDE_CONFIG_DIR` pointed at a test folder is best, if the desktop app
+   honors it; otherwise the real `settings.json` with backup. For Codex, a test `CODEX_HOME`.
+5. Scenarios to record in each of the four cases (Claude Desktop, Claude CLI, Codex app, Codex CLI)
+   on both OSes:
+   - simple prompt, then tool, then Stop;
+   - permission request: **does the app's window appear while the hook is waiting?** What happens
+     if I answer from the app? And if the hook answers empty, allow or deny? (H3, H4)
+   - 2–3 subagents in parallel, one in background, one asking a permission;
+   - question (AskUserQuestion), compaction, interruption with Esc, closing.
+6. Transcripts: where subagent files end up (Claude: `<session>/subagents/agent-*.jsonl` and
+   `.meta.json` [V-code]; Codex: separate rollouts? linked to the parent how?), whether **subagent
+   usage is included or excluded** from the main transcript (H8), and how to tell Desktop from CLI
+   (`entrypoint` field? parent process?) (H9).
+7. PIDs and windows: `claude agents --json` on Windows (with `pid`), process chain up to the
+   window (Windows Terminal, conhost, VS Code), Claude app process and Codex app process.
+8. Voice: test Piper with the Italian voice (existence of `it_IT-serena-high`, H10) and latency;
+   whisper.cpp `small` and `medium` on the two PCs.
 
-**Uscita:** `docs/phase0-report.md`, con una tabella evento × superficie × OS (arriva / non arriva /
-campi), le fixture anonimizzate in `backend/internal/desk/testdata/` (niente percorsi, nomi o
-host reali, come chiede `AGENTS.md`) e le decisioni aggiornate.
+**Output:** `docs/phase0-report.md`, with an event × surface × OS table (arrives / doesn't arrive /
+fields), the anonymized fixtures in `backend/internal/desk/testdata/` (no real paths, names or
+hosts, as `AGENTS.md` asks) and the decisions updated.
 
-**Criteri di accettazione:** ogni ipotesi H1–H12 è confermata o smentita, con una prova;
-il daemon gira su Windows reale; ci sono fixture per ogni evento usato in Fase 1.
+**Acceptance criteria:** every hypothesis H1–H12 is confirmed or disproved, with a test;
+the daemon runs on real Windows; there are fixtures for every event used in Phase 1.
 
-**Rischi:** l'app Codex non esegue gli hook utente o richiede l'approvazione a ogni modifica;
-l'app desktop di Claude ignora `CLAUDE_CONFIG_DIR` (si lavora allora sul file reale, con backup).
+**Risks:** the Codex app doesn't run user hooks or requires approval at every change;
+the Claude desktop app ignores `CLAUDE_CONFIG_DIR` (then we work on the real file, with backup).
 
-### Fase 1 — Backend (L)
+### Phase 1 — Backend (L)
 
-**Obiettivo:** il daemon espone un albero corretto in tempo reale e media i permessi.
+**Goal:** the daemon exposes a correct tree in real time and mediates permissions.
 
-**Task**
+**Tasks**
 
-1. `internal/desk`: `tree.go`, `claudehook.go` e `codexhook.go`, che mappano il payload su un
-   evento interno comune e poi sull'albero.
-2. Adozione automatica: un hook di una sessione sconosciuta crea l'`Entry` upstream come sessione
-   esterna osservata (`External: true`, `tool: claude|codex`), riusando la logica di
-   `AddLive`/`syncLive`, e la passa a `claude.Apply`. Così anche `/v1` vede finalmente `waiting`.
-   Si evitano duplicati con `syncLive` tramite `SessionID`.
-3. `broker.go`: mappa `reqId → chan Decision`, attesa configurabile (default 45 s, < timeout
-   dell'hook), annullamento su `PostToolUse`, `PermissionDenied` o `SessionEnd`, una decisione sola
-   (la prima vince).
-4. `usage.go`: tail incrementale dei transcript dei subagenti (stesso codice di `claude.Tail` su
-   un'`Entry` ombra), costo per nodo e totale dell'albero. Per Codex, `token_count` dai rollout.
-5. `pricing/openai.go` e override delle tariffe da `config.json`; `CostExact=false` per i modelli
-   sconosciuti.
-6. `journal.go`: deduplica (stesso `needs_you` dalla `Notification` e dal `PermissionRequest`),
-   ring di 500 eventi, `seq` monotono, ripresa SSE con `Last-Event-ID`.
-7. Timer: `StartedAt`/`EndedAt` per nodo; per il padre, tempo effettivo da `worked.go`.
+1. `internal/desk`: `tree.go`, `claudehook.go` and `codexhook.go`, which map the payload onto a
+   common internal event and then onto the tree.
+2. Automatic adoption: a hook from an unknown session creates the upstream `Entry` as an external
+   observed session (`External: true`, `tool: claude|codex`), reusing the logic of
+   `AddLive`/`syncLive`, and passes it to `claude.Apply`. So `/v1` too finally sees `waiting`.
+   Duplicates with `syncLive` are avoided via `SessionID`.
+3. `broker.go`: `reqId → chan Decision` map, configurable wait (default 45 s, < hook
+   timeout), cancellation on `PostToolUse`, `PermissionDenied` or `SessionEnd`, a single decision
+   (the first wins).
+4. `usage.go`: incremental tail of subagent transcripts (same code as `claude.Tail` on
+   a shadow `Entry`), cost per node and tree total. For Codex, `token_count` from rollouts.
+5. `pricing/openai.go` and rate overrides from `config.json`; `CostExact=false` for unknown
+   models.
+6. `journal.go`: deduplication (same `needs_you` from `Notification` and from `PermissionRequest`),
+   500-event ring, monotonic `seq`, SSE resume with `Last-Event-ID`.
+7. Timers: `StartedAt`/`EndedAt` per node; for the parent, actual time from `worked.go`.
 8. `install-hooks` / `uninstall-hooks` / `hooks status`:
-   - idempotente: una seconda esecuzione non cambia nulla;
-   - backup con timestamp prima di ogni scrittura (`settings.json.desk-YYYYMMDD-HHMMSS.bak`),
-     scrittura atomica, ordine delle chiavi conservato (riuso di `settingsDoc`);
-   - tocca solo i gruppi con il marcatore del deck; `--dry-run` mostra il diff;
-   - **nessuna scrittura senza `--yes` o conferma interattiva.**
-9. Configurazione: porta, cartella dati, attesa dei permessi, archiviazione dei subagenti, mappa dei
-   ruoli.
+   - idempotent: a second run changes nothing;
+   - timestamped backup before every write (`settings.json.desk-YYYYMMDD-HHMMSS.bak`),
+     atomic write, key order preserved (reuse of `settingsDoc`);
+   - only touches the groups with the deck's marker; `--dry-run` shows the diff;
+   - **no write without `--yes` or interactive confirmation.**
+9. Configuration: port, data folder, permission wait, subagent archiving, role
+   map.
 10. `docs/desk-protocol.md`.
 
-**File:** `backend/internal/desk/*` (nuovi), `internal/codex/hooks.go`, `internal/pricing/openai.go`,
-`cmd/agentctl/desk.go`, modifiche di poche righe a `internal/server/server.go` e
+**Files:** `backend/internal/desk/*` (new), `internal/codex/hooks.go`, `internal/pricing/openai.go`,
+`cmd/agentctl/desk.go`, few-line changes to `internal/server/server.go` and
 `cmd/agentctl/main.go`.
 
-**Criteri di accettazione**
+**Acceptance criteria**
 
-- Test con fixture reali della Fase 0: per ogni scenario, la sequenza di stati attesa di padre e
-  figli (test table-driven).
-- Test del broker: allow, deny, timeout → risposta vuota, risposta data dall'app → annullata,
-  decisione doppia → `409`.
-- `install-hooks` su file di esempio: idempotente, conserva hook e chiavi dell'utente, `uninstall`
-  riporta il file a uno equivalente all'originale.
-- `go vet ./...` e `go test ./...` verdi su Linux, macOS e Windows (CI); i test upstream invariati
-  passano.
-- Overhead: meno di 5 ms per hook non bloccante sul daemon.
+- Tests with real Phase 0 fixtures: for every scenario, the expected state sequence of parent and
+  children (table-driven tests).
+- Broker tests: allow, deny, timeout → empty response, answer given from the app → canceled,
+  double decision → `409`.
+- `install-hooks` on example files: idempotent, keeps the user's hooks and keys, `uninstall`
+  brings the file back to one equivalent to the original.
+- `go vet ./...` and `go test ./...` green on Linux, macOS and Windows (CI); unchanged upstream tests
+  pass.
+- Overhead: less than 5 ms per non-blocking hook on the daemon.
 
-**Rischi:** cambi di formato nei transcript o negli hook (mitigazione: parsing tollerante e test
-sulle fixture); doppio conteggio quando lo stesso evento arriva dall'hook e dal transcript.
+**Risks:** format changes in transcripts or hooks (mitigation: tolerant parsing and tests
+on fixtures); double counting when the same event arrives from the hook and the transcript.
 
-### Fase 2 — App Tauri MVP (L)
+### Phase 2 — Tauri app MVP (L)
 
-**Obiettivo:** l'overlay sempre visibile che mostra l'albero.
+**Goal:** the always-visible overlay showing the tree.
 
-**Task**
+**Tasks**
 
-1. Scaffold Tauri 2 in `desktop/`, con `agentctl` come `externalBin` (sidecar) per triple
+1. Tauri 2 scaffold in `desktop/`, with `agentctl` as `externalBin` (sidecar) for triples
    `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`, `aarch64-apple-darwin`, `x86_64-apple-darwin`.
-2. `daemon.rs`: avvio con cartella dati del fork, health check sul socket, riavvio con backoff,
-   arresto alla chiusura (oppure lascia attivo il servizio, D4).
-3. `sse.rs`: client HTTP su socket unix (`hyper` + `tokio::net::UnixStream`; su Windows
-   `uds_windows` o un named pipe **[IPOTESI H11]**: se il socket unix non funziona da Rust, si ripiega
-   su loopback con un token), riconnessione con backoff 1→10 s e watchdog dei 40 s (come upstream).
-4. Finestra overlay: senza decorazioni, `alwaysOnTop`, trasparente, trascinabile, posizione
-   ricordata, una sola pillola che si espande per mostrare l’albero. Tray con stato aggregato (icona
-   arancione se qualcuno ti aspetta), mostra/nascondi, impostazioni, esci.
-5. UI: card della sessione → padre in alto, figli indentati; avatar per ruolo (pixel art riusata, o
-   nuova se D1 non lo permette), badge di stato, timer live, costo.
-6. Inspector: token in/out/cache read/cache write, costo (con "stima"), durata, attenzione con
-   motivo e dettaglio, azioni (in Fase 2 i pulsanti approva/nega sono disattivati).
+2. `daemon.rs`: start with the fork's data folder, health check on the socket, restart with backoff,
+   stop on close (or leave the service active, D4).
+3. `sse.rs`: HTTP client on unix socket (`hyper` + `tokio::net::UnixStream`; on Windows
+   `uds_windows` or a named pipe **[HYPOTHESIS H11]**: if the unix socket doesn't work from Rust, fall back
+   to loopback with a token), reconnection with 1→10 s backoff and 40 s watchdog (like upstream).
+4. Overlay window: no decorations, `alwaysOnTop`, transparent, draggable, position
+   remembered, a single pill that expands to show the tree. Tray with aggregate state (orange
+   icon if someone is waiting for you), show/hide, settings, quit.
+5. UI: session card → parent at the top, children indented; avatar per role (reused pixel art, or
+   new if D1 doesn't allow it), state badge, live timer, cost.
+6. Inspector: tokens in/out/cache read/cache write, cost (with "estimate"), duration, attention with
+   reason and detail, actions (in Phase 2 the approve/deny buttons are disabled).
 
-**Criteri di accettazione:** con 1 padre e 5 subagenti reali gli stati si aggiornano in meno di 1 s;
-il timer avanza; dopo un riavvio del daemon l'overlay si riconnette da solo; consumo a riposo sotto
-1% di CPU e 150 MB di RAM (app + daemon); funziona su Windows 11 e macOS 26.
-Misura del 19 dicembre 2026 su Mac Intel ([dettagli](ram-mac-test.md#esito-del-19-dicembre-2026-mac-intel)):
-a riposo app + daemon 46–86 MB, che salgono a circa 165–172 MB contando i processi WebKit della
-finestra; subito dopo una dettatura circa 368 MB, finché il modello non si libera (5 minuti).
+**Acceptance criteria:** with 1 parent and 5 real subagents states update in under 1 s;
+the timer advances; after a daemon restart the overlay reconnects by itself; idle consumption under
+1% CPU and 150 MB of RAM (app + daemon); works on Windows 11 and macOS 26.
+Measurement of 19 December 2026 on an Intel Mac ([details](ram-mac-test.md#result-of-19-december-2026-intel-mac)):
+at rest app + daemon 46–86 MB, rising to about 165–172 MB counting the window's WebKit
+processes; right after a dictation about 368 MB, until the model is freed (5 minutes).
 
-**Rischi:** trasparenza e always-on-top con più monitor e DPI diversi su Windows; macOS che nasconde
-le finestre always-on-top negli Spaces a schermo intero (`NSWindowCollectionBehavior` da regolare).
+**Risks:** transparency and always-on-top with several monitors and different DPIs on Windows; macOS hiding
+always-on-top windows in full-screen Spaces (`NSWindowCollectionBehavior` to adjust).
 
-### Fase 3 — Attenzione e azioni (M) — *chiude l'MVP*
+### Phase 3 — Attention and actions (M) — *closes the MVP*
 
-**Task**
+**Tasks**
 
-1. Approva/nega nell'inspector e nella card ("needs you" in evidenza), con conto alla rovescia della
-   scadenza; quando scade la card dice "rispondi nell'app".
+1. Approve/deny in the inspector and in the card ("needs you" highlighted), with an expiry
+   countdown; when it expires the card says "answer in the app".
 2. Focus:
-   - Windows (`windows` crate): mappa PID → finestre con `EnumWindows` e
-     `GetWindowThreadProcessId`; per le CLI risale la catena dei padri (`CreateToolhelp32Snapshot`)
-     fino a un processo con finestra visibile (Windows Terminal, conhost, Code). Poi
-     `ShowWindow(SW_RESTORE)` + `SetForegroundWindow`, chiamati mentre il deck è in primo piano. Di
-     riserva: `AttachThreadInput` sul thread in primo piano, o il trucco del tasto ALT simulato.
-   - macOS (`objc2-app-kit`): `NSRunningApplication(processIdentifier:).activate(options:)`. Per le
-     CLI attiva l'app del terminale e, per iTerm2, la scheda tramite TTY, riusando la logica di
-     upstream (`iterm2`) attraverso il daemon.
-   - App desktop: si porta in primo piano l'**app**, non la singola sessione. Per Codex esiste anche
-     il deep link `codex://threads/<id>` [V-codice: `focusExternal`], forse anche su Windows **[H12]**.
-3. Notifiche di sistema (`tauri-plugin-notification`) per `needs_you` e `task_done`; il clic apre
-   l'inspector del nodo.
+   - Windows (`windows` crate): PID → windows map with `EnumWindows` and
+     `GetWindowThreadProcessId`; for CLIs walk up the parent chain (`CreateToolhelp32Snapshot`)
+     to a process with a visible window (Windows Terminal, conhost, Code). Then
+     `ShowWindow(SW_RESTORE)` + `SetForegroundWindow`, called while the deck is in the foreground. As a
+     backup: `AttachThreadInput` on the foreground thread, or the simulated ALT key trick.
+   - macOS (`objc2-app-kit`): `NSRunningApplication(processIdentifier:).activate(options:)`. For
+     CLIs activate the terminal app and, for iTerm2, the tab via TTY, reusing upstream's
+     logic (`iterm2`) through the daemon.
+   - Desktop apps: the **app** is brought to the front, not the single session. For Codex there is also
+     the deep link `codex://threads/<id>` [V-code: `focusExternal`], maybe on Windows too **[H12]**.
+3. System notifications (`tauri-plugin-notification`) for `needs_you` and `task_done`; a click opens
+   the node's inspector.
 
-**Criteri di accettazione:** un permesso approvato dal deck sblocca la sessione in meno di 1 s, sia
-in Claude Desktop sia in Codex, su entrambi gli OS; alla scadenza compare la finestra dell'app; il
-focus funziona per Claude Desktop, Codex app, Windows Terminal e Terminal/iTerm2 di macOS.
+**Acceptance criteria:** a permission approved from the deck unblocks the session in under 1 s, both
+in Claude Desktop and in Codex, on both OSes; on expiry the app's window appears;
+focus works for Claude Desktop, Codex app, Windows Terminal and macOS Terminal/iTerm2.
 
-**Rischi:** foreground lock di Windows (mitigato agendo dal processo che ha appena ricevuto il clic);
-se la finestra dell'app appare comunque durante l'attesa (H4), lo stesso permesso potrebbe essere
-deciso due volte. Il broker annulla la richiesta quando arriva `PostToolUse`.
+**Risks:** Windows foreground lock (mitigated by acting from the process that just received the click);
+if the app's window appears anyway during the wait (H4), the same permission could be
+decided twice. The broker cancels the request when `PostToolUse` arrives.
 
-### Fase 4 — Voce in uscita (M)
+### Phase 4 — Voice output (M)
 
-**Task**
+**Tasks**
 
-1. `trait TtsEngine { fn synth(&self, text, voice) -> Result<Pcm>; }`; implementazione Piper come
-   sidecar (`piper.exe` o `piper`, voce `.onnx` + `.json` scaricata al primo uso con verifica
-   SHA-256); riproduzione con `rodio`.
-2. Coda: un annuncio alla volta, priorità (`needs_you` > `task_done` > `subagent_done`), fusione
-   delle raffiche ("tre subagenti hanno finito"), scarto degli annunci diventati inutili (per
-   esempio il permesso già deciso), limite di frequenza.
-3. Template in italiano (`desktop/src-tauri/voice/it.toml`), per esempio:
-   - `subagent_done`: "{ruolo} ha finito: {titolo_breve}."
-   - `needs_you` (permission): "{agente} chiede il permesso di {azione}."
-   - `task_done`: "Il task principale di {progetto} è finito, in {durata}."
-4. Avatar "sta parlando": la UI riceve `speaking{nodeId, start/end}` dalla coda.
-5. Impostazioni: eventi da annunciare, silenzioso (e muto temporaneo dalla tray), volume, voce.
+1. `trait TtsEngine { fn synth(&self, text, voice) -> Result<Pcm>; }`; Piper implementation as
+   a sidecar (`piper.exe` or `piper`, `.onnx` + `.json` voice downloaded at first use with
+   SHA-256 verification); playback with `rodio`.
+2. Queue: one announcement at a time, priority (`needs_you` > `task_done` > `subagent_done`), merging
+   of bursts ("three subagents are done"), dropping announcements that became useless (for
+   example a permission already decided), rate limit.
+3. Italian templates (`desktop/src-tauri/voice/it.toml`), for example:
+   - `subagent_done`: "{ruolo} ha finito: {titolo_breve}." ({role} is done: {short title}.)
+   - `needs_you` (permission): "{agente} chiede il permesso di {azione}." ({agent} asks permission to {action}.)
+   - `task_done`: "Il task principale di {progetto} è finito, in {durata}." (The main task of {project} is done, in {duration}.)
+4. "Speaking" avatar: the UI receives `speaking{nodeId, start/end}` from the queue.
+5. Settings: events to announce, silent (and temporary mute from the tray), volume, voice.
 
-**Criteri di accettazione:** nessuna sovrapposizione con 10 eventi in 2 s; latenza dall'evento alla
-voce sotto 1,5 s su entrambi i PC; un cambio di motore richiede solo una nuova implementazione del
+**Acceptance criteria:** no overlap with 10 events in 2 s; latency from event to
+voice under 1.5 s on both PCs; changing engine requires only a new implementation of the
 trait.
 
-**Rischi:** dimensione delle voci (60–120 MB per una `high`); qualità della pronuncia dei nomi
-tecnici (mitigazione: normalizzazione del testo, per esempio `npm` → "enne pi emme").
+**Risks:** voice size (60–120 MB for a `high`); pronunciation quality of technical
+names (mitigation: text normalization, for example `npm` → "enne pi emme").
 
-### Fase 5 — Voce in entrata (L)
+### Phase 5 — Voice input (L)
 
-**Task**
+**Tasks**
 
-1. Push-to-talk con `tauri-plugin-global-shortcut` (stati premuto e rilasciato), cattura audio con
-   `cpal` a 16 kHz mono, VAD semplice per tagliare i silenzi.
-2. `trait SttEngine`; whisper.cpp tramite `whisper-rs` (oppure sidecar `whisper-cli`), con modello
-   `base`, `small` o `medium` scelto in base all'hardware e scaricato al primo uso. Lingua `it`.
-3. Router dei comandi: grammatica breve prima del testo libero ("approva", "nega", "approva tutto"
-   con conferma, "focus", "silenzio", "ripeti"). Se c'è un permesso aperto sul nodo selezionato, va
-   al broker.
-4. Testo libero verso l'agente selezionato:
-   - **sessioni CLI gestite dal deck:** `agentctl run claude|codex …` le avvia in un PTY proprio
-     (ConPTY su Windows, pty su macOS), che inoltra input e output al terminale dell'utente e
-     permette al deck di scriverci. È l'unico modo affidabile e multipiattaforma;
-   - **sessioni CLI avviate a mano:** su macOS si riusa iTerm2 (API di upstream), su Windows
-     `AttachConsole` + `WriteConsoleInput` in modo **sperimentale**; altrimenti si ripiega sul punto
-     successivo;
-   - **app desktop: SPERIMENTALE.** Testo negli appunti, focus dell'app e incolla simulato
-     (`SendInput` Ctrl+V / `CGEvent` Cmd+V), **senza Invio automatico** di default. Su macOS servono
-     i permessi di Accessibilità; gli appunti precedenti vengono ripristinati.
-5. Conferma visiva (e vocale, se attiva) del testo riconosciuto prima dell'invio, con 2 s per
-   annullare.
+1. Push-to-talk with `tauri-plugin-global-shortcut` (pressed and released states), audio capture with
+   `cpal` at 16 kHz mono, simple VAD to trim silences.
+2. `trait SttEngine`; whisper.cpp through `whisper-rs` (or `whisper-cli` sidecar), with model
+   `base`, `small` or `medium` chosen from the hardware and downloaded at first use. Language `it`.
+3. Command router: short grammar before free text ("approva" approve, "nega" deny, "approva tutto"
+   approve all with confirmation, "focus", "silenzio" quiet, "ripeti" repeat). If there is an open permission on the selected node, it goes
+   to the broker.
+4. Free text to the selected agent:
+   - **CLI sessions managed by the deck:** `agentctl run claude|codex …` starts them in its own PTY
+     (ConPTY on Windows, pty on macOS), which forwards input and output to the user's terminal and
+     lets the deck write to it. It is the only reliable, cross-platform way;
+   - **hand-started CLI sessions:** on macOS reuse iTerm2 (upstream API), on Windows
+     `AttachConsole` + `WriteConsoleInput` in an **experimental** way; otherwise fall back to the
+     next point;
+   - **desktop apps: EXPERIMENTAL.** Text in the clipboard, app focus and simulated paste
+     (`SendInput` Ctrl+V / `CGEvent` Cmd+V), **without automatic Enter** by default. On macOS
+     Accessibility permissions are needed; the previous clipboard is restored.
+5. Visual (and voice, if on) confirmation of the recognized text before sending, with 2 s to
+   cancel.
 
-**Criteri di accettazione:** "approva" e "nega" funzionano al 95% in una stanza silenziosa;
-trascrizione del comando sotto 2 s con `small` su CPU moderna; l'invio alla CLI gestita dal deck
-funziona su entrambi gli OS; l'invio all'app desktop è segnalato come sperimentale nella UI.
+**Acceptance criteria:** "approva" and "nega" work 95% of the time in a quiet room;
+command transcription under 2 s with `small` on a modern CPU; sending to the deck-managed CLI
+works on both OSes; sending to the desktop app is marked as experimental in the UI.
 
-**Rischi:** permessi del microfono su macOS (entitlement e `NSMicrophoneUsageDescription`);
-l'incolla simulato può finire nel campo sbagliato; antivirus o EDR su Windows che bloccano
-`SendInput` o `WriteConsoleInput`.
+**Risks:** microphone permissions on macOS (entitlement and `NSMicrophoneUsageDescription`);
+the simulated paste can end up in the wrong field; antivirus or EDR on Windows blocking
+`SendInput` or `WriteConsoleInput`.
 
-### Fase 6 — Distribuzione (M)
+### Phase 6 — Distribution (M)
 
-**Task:** bundler di Tauri (Windows: NSIS per utente, senza amministratore, come oggi upstream;
-macOS: `.dmg` universale), avvio automatico (`tauri-plugin-autostart`), aggiornamenti
-(`tauri-plugin-updater` con chiave Ed25519; un solo canale per app e sidecar, al posto dell'updater
-di upstream), firma opzionale (Authenticode, Developer ID + notarizzazione), CI su
-`windows-latest` e `macos-latest`. All'uninstall, `uninstall-hooks` viene proposto **con conferma**.
+**Tasks:** Tauri bundler (Windows: per-user NSIS, without administrator, as upstream does today;
+macOS: universal `.dmg`), auto start (`tauri-plugin-autostart`), updates
+(`tauri-plugin-updater` with an Ed25519 key; a single channel for app and sidecar, replacing upstream's
+updater), optional signing (Authenticode, Developer ID + notarization), CI on
+`windows-latest` and `macos-latest`. On uninstall, `uninstall-hooks` is offered **with confirmation**.
 
-**Criteri di accettazione:** installazione pulita su una VM Windows 11 e su un Mac senza strumenti di
-sviluppo; aggiornamento tra due versioni; disinstallazione che non lascia hook attivi (o lo segnala).
+**Acceptance criteria:** clean install on a Windows 11 VM and on a Mac without development
+tools; update between two versions; uninstall that leaves no active hooks (or says so).
 
-**Rischi:** SmartScreen e Gatekeeper senza firma; i modelli voce e STT non vanno nell'installer
-(dimensione), si scaricano al primo uso.
+**Risks:** SmartScreen and Gatekeeper without signing; voice and STT models don't go in the installer
+(size), they are downloaded at first use.
 
 ---
 
-## 5. Rischi trasversali
+## 5. Cross-cutting risks
 
-| # | Rischio | Impatto | Mitigazione |
+| # | Risk | Impact | Mitigation |
 |---|---|---|---|
-| R1 | Licenza upstream assente (§0.1) | bloccante per la ridistribuzione e per il riuso della pixel art | conferma o permesso scritto dell'autore (D1) |
-| R2 | La finestra di permesso dell'app non appare finché l'hook attende (H3/H4) | ritardo se l'utente non guarda il deck | attesa breve (45 s, configurabile), conto alla rovescia visibile, annuncio vocale immediato |
-| R3 | Formati di hook e transcript cambiano spesso (sono tool in evoluzione rapida) | stati sbagliati | parsing tollerante, fixture versionate, `hooks status` che mostra la versione del tool |
-| R4 | L'app Codex non esegue gli hook utente o ne richiede l'approvazione | niente Codex dal vivo | ripiego sul watcher dei rollout già presente in upstream (stato senza permessi) |
-| R5 | Token letterale in `settings.json` | un processo locale potrebbe inviare eventi finti; anche un agente può leggere il token da `settings.json` (nella verifica su Mac, dopo un deny, l'agente cercava da solo la causa nei file di `.claude/`). Impatto limitato: il token permette solo di inviare hook, non di leggere né di decidere; il caso peggiore sono eventi o richieste finte nel deck | endpoint solo su loopback, token a scopo ristretto (può solo inviare hook, non leggere né agire), rotazione con `install-hooks --rotate`; il messaggio di deny chiede al modello di non indagare sul blocco né leggere la configurazione degli hook |
-| R6 | Doppio conteggio dei token (padre e subagenti) | costi gonfiati | verifica H8 in Fase 0 e test dedicato |
-| R7 | Conflitti di merge con upstream | manutenzione | modifiche confinate in `internal/desk` e `desktop/`; patch di poche righe a `server.go`/`main.go`; merge periodico |
-| R8 | Focus su Windows (foreground lock, Windows Terminal con più schede) | si attiva la finestra, non la scheda | dichiararlo; per le schede si valuta più avanti `wt.exe focus-tab` |
-| R9 | Daemon come sidecar: niente stato ad app chiusa | si perde lo storico | servizio al login opzionale (D4); lo stato si ricostruisce comunque dai transcript |
+| R1 | Upstream license absent (§0.1) | blocks redistribution and pixel art reuse | the author's written confirmation or permission (D1) |
+| R2 | The app's permission window doesn't appear while the hook waits (H3/H4) | delay if the user doesn't look at the deck | short wait (45 s, configurable), visible countdown, immediate voice announcement |
+| R3 | Hook and transcript formats change often (fast-moving tools) | wrong states | tolerant parsing, versioned fixtures, `hooks status` showing the tool version |
+| R4 | The Codex app doesn't run user hooks or requires approval | no live Codex | fallback to the rollout watcher already in upstream (state without permissions) |
+| R5 | Literal token in `settings.json` | a local process could send fake events; an agent too can read the token from `settings.json` (in the Mac check, after a deny, the agent looked for the cause in the `.claude/` files by itself). Limited impact: the token only allows sending hooks, not reading or deciding; the worst case is fake events or requests in the deck | endpoint on loopback only, narrow-scope token (can only send hooks, not read or act), rotation with `install-hooks --rotate`; the deny message asks the model not to investigate the block nor read the hook configuration |
+| R6 | Double counting of tokens (parent and subagents) | inflated costs | verify H8 in Phase 0 and a dedicated test |
+| R7 | Merge conflicts with upstream | maintenance | changes confined to `internal/desk` and `desktop/`; few-line patches to `server.go`/`main.go`; periodic merge |
+| R8 | Focus on Windows (foreground lock, Windows Terminal with several tabs) | the window is activated, not the tab | state it; for tabs `wt.exe focus-tab` is evaluated later |
+| R9 | Daemon as sidecar: no state with the app closed | history is lost | optional login service (D4); state is rebuilt from the transcripts anyway |
 
-## 6. Ipotesi da verificare in Fase 0
+## 6. Hypotheses to verify in Phase 0
 
-| # | Ipotesi |
+| # | Hypothesis |
 |---|---|
-| H1 | Gli hook `http` di `~/.claude/settings.json` scattano nell'app desktop di Claude su **Windows e macOS** (la doc dice "Desktop app" in generale) |
-| H2 | L'app Codex (Windows e macOS) esegue gli hook di `~/.codex/hooks.json` come la CLI |
-| H3 | `PermissionRequest` con risposta vuota fa comparire la normale finestra di permesso (Claude e Codex) |
-| H4 | La finestra di permesso **non** compare finché l'hook è in attesa (oppure compare e "vince il primo") |
-| H5 | `deny` con `message` viene mostrato a Claude e Codex come motivo, senza interrompere la sessione |
-| H6 | Struttura esatta di `hooks.json` di Codex (matcher, nome del campo timeout) |
-| H7 | Come si vede e si concede il trust degli hook di Codex dall'app e dalla CLI |
-| H8 | L'uso di token dei subagenti è **escluso** dal transcript principale di Claude (sta solo in `subagents/`); Codex: come vengono registrati i subagenti nei rollout |
-| H9 | Come distinguere una sessione Desktop da una CLI (campo del payload o del transcript, processo padre) |
-| H10 | La voce Piper `it_IT-serena-high` esiste: nel catalogo che conosco ci sono `it_IT-paola-medium` e `it_IT-riccardo-x_low`, va controllato |
-| H11 | Il socket unix funziona da Rust su Windows (altrimenti loopback con token) |
-| H12 | `codex://threads/<id>` funziona anche su Windows |
+| H1 | The `http` hooks of `~/.claude/settings.json` fire in the Claude desktop app on **Windows and macOS** (the doc says "Desktop app" in general) |
+| H2 | The Codex app (Windows and macOS) runs the hooks of `~/.codex/hooks.json` like the CLI |
+| H3 | `PermissionRequest` with an empty response brings up the normal permission window (Claude and Codex) |
+| H4 | The permission window **doesn't** appear while the hook is waiting (or it appears and "the first wins") |
+| H5 | `deny` with `message` is shown to Claude and Codex as the reason, without interrupting the session |
+| H6 | Exact structure of Codex's `hooks.json` (matcher, name of the timeout field) |
+| H7 | How Codex hook trust is seen and granted from the app and the CLI |
+| H8 | Subagent token usage is **excluded** from Claude's main transcript (only in `subagents/`); Codex: how subagents are recorded in rollouts |
+| H9 | How to tell a Desktop session from a CLI one (payload or transcript field, parent process) |
+| H10 | The Piper voice `it_IT-serena-high` exists: in the catalog I know there are `it_IT-paola-medium` and `it_IT-riccardo-x_low`, to check |
+| H11 | The unix socket works from Rust on Windows (otherwise loopback with token) |
+| H12 | `codex://threads/<id>` works on Windows too |
 
-## 7. Decisioni (10/12/2026)
+## 7. Decisions (10/12/2026)
 
-| # | Decisione |
+| # | Decision |
 |---|---|
-| D1 | Licenza: confermata dall'utente, si procede |
-| D2 | Storia di upstream importata nel repo; Flutter, firmware e simili restano intatti ma fuori dalla build |
-| D3 | Codex tramite hook `command` (`agentctl hook codex`): obbligato, Codex non ha hook HTTP |
-| D4 | Daemon come **sidecar** (si ferma con l'app), con un'opzione nelle impostazioni per tenerlo come servizio al login |
-| D5 | Attesa sui permessi **45 s** (configurabile), poi decide l'app con la sua finestra |
-| D6 | Fase 0 con hook di progetto in una cartella di prova; nessun file globale toccato |
-| D7 | UI in **Svelte 5 + TypeScript + Vite** (default proposto, accettato) |
-| D8 | Ruoli: explore, coder, reviewer, planner, generic; mappa `agent_type → ruolo` configurabile (default proposto, accettato) |
-| D9 | UI in italiano, con i testi in un file di traduzione fin da subito (default proposto, accettato) |
+| D1 | License: confirmed by the user, proceed |
+| D2 | Upstream history imported into the repo; Flutter, firmware and the like stay intact but out of the build |
+| D3 | Codex via `command` hooks (`agentctl hook codex`): forced, Codex has no HTTP hooks |
+| D4 | Daemon as a **sidecar** (stops with the app), with a setting to keep it as a login service |
+| D5 | Wait on permissions **45 s** (configurable), then the app decides with its window |
+| D6 | Phase 0 with project hooks in a test folder; no global file touched |
+| D7 | UI in **Svelte 5 + TypeScript + Vite** (proposed default, accepted) |
+| D8 | Roles: explore, coder, reviewer, planner, generic; configurable `agent_type → role` map (proposed default, accepted) |
+| D9 | UI in Italian, with texts in a translation file from the start (proposed default, accepted). Since December 2026 the UI is in English and Italian |
 
-## 7.1 Lavoro in parallelo
+## 7.1 Parallel work
 
-Il contratto tra daemon e app è in [desk-protocol.md](desk-protocol.md), con un daemon finto
-(`agentctl desk-mock`) che lo rispetta. **`main` è il ramo di lavoro**: ogni sessione parte da `main`,
-lavora sul proprio branch e apre una PR verso `main`. Fino alla milestone 0.3 faceva da ramo di
-integrazione: ora è in pari con `main` e non si usa più.
+The contract between daemon and app is in [desk-protocol.md](desk-protocol.md), with a mock daemon
+(`agentctl desk-mock`) that follows it. **`main` is the working branch**: every session starts from `main`,
+works on its own branch and opens a PR to `main`. Up to milestone 0.3 it used an integration
+branch: it is now level with `main` and no longer used.
 
-| Sessione | Branch | Lavoro | Cartelle |
+| Session | Branch | Work | Folders |
 |---|---|---|---|
-| A — Backend | `claude/desk-backend` | Fase 1 | `backend/internal/desk/` (tranne `api/`, `mock/`, `probe/`), `backend/cmd/agentctl/desk*.go` |
-| B — App | `claude/desk-app` | Fase 2 sul daemon finto | `desktop/` (tranne `desktop/crates/`) |
-| C — Voce | `claude/desk-voice` | Fase 4 e prototipo della Fase 5 | `desktop/crates/deck-voice/` |
+| A — Backend | `claude/desk-backend` | Phase 1 | `backend/internal/desk/` (except `api/`, `mock/`, `probe/`), `backend/cmd/agentctl/desk*.go` |
+| B — App | `claude/desk-app` | Phase 2 on the mock daemon | `desktop/` (except `desktop/crates/`) |
+| C — Voice | `claude/desk-voice` | Phase 4 and Phase 5 prototype | `desktop/crates/deck-voice/` |
 
-Il contratto (`backend/internal/desk/api`, `desktop/contract/`, `docs/desk-protocol.md`) cambia solo
-con una PR verso `main`, con un solo responsabile.
+The contract (`backend/internal/desk/api`, `desktop/contract/`, `docs/desk-protocol.md`) changes only
+with a PR to `main`, with a single owner.
 
-## 8. Prossimi passi
+## 8. Next steps
 
-Seguire la [prossima verifica di prodotto](PRODUCT.md#prossima-verifica) e i criteri del
-[pilot vocale](VOICE-PILOT.md). Registrare separatamente i risultati con simulatore e sessioni reali.
+Follow the [next product check](PRODUCT.md#next-check) and the criteria of the
+[voice pilot](VOICE-PILOT.md). Record results with simulator and real sessions separately.
 
-Il [confronto con Decepticon](design-references/decepticon-vincoli.md) raccoglie il ragionamento
-e i criteri di verifica proposti per i limiti delle sessioni cloud e le approvazioni vocali.
+The [comparison with Decepticon](design-references/decepticon-vincoli.md) collects the reasoning
+and the verification criteria proposed for the limits of cloud sessions and voice approvals.
 
-## 9. Milestone 0.3 · Primo avvio e sessioni (piano)
+## 9. Milestone 0.3 · First run and sessions (plan)
 
-Obiettivo da [PRODUCT.md](PRODUCT.md#milestone): su una macchina pulita si arriva alla prima
-sessione o a una demo in circa un minuto; il pulsante + sceglie progetto e agente; Claude e Codex
-mostrano le capacità davvero disponibili. Si parte da Claude Code; Codex segue senza bloccare.
+Goal from [PRODUCT.md](PRODUCT.md#milestones): on a clean machine you reach the first
+session or a demo in about a minute; the + button chooses project and agent; Claude and Codex
+show the capabilities really available. Start from Claude Code; Codex follows without blocking.
 
-**Base.** Ramo `claude/laughing-curie-8496yr`, portato a `a648607` (ramo di integrazione dopo
-la PR 29). Le PR di questa milestone puntavano al ramo di integrazione; i passi 1–4 sono su `main`
-(PR 31 e 32).
+**Base.** Branch `claude/laughing-curie-8496yr`, brought to `a648607` (integration branch after
+PR 29). This milestone's PRs targeted the integration branch; steps 1–4 are on `main`
+(PRs 31 and 32).
 
-**Dipendenza.** Il + apre una sessione con `agentctl open-terminal`, che è nella bozza
-[#23](https://github.com/iamstedes/nido-archivio/pull/23) (daemon e contratto, area di un altro responsabile).
-Nel passo 2 la PR 23 è un prerequisito: va unita prima, oppure il + resta dietro `capabilities.send`
-e non apre nulla. Non la riscrivo da qui.
+**Dependency.** The + opens a session with `agentctl open-terminal`, which is in draft
+[#23](https://github.com/iamstedes/nido-archivio/pull/23) (daemon and contract, another owner's area).
+In step 2 PR 23 is a prerequisite: it must be merged first, or the + stays behind `capabilities.send`
+and opens nothing. I don't rewrite it from here.
 
-| Passo | Cosa | Dove | Criterio di uscita | Tipo di prova |
+| Step | What | Where | Exit criterion | Type of test |
 |---|---|---|---|---|
-| 1 | **Primo avvio di Claude in una cartella nuova** (fatto, strada 2). `agentctl run` si annuncia al daemon (`POST /desk/v1/runs`, contratto **1.3**) e il daemon elenca la run in `Tree.pendingRuns` finché non arriva il primo hook. Dopo 8 s di silenzio la pillola dice «Claude non ha ancora risposto: guarda il terminale». Non legge lo schermo di Claude, non scrive in `~/.claude`, non risponde da sola alla fiducia. | `backend/internal/desk/` (+ contratto), `desktop/src/` | Con una cartella nuova la pillola non resta muta: dice cosa serve e dove. | Fatto con Claude Code vero su Linux; finestra nativa, macOS e Windows da provare |
-| 2 | **Pulsante +** (fatto su Linux con Claude vero; finestra nativa, macOS e Windows da provare). Scelta di cartella e agente, poi `open-terminal`. L'agente non installato è disattivato con il motivo. | `desktop/src/components/`, `desktop/src-tauri/` | Dal + si apre una sessione che compare nell'albero e può ricevere un invio. Con due candidate, il messaggio arriva solo a quella scelta. | Linux reale; macOS e Windows da provare |
-| 3 | **Capacità effettive.** Mostrare per Claude e Codex: installato, hook collegati, invio diretto, lettura, focus. Ogni limite accanto all'azione. | `Capabilities.svelte`, `derive.ts` | Nessun «sì» che il daemon non abbia verificato; il non installato dice cosa manca. | Reale per Claude; Codex solo rilevazione |
-| 4 | **Primo avvio guidato e demo** (fatto per gli hook di Claude e il passaggio demo → agenti veri; Codex e macchina pulita da provare). Rileva Claude e Codex, spiega i permessi, propone gli hook (`install-hooks`) con consenso esplicito, microfono facoltativo. Senza agenti, demo su richiesta. | `desktop/src/`, `agentctl install-hooks` | Da app appena installata alla prima sessione o alla demo senza terminale né socket a mano. | Mock + Linux; **macchina pulita da provare dall'utente** |
-| 5 | **Misura del minuto.** Cronometrare dall'installazione alla prima sessione o alla demo. | `.deb`, README | Tempo e passaggi registrati in PRODUCT.md. | Ambiente pulito: non disponibile in questo container |
+| 1 | **First start of Claude in a new folder** (done, route 2). `agentctl run` announces itself to the daemon (`POST /desk/v1/runs`, contract **1.3**) and the daemon lists the run in `Tree.pendingRuns` until the first hook arrives. After 8 s of silence the pill says "Claude hasn't answered yet: look at the terminal". It doesn't read Claude's screen, doesn't write to `~/.claude`, doesn't answer the trust question by itself. | `backend/internal/desk/` (+ contract), `desktop/src/` | With a new folder the pill isn't silent: it says what is needed and where. | Done with real Claude Code on Linux; native window, macOS and Windows to try |
+| 2 | **+ button** (done on Linux with real Claude; native window, macOS and Windows to try). Choose folder and agent, then `open-terminal`. An agent not installed is disabled with the reason. | `desktop/src/components/`, `desktop/src-tauri/` | The + opens a session that appears in the tree and can receive a send. With two candidates, the message reaches only the chosen one. | Real Linux; macOS and Windows to try |
+| 3 | **Actual capabilities.** Show for Claude and Codex: installed, hooks connected, direct send, reading, focus. Each limit next to the action. | `Capabilities.svelte`, `derive.ts` | No "yes" the daemon hasn't verified; not installed says what is missing. | Real for Claude; Codex detection only |
+| 4 | **Guided first run and demo** (done for Claude's hooks and the demo → real agents switch; Codex and clean machine to try). Detect Claude and Codex, explain permissions, offer the hooks (`install-hooks`) with explicit consent, microphone optional. Without agents, demo on request. | `desktop/src/`, `agentctl install-hooks` | From a freshly installed app to the first session or the demo without terminal or socket by hand. | Mock + Linux; **clean machine to be tried by the user** |
+| 5 | **Measure the minute.** Time from installation to the first session or demo. | `.deb`, README | Time and steps recorded in PRODUCT.md. | Clean environment: not available in this container |
 
-**Ordine.** 1 → 3 → 4 → 2 (il + dopo la PR 23) → 5. Un passo = una PR piccola, ciascuna con
-l'elenco di cosa è verificato davvero, cosa è mock e cosa resta da provare.
+**Order.** 1 → 3 → 4 → 2 (the + after PR 23) → 5. One step = one small PR, each with
+the list of what is really verified, what is mock and what remains to try.
 
-**Fuori da questa milestone.** Sessioni aperte prima degli hook (`tracking: seen`), Wayland,
-errore dopo la chiusura (0.4), voce.
+**Out of this milestone.** Sessions opened before the hooks (`tracking: seen`), Wayland,
+error after closing (0.4), voice.
 
-**Rischi.** Il passo 1 non dipende dall'output di Claude Code (non lo legge), ma la soglia di 8 s è una scelta e non una misura. Un terminale avviato a mano non si annuncia. L'ordine dei passi 2 e 4 dipende dalla PR 23.
+**Risks.** Step 1 doesn't depend on Claude Code's output (it doesn't read it), but the 8 s threshold is a choice, not a measurement. A terminal started by hand doesn't announce itself. The order of steps 2 and 4 depends on PR 23.
 
-## 10. Milestone 0.4 · Conversazione e storia (piano)
+## 10. Milestone 0.4 · Conversation and history (plan)
 
-Obiettivo da [PRODUCT.md](PRODUCT.md#milestone): lettura, dettatura, invio confermato, risposte alle
-domande e riepiloghi funzionano con più sessioni; posso cercare gli eventi di oggi e distinguere
-costi stimati e dati mancanti. Questo è un piano: ciò che è fatto è nella riga «Stato» qui sotto.
+Goal from [PRODUCT.md](PRODUCT.md#milestones): reading, dictation, confirmed send, answering
+questions and summaries work with several sessions; I can search today's events and tell
+estimated costs from missing data. This is a plan: what is done is in the "Status" line below.
 
-**Stato.** Passo 2 fatto (PR verso `main`): `GET /desk/v1/history`, contratto 1.5, sull'anello in
-memoria (500 eventi, nessun file). Provato con test Go, mock e un daemon vero su Linux (filtri,
-parametri sbagliati → 400, nessun file di cronologia). Non provato: sessioni vere con molti eventi,
-il tetto di 500 misurato su un giorno di lavoro.
+**Status.** Step 2 done (PR to `main`): `GET /desk/v1/history`, contract 1.5, on the in-memory
+ring (500 events, no file). Tested with Go tests, mock and a real daemon on Linux (filters,
+wrong parameters → 400, no history file). Not tested: real sessions with many events,
+the 500 cap measured over a day's work.
 
-Passo 3 fatto (PR verso `main`): pannello «Oggi» (◷) con filtri e ricerca, che dice «dal HH:MM, da quando il daemon è acceso» e se i più vecchi sono stati scartati. Provato con vitest, `cargo test` del client e Chromium + daemon finto; **non** nella finestra Tauri nativa né con sessioni vere.
+Step 3 done (PR to `main`): "Today" panel (◷) with filters and search, which says "since HH:MM, since the daemon has been on" and whether older ones were dropped. Tested with vitest, the client's `cargo test` and Chromium + mock daemon; **not** in the native Tauri window nor with real sessions.
 
-Passo 6, rivisto il 19 dicembre (contratto 1.10): niente conferma né «Copia», opzioni come righe cliccabili e risposta libera, provata con Claude Code vero su macOS; vedi [protocollo](desk-protocol.md#rispondere-a-una-domanda-post-choice-16). Quanto segue è lo stato precedente. Passo 6, parte di lettura, fatta (PR verso `main`): l'ispettore mostra la domanda e le opzioni numerate, con «Copia»; nessun invio della scelta e nessun cambio di contratto. Provato con Claude Code vero su Linux e con vitest. **Invio diretto della scelta** (D-B) fatto dopo la prova: il tasto del numero basta (Claude Code vero su Linux), contratto 1.6 (`POST …/choice`, `capabilities.choose`), con conferma esplicita e un rifiuto per ogni dubbio; provato con due sessioni insieme, il tasto arriva solo a quella scelta. Non provato: più parti, più di 9 opzioni, macOS, Windows, Codex, finestra nativa.
+Step 6, revised on 19 December (contract 1.10): no confirmation nor "Copy", options as clickable rows and free answer, tested with real Claude Code on macOS; see [protocol](desk-protocol.md#answering-a-question-post-choice-16). What follows is the previous state. Step 6, reading part, done (PR to `main`): the inspector shows the question and the numbered options, with "Copy"; no sending of the choice and no contract change. Tested with real Claude Code on Linux and with vitest. **Direct send of the choice** (D-B) done after the test: the number key is enough (real Claude Code on Linux), contract 1.6 (`POST …/choice`, `capabilities.choose`), with explicit confirmation and a refusal for every doubt; tested with two sessions together, the key reaches only the chosen one. Not tested: multiple parts, more than 9 options, macOS, Windows, Codex, native window.
 
-Passo 4 fatto (PR verso `main`): riepilogo «Cosa è successo mentre ero via?» in cima a «Oggi», composto da regole dagli eventi, con periodo a scelta; chi ti aspetta ancora viene dall'albero; nessun costo; lettura ad alta voce solo a richiesta, dal pulsante «Leggi il riepilogo» (comando `voice_read_text`, D-D); da ascoltare con un motore vero. Provato con vitest e Chromium + daemon finto; **non** nella finestra nativa né con sessioni vere.
+Step 4 done (PR to `main`): "What happened while I was away?" summary at the top of "Today", composed by rules from events, with a selectable period; who is still waiting for you comes from the tree; no costs; reading aloud only on request, from the "Read the summary" button (`voice_read_text` command, D-D); to be listened to with a real engine. Tested with vitest and Chromium + mock daemon; **not** in the native window nor with real sessions.
 
-Passo 5 fatto (PR verso `main`): riga «Spesa stimata delle sessioni in elenco» con «≥», «prezzo non noto» e «senza dati». Provato con vitest e Chromium + daemon finto; **non** nella finestra nativa né con un modello vero senza prezzo.
+Step 5 done (PR to `main`): "Estimated spend of the listed sessions" line with "≥", "price unknown" and "no data". Tested with vitest and Chromium + mock daemon; **not** in the native window nor with a real model without a price.
 
-**Base.** `main` (0.3 dentro). Ogni passo è una PR verso `main`, piccola, con l'elenco di cosa è
-verificato davvero, cosa è mock e cosa resta da provare. Il contratto condiviso cambia in una PR sola,
-con un solo responsabile (vedi sezione 7.1).
+**Base.** `main` (0.3 included). Every step is a small PR to `main`, with the list of what is
+really verified, what is mock and what remains to try. The shared contract changes in a single PR,
+with a single owner (see section 7.1).
 
-**Prima di cominciare.** La 0.3 non è chiusa: mancano le prove nella finestra Tauri nativa (scheda di
-primo avvio e +), su macOS e Windows 11, e il passo 5 (il minuto su una macchina pulita). Non
-bloccano i passi qui sotto che stanno nel daemon, ma i passi 1 e 6 hanno bisogno del tuo computer.
+**Before starting.** 0.3 isn't closed: the tests in the native Tauri window (first-run
+screen and +), on macOS and Windows 11, and step 5 (the minute on a clean machine) are missing. They
+don't block the steps below that are in the daemon, but steps 1 and 6 need your computer.
 
-### Cosa c'è già e cosa manca (letto nel codice, non supposto)
+### What is there already and what is missing (read in the code, not assumed)
 
-| Voce | Oggi | Manca |
+| Item | Today | Missing |
 |---|---|---|
-| Lettura | `GET /desk/v1/nodes/{id}/answer` (risposta intera dal hook `Stop`), `voice_read_answer` | Provarla sull'intero ciclo con più sessioni; distinguere sempre anteprima (`lastMessage`) e risposta intera |
-| Dettatura e invio confermato | Bozza modificabile, scelta del destinatario, invio solo dopo conferma, prove con due sessioni Claude su Linux (testo, senza microfono) | Il ciclo completo con il microfono vero sulla stessa build, con due candidate |
-| Domande | Si leggono in Nidō, con le opzioni numerate (passo 6) e «Copia», e si risolvono nello strumento (stato all'apertura della milestone) | Nessun modo di rispondere da Nidō (invio diretto: solo dopo la prova, D-B) |
-| Cronologia | Anello di 500 eventi **in memoria** (`JournalKeep`), perso al riavvio del daemon; `GET /desk/v1/history` (1.5) lo filtra e lo cerca | Tetto da misurare (D-A: niente disco); l'app lo usa dal passo 3 |
-| Riepilogo | Niente | «Cosa è successo mentre ero via?» |
-| Costi | `costUsd` e `costExact` per nodo e per evento; con `costExact: false` l'app scrive «≥»; «n/d» quando non c'è; dal passo 5 un totale che dice cosa manca | Totale per un periodo (serve la storia: oggi solo le sessioni in elenco) |
+| Reading | `GET /desk/v1/nodes/{id}/answer` (whole answer from the `Stop` hook), `voice_read_answer` | Try it over the whole cycle with several sessions; always distinguish preview (`lastMessage`) and whole answer |
+| Dictation and confirmed send | Editable draft, recipient choice, send only after confirmation, tests with two Claude sessions on Linux (text, no microphone) | The full cycle with a real microphone on the same build, with two candidates |
+| Questions | Read in Nidō, with numbered options (step 6) and "Copy", and settled in the tool (state at the milestone's opening) | No way to answer from Nidō (direct send: only after the test, D-B) |
+| History | Ring of 500 events **in memory** (`JournalKeep`), lost on daemon restart; `GET /desk/v1/history` (1.5) filters and searches it | Cap to measure (D-A: no disk); the app uses it from step 3 |
+| Summary | Nothing | "What happened while I was away?" |
+| Costs | `costUsd` and `costExact` per node and per event; with `costExact: false` the app writes "≥"; "n/a" when absent; since step 5 a total that says what is missing | Total for a period (needs history: today only listed sessions) |
 
-### Decisioni
+### Decisions
 
-| | Decisione | Proposta | Perché conta |
+| | Decision | Proposal | Why it matters |
 |---|---|---|---|
-| D-A | La cronologia va su disco? | **No (deciso il 18 dicembre).** Nessun file, nessuna cronologia su disco: gli eventi restano in memoria nel daemon finché è acceso e si perdono al riavvio | Un permesso può contenere un comando che hai chiesto di eseguire: non lo scriviamo su disco. Conseguenza: «gli eventi di oggi» vuol dire «da quando il daemon è acceso», e l'app lo dice |
-| D-B | Si risponde alle domande da Nidō? | **Come proposto (deciso).** Non subito: prima domanda e opzioni leggibili e copia della risposta; l'invio diretto solo dopo una prova con Claude vero che dimostri quale tasto arriva dove. **Rivista il 19 dicembre 2026**: dopo la prova, l'utente ha deciso che **un clic sull'opzione risponde subito, senza conferma**, che si possa anche scrivere una risposta propria e che non ci sia «Copia» | È un invio in una schermata dello strumento che non controlliamo. Va tenuto separato dai permessi e dal testo dettato. Al posto della conferma: il daemon rifiuta se la domanda è cambiata o chiusa e accetta una sola risposta per domanda |
-| D-C | Il riepilogo è testo composto dal daemon/app o scritto da un modello? | **Regole, per ora (deciso il 18 dicembre; si può rivedere).** Composto da regole sugli eventi: nessun modello, nessun invio di dati fuori dal computer | Il pilot tiene audio e trascrizione in locale; un riepilogo con un modello esterno sarebbe una scelta di prodotto |
-| D-D | Il riepilogo è anche letto ad alta voce? | **Come proposto (deciso).** Solo a richiesta, mai come annuncio automatico; separato dagli annunci di stato e dalla lettura della risposta di un agente | Regola già scritta in AGENTS.md |
+| D-A | Does history go to disk? | **No (decided on 18 December).** No file, no history on disk: events stay in memory in the daemon while it is on and are lost on restart | A permission can contain a command you asked to run: we don't write it to disk. Consequence: "today's events" means "since the daemon has been on", and the app says so |
+| D-B | Are questions answered from Nidō? | **As proposed (decided).** Not right away: first question and options readable and copy of the answer; direct send only after a test with real Claude showing which key arrives where. **Revised on 19 December 2026**: after the test, the user decided that **a click on the option answers right away, without confirmation**, that one can also write one's own answer and that there is no "Copy" | It is a send into a tool screen we don't control. Keep it separate from permissions and dictated text. Instead of confirmation: the daemon refuses if the question changed or closed and accepts only one answer per question |
+| D-C | Is the summary text composed by daemon/app or written by a model? | **Rules, for now (decided on 18 December; can be revisited).** Composed by rules on events: no model, no data sent off the computer | The pilot keeps audio and transcription local; a summary with an external model would be a product choice |
+| D-D | Is the summary also read aloud? | **As proposed (decided).** Only on request, never as an automatic announcement; separate from status announcements and from reading an agent's answer | Rule already written in AGENTS.md |
 
-### Passi
+### Steps
 
-| Passo | Cosa | Dove | Criterio di uscita | Tipo di prova |
+| Step | What | Where | Exit criterion | Type of test |
 |---|---|---|---|---|
-| 1 | **Ciclo vocale con più sessioni.** Dettare a una sessione, cambiare finestra, confermare: il messaggio arriva una volta sola a quella scelta, con due candidate. Lettura della risposta intera, con l'anteprima segnata come tale | solo prove, nessun codice nuovo previsto | Un messaggio confermato arriva una volta alla sessione scelta; destinazione sparita o ambigua → bozza conservata | **Il tuo computer** (microfono, finestre). Nel container solo con la voce finta |
-| 2 | **Cronologia in memoria** (D-A: niente disco). `GET /desk/v1/history?since=&kind=&session=&q=` (contratto **1.5**) sull'anello che il daemon già tiene; il tetto (oggi 500 eventi) va deciso misurando con sessioni vere. La risposta dice da quando parte e se l'anello si è riempito | `backend/internal/desk/`, contratto | La ricerca filtra per sessione, tipo e testo; la risposta dice se mancano eventi più vecchi; il daemon non scrive nessun file di cronologia | Test Go + daemon vero su Linux |
-| 3 | **Pannello «Oggi».** Elenco degli eventi dall'avvio del daemon (la scritta lo dice) con filtri e ricerca, dall'app | `desktop/src/` | Trovo «chi mi ha chiesto un permesso alle 14» senza uscire da Nidō | Mock + daemon vero; finestra nativa da provare |
-| 4 | **Riepilogo «Cosa è successo mentre ero via?»** (D-C, D-D). Lavori finiti, blocchi, decisioni in attesa, spesa stimata, calcolati dagli eventi dall'ultima volta che ho guardato | `derive.ts` (+ voce a richiesta) | Il riepilogo nomina solo ciò che è negli eventi; senza eventi dice che non è successo niente | Prove su dati sintetici, poi con Claude vero |
-| 5 | **Costi: stimato, esatto, mancante.** Ogni totale dice quanto è esatto, quanto stimato (≥) e per quante sessioni non ci sono dati | `derive.ts`, componenti dei costi | Nessun totale senza dire cosa manca; nessun numero inventato | Prove su dati sintetici |
-| 6 | **Domande** (D-B). Prima: domanda e opzioni leggibili, copia della risposta. Poi, solo dopo una prova con Claude vero, invio diretto della scelta alle sessioni gestite (dal 19 dicembre senza conferma, D-B) | contratto (se serve un campo per le opzioni), daemon, app | Una domanda aperta si capisce da Nidō senza aprire il terminale; l'invio diretto, se arriva, è dimostrato con una domanda vera | Claude vero (Linux) per la parte di lettura; l'invio diretto **solo dopo** la prova |
+| 1 | **Voice cycle with several sessions.** Dictate to a session, switch window, confirm: the message arrives exactly once at the chosen one, with two candidates. Reading the whole answer, with a preview marked as such | tests only, no new code foreseen | A confirmed message arrives once at the chosen session; destination gone or ambiguous → draft kept | **Your computer** (microphone, windows). In the container only with fake voice |
+| 2 | **In-memory history** (D-A: no disk). `GET /desk/v1/history?since=&kind=&session=&q=` (contract **1.5**) on the ring the daemon already keeps; the cap (500 events today) is to be decided by measuring with real sessions. The answer says where it starts from and whether the ring filled up | `backend/internal/desk/`, contract | Search filters by session, type and text; the answer says whether older events are missing; the daemon writes no history file | Go tests + real daemon on Linux |
+| 3 | **"Today" panel.** List of events since daemon start (the label says so) with filters and search, from the app | `desktop/src/` | I find "who asked me a permission at 2 pm" without leaving Nidō | Mock + real daemon; native window to try |
+| 4 | **"What happened while I was away?" summary** (D-C, D-D). Finished work, blocks, pending decisions, estimated spend, computed from events since the last time I looked | `derive.ts` (+ voice on request) | The summary names only what is in the events; without events it says nothing happened | Tests on synthetic data, then with real Claude |
+| 5 | **Costs: estimated, exact, missing.** Every total says how much is exact, how much estimated (≥) and for how many sessions there is no data | `derive.ts`, cost components | No total without saying what is missing; no invented number | Tests on synthetic data |
+| 6 | **Questions** (D-B). First: question and options readable, copy of the answer. Then, only after a test with real Claude, direct send of the choice to managed sessions (since 19 December without confirmation, D-B) | contract (if a field for options is needed), daemon, app | An open question can be understood from Nidō without opening the terminal; direct send, if it comes, is demonstrated with a real question | Real Claude (Linux) for the reading part; direct send **only after** the test |
 
-**Ordine.** 2 → 3 → 5 → 4 → 6, con 1 in parallelo appena hai il computer. I passi 2 e 6 toccano il
-contratto: una PR sola per volta, un responsabile.
+**Order.** 2 → 3 → 5 → 4 → 6, with 1 in parallel as soon as you have the computer. Steps 2 and 6 touch the
+contract: one PR at a time, one owner.
 
-**Fuori da questa milestone.** Wayland, sessioni aperte prima degli hook (`tracking: seen`), Codex vero,
-aggiornamenti automatici, installazione su macchina pulita (1.0).
+**Out of this milestone.** Wayland, sessions opened before the hooks (`tracking: seen`), real Codex,
+automatic updates, installation on a clean machine (1.0).
 
-**Rischi.** Senza disco, un riavvio del daemon cancella la storia e «oggi» può essere meno di un giorno: l'app deve dirlo, non lasciarlo intendere. Un
-riepilogo costruito da regole può dire poco: meglio poco e vero. Le opzioni di una domanda non sono
-nel contratto di oggi: potrebbe servire un campo nuovo, e quindi un cambio di versione. L'invio di
-una scelta in una schermata dello strumento dipende dal modo in cui Claude Code disegna quella schermata
-e può cambiare con una sua versione.
+**Risks.** Without disk, a daemon restart erases history and "today" can be less than a day: the app must say so, not let it be assumed. A
+summary built by rules may say little: better little and true. A question's options aren't
+in today's contract: a new field might be needed, and therefore a version change. Sending
+a choice into a tool screen depends on how Claude Code draws that screen
+and can change with one of its versions.

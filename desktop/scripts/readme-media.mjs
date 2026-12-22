@@ -27,7 +27,7 @@ async function startMock(...flags) {
     mock.kill();
     await gone;
   }
-  mock = spawn(process.env.AGENTCTL, ['desk-mock', '--socket', join(tmp, 'm.sock'), '--addr', '127.0.0.1:7362', ...flags], { stdio: 'ignore' });
+  mock = spawn(process.env.AGENTCTL, ['desk-mock', '--socket', join(tmp, 'm.sock'), '--addr', '127.0.0.1:7362', ...flags], { stdio: 'ignore', env: { ...process.env, NIDO_LANG: 'en' } });
   for (let i = 0; i < 50; i++) {
     if (await fetch(`${MOCK}/desk/v1/tree`).then((r) => r.ok, () => false)) return;
     await sleep(100);
@@ -48,7 +48,7 @@ await vite.listen();
 const browser = await chromium.launch();
 
 async function open(width, height, scale, editor) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: 'dark' });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: 'dark', locale: 'en-US' });
   await page.goto('http://127.0.0.1:1441/?view=pill');
   await page.waitForSelector('.critter');
   await page.evaluate((editor) => {
@@ -133,13 +133,13 @@ try {
   await still(page, 'sessions.webp');
   page = await open(460, 580, 2, false);
   await page.locator('.critter').first().click();
-  await page.locator('textarea').first().fill('Quando hai finito, apri la pull request');
+  await page.locator('textarea').first().fill('When you are done, open the pull request');
   await still(page, 'follow-up.webp');
 
   // A question with its options.
   await startMock('--question');
   page = await open(460, 316, 2, false);
-  await page.getByText('Rosso').waitFor();
+  await page.getByText(/^Red/).waitFor();
   await still(page, 'question.webp');
 } finally {
   await browser.close();

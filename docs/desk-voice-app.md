@@ -1,99 +1,101 @@
-# Voce nell'app: interfaccia tra core Tauri e UI
+# Voice in the app: interface between the Tauri core and the UI
 
-Specifica di lavoro per collegare la crate `desktop/crates/deck-voice` all'app. La divide in due:
-il **core** (Rust, `desktop/src-tauri/src/voice/`) e la **UI** (Svelte, `desktop/src/`). Chi cambia
-un nome o un campo qui lo concorda con l'altra parte e aggiorna questo file nella stessa PR.
+Working specification for wiring the `desktop/crates/deck-voice` crate into the app. It splits it in two:
+the **core** (Rust, `desktop/src-tauri/src/voice/`) and the **UI** (Svelte, `desktop/src/`). Whoever changes
+a name or a field here agrees it with the other side and updates this file in the same PR.
 
-Regole di prodotto (da `docs/VOICE-PILOT.md` e `AGENTS.md`):
+Product rules (from `docs/VOICE-PILOT.md` and `AGENTS.md`):
 
-- annunci automatici **spenti** di default; approvazioni a voce spente (post-pilot);
-- la dettatura diventa una **bozza** modificabile con il destinatario visibile; si invia solo con
-  un'azione esplicita. Se il destinatario sparisce o non è univoco, la bozza resta e si chiede di
-  sceglierlo di nuovo. Mai invio o incolla nella finestra attiva;
-- stato e lettura della risposta sono azioni separate; la lettura usa
-  `GET /desk/v1/nodes/{id}/answer` (contratto 1.1) e dice se è solo un'anteprima;
-- audio e trascrizione restano sul computer.
+- automatic announcements **off** by default; voice approvals off (post-pilot);
+- dictation becomes an editable **draft** with the recipient visible; it is sent only with
+  an explicit action. If the recipient disappears or is ambiguous, the draft stays and you are asked to
+  choose it again. Never a send or a paste into the active window;
+- status and reading the answer are separate actions; reading uses
+  `GET /desk/v1/nodes/{id}/answer` (contract 1.1) and says if it is only a preview;
+- audio and transcription stay on the computer.
 
-## Eventi (core → UI)
+## Events (core → UI)
 
-| Evento | Payload | Quando |
+| Event | Payload | When |
 |---|---|---|
-| `voice://speaking` | `{ nodeId: string \| null, state: "start" \| "end" }` | inizio e fine di ogni frase detta (annuncio, risposta, lettura); `nodeId` è l'agente di cui si parla, per l'animazione; `null` per una frase senza agente (risposta a un comando, annuncio di progetto): nessuna animazione di nodo |
-| `voice://draft` | `{ text, nodeId \| null, target \| null, needsTarget: bool }` oppure `null` | la bozza cambia **dal core**: dettata, destinatario perso (dal `tree` o da un `404`), `null` dopo un invio `sent` o uno scarto a voce. Dopo `fallback` la bozza resta. **Nessun eco** dei cambi fatti dalla UI (`voice_edit_draft`, `voice_retarget_draft`, `voice_discard_draft`), tranne quando il core sposta il destinatario: un subagente diventa l'agente principale della sessione, e la bozza arriva con `nodeId` e `target` del root |
-| `voice://listening` | `{ state: "start" \| "end" \| "error", message?: string }` | microfono acceso e spento, subito alla pressione e al rilascio; la trascrizione segue a parte (una alla volta, in ordine), e un suo errore arriva dopo come `error` (`message` in italiano, da mostrare) |
-| `voice://readback` | `{ nodeId, state: "start" \| "end" \| "stopped", preview: bool }` | lettura di una risposta; `stopped` se interrotta (`voice_stop`, "stop", push-to-talk) |
-| `voice://status` | `VoiceStatus` (sotto) | all'avvio, quando cambiano i motori e dopo `voice_settings` |
-| `voice://choose` | `{ nodeIds: string[] }` | "a che punto siamo con X?" corrisponde a più sessioni: la UI le evidenzia e fa scegliere (poi `voice_select`) |
-| `voice://sent` | `{ nodeId, result: TextResult \| null, error: { status, message } \| null }` | solo per gli invii **detti a voce** ("invia", "conferma"), che non passano da un comando. `result` è come quello di `voice_send_draft` (con `copied`/`copyError`, sotto) |
+| `voice://speaking` | `{ nodeId: string \| null, state: "start" \| "end" }` | start and end of every spoken sentence (announcement, answer, readback); `nodeId` is the agent being talked about, for the animation; `null` for a sentence without an agent (reply to a command, project announcement): no node animation |
+| `voice://draft` | `{ text, nodeId \| null, target \| null, needsTarget: bool }` or `null` | the draft changes **from the core**: dictated, recipient lost (from `tree` or from a `404`), `null` after a `sent` send or a discard by voice. After `fallback` the draft stays. **No echo** of changes made by the UI (`voice_edit_draft`, `voice_retarget_draft`, `voice_discard_draft`), except when the core moves the recipient: a subagent becomes the session's main agent, and the draft arrives with the root's `nodeId` and `target` |
+| `voice://listening` | `{ state: "start" \| "end" \| "error", message?: string }` | microphone on and off, right at press and release; transcription follows separately (one at a time, in order), and its error arrives later as `error` (`message` in the app's language, to show) |
+| `voice://readback` | `{ nodeId, state: "start" \| "end" \| "stopped", preview: bool }` | reading of an answer; `stopped` if interrupted (`voice_stop`, "stop", push-to-talk) |
+| `voice://status` | `VoiceStatus` (below) | at startup, when the engines change and after `voice_settings` |
+| `voice://choose` | `{ nodeIds: string[] }` | the spoken "a che punto siamo con X?" (where are we with X?) matches several sessions: the UI highlights them and has you choose (then `voice_select`) |
+| `voice://sent` | `{ nodeId, result: TextResult \| null, error: { status, message } \| null }` | only for sends **spoken** ("invia", "conferma": send, confirm), which don't go through a command. `result` is like that of `voice_send_draft` (with `copied`/`copyError`, below) |
 
-`target` è l'etichetta del destinatario composta dal core (`cartella · titolo (Claude|Codex)`)
-quando il nodo è nel `tree`; con `null` la UI la compone da sé. `needsTarget` è vero se manca il
-destinatario o non è più nel `tree`.
+`target` is the recipient's label built by the core (`folder · title (Claude|Codex)`)
+when the node is in the `tree`; with `null` the UI builds it itself. `needsTarget` is true if the
+recipient is missing or no longer in the `tree`.
 
 `VoiceStatus`:
 
 ```ts
 { tts: "ready" | "missing" | "off", stt: "ready" | "missing" | "off",
   announcements: boolean, voiceApprovals: boolean,
-  ptt: string,          // la scorciatoia registrata ora, "" se nessuna
-  pttError?: string,    // perché non è registrata (non valida, già occupata)
-  sttError?: string }   // perché stt non è pronto (modello, SHA-256, microfono) o cosa sta facendo (download)
+  ptt: string,          // the shortcut registered now, "" if none
+  pttError?: string,    // why it isn't registered (invalid, already taken)
+  sttError?: string }   // why stt isn't ready (model, SHA-256, microphone) or what it is doing (download)
 ```
 
-`off`: la build non ha la feature audio (`voice-playback` per `tts`, `voice-capture` per `stt`).
-`missing`: la feature c'è ma manca il modello, il programma (`piper`, `whisper-cli`) o il dispositivo.
-Con `stt` diverso da `ready` la UI disabilita il pulsante push-to-talk e dice perché. Con `tts`
-diverso da `ready` la voce gira con un motore muto e **non** emette `speaking` né `readback`:
-niente "Sto parlando" per una frase che nessuno sente. `voice_status` restituisce comunque la frase.
+`off`: the build doesn't have the audio feature (`voice-playback` for `tts`, `voice-capture` for `stt`).
+`missing`: the feature is there but the model, the program (`piper`, `whisper-cli`) or the device is missing.
+With `stt` other than `ready` the UI disables the push-to-talk button and says why. With `tts`
+other than `ready` the voice runs with a mute engine and **doesn't** emit `speaking` or `readback`:
+no "I'm speaking" for a sentence nobody hears. `voice_status` returns the sentence anyway.
 
-La bozza vocale e la bozza scritta sono **la stessa**: la UI la tiene nello store (`draft`,
-`store.svelte.ts`) e il core la sincronizza con `voice://draft` e con i comandi qui sotto.
+The spoken draft and the written draft are **the same**: the UI keeps it in the store (`draft`,
+`store.svelte.ts`) and the core syncs it with `voice://draft` and the commands below.
 
-## Comandi (UI → core)
+## Commands (UI → core)
 
-Gli errori sono `{ status, message }` come per gli altri comandi (`status` 0 se locale).
+Errors are `{ status, message }` as for the other commands (`status` 0 if local).
 
-| Comando | Argomenti | Ritorno | Effetto |
+| Command | Arguments | Returns | Effect |
 |---|---|---|---|
-| `voice_snapshot` | — | `{ status: VoiceStatus, draft: VoiceDraft \| null, ptt: string }` | ciò che è arrivato prima dei listener |
-| `voice_settings` | `{ settings: { announcements, voiceApprovals, ptt } }` | — | salva (in `settings.rs`) e applica; `ptt` è la scorciatoia globale (premuta/rilasciata), `""` per nessuna. Errore se non valida o occupata. **Solo** questo comando cambia questi tre campi: `save_settings` li ignora |
-| `voice_select` | `{ nodeId \| null }` | — | il nodo selezionato nel deck: dettatura, "a che punto siamo" e "leggi" dalla scorciatoia riguardano lui |
-| `voice_ptt` | `{ down: bool }` | — | push-to-talk da un pulsante della UI, come la scorciatoia |
-| `voice_edit_draft` | `{ text, nodeId }` | — | testo modificato a mano. Senza bozza ne crea una per `nodeId`; con una bozza per un altro destinatario → `409` (cambiarlo è solo `voice_retarget_draft`). `text` vuoto scarta |
-| `voice_retarget_draft` | `{ nodeId \| null }` | — | scelta esplicita di un nuovo destinatario |
-| `voice_send_draft` | — | `TextResult` + `copied?`, `copyError?` | invio esplicito: **un** `POST …/text` al destinatario della bozza, mai ritentato da solo. `sent` cancella la bozza; `fallback: clipboard` la tiene. Con la copia nel core (`Voice::set_copy`) il core copia il testo e aggiunge `copied: bool` e, se fallisce, `copyError: string`; la voce dice «copiato» solo con `copied: true`. Senza `copied` la copia la fa la UI, e la voce dice solo che non ha potuto inviarlo. Nessuna bozza, testo vuoto o `needsTarget` → `409` senza richiesta; nodo sconosciuto al daemon → `404` e `voice://draft` con `needsTarget`; daemon irraggiungibile o timeout → errore, la bozza resta |
-| `voice_discard_draft` | — | — | scarta |
-| `voice_read_answer` | `{ nodeId }` | `{ preview: bool }` | legge la risposta: `GET …/answer`, `plain`; intera solo con `complete` e `source` `hook`/`transcript`, altrimenti la dice anteprima. Senza `…/answer` (daemon 1.0) legge `lastMessage` come anteprima |
-| `voice_stop` | — | — | ferma ciò che sta dicendo |
-| `voice_status` | `{ nodeId \| null }` | `string` (la frase detta) | dice lo stato della sessione selezionata, o del progetto |
+| `voice_snapshot` | — | `{ status: VoiceStatus, draft: VoiceDraft \| null, ptt: string }` | what arrived before the listeners |
+| `voice_settings` | `{ settings: { announcements, voiceApprovals, ptt } }` | — | saves (in `settings.rs`) and applies; `ptt` is the global shortcut (pressed/released), `""` for none. Error if invalid or taken. **Only** this command changes these three fields: `save_settings` ignores them |
+| `voice_select` | `{ nodeId \| null }` | — | the node selected in the deck: dictation, "where are we" and "read" from the shortcut concern it |
+| `voice_ptt` | `{ down: bool }` | — | push-to-talk from a UI button, like the shortcut |
+| `voice_edit_draft` | `{ text, nodeId }` | — | text edited by hand. Without a draft it creates one for `nodeId`; with a draft for another recipient → `409` (changing it is only `voice_retarget_draft`). Empty `text` discards |
+| `voice_retarget_draft` | `{ nodeId \| null }` | — | explicit choice of a new recipient |
+| `voice_send_draft` | — | `TextResult` + `copied?`, `copyError?` | explicit send: **one** `POST …/text` to the draft's recipient, never retried by itself. `sent` clears the draft; `fallback: clipboard` keeps it. With copy in the core (`Voice::set_copy`) the core copies the text and adds `copied: bool` and, if it fails, `copyError: string`; the voice says "copied" only with `copied: true`. Without `copied` the UI does the copy, and the voice only says it couldn't send it. No draft, empty text or `needsTarget` → `409` without a request; node unknown to the daemon → `404` and `voice://draft` with `needsTarget`; daemon unreachable or timeout → error, the draft stays |
+| `voice_discard_draft` | — | — | discards |
+| `voice_read_answer` | `{ nodeId }` | `{ preview: bool }` | reads the answer: `GET …/answer`, `plain`; whole only with `complete` and `source` `hook`/`transcript`, otherwise it calls it a preview. Without `…/answer` (daemon 1.0) it reads `lastMessage` as a preview |
+| `voice_stop` | — | — | stops what it is saying |
+| `voice_status` | `{ nodeId \| null }` | `string` (the spoken sentence) | says the status of the selected session, or of the project |
 
-## Motori e impostazioni
+## Engines and settings
 
-Feature di `desktop/src-tauri` (spente di default): `voice-playback` (Piper + altoparlanti),
-`voice-capture` (microfono), `voice-whisper-rs` (whisper.cpp nel processo), `voice-download`;
-`voice-audio` = playback + capture, quella di una build per il pilot. `piper` e `whisper-cli` sono
-programmi esterni cercati accanto all'app e nel `PATH`.
+Features of `desktop/src-tauri` (off by default): `voice-playback` (Piper + speakers),
+`voice-capture` (microphone), `voice-whisper-rs` (whisper.cpp in-process), `voice-download`;
+`voice-audio` = playback + capture, the one for a pilot build. `piper` and `whisper-cli` are
+external programs looked up next to the app and in the `PATH`.
 
-Con `voice-whisper-rs` il modello whisper non si carica all'avvio. Si carica alla prima pressione del
-tasto per dettare, mentre si parla, e si libera dopo 5 minuti senza dettature (`LAZY_IDLE` in
-`crates/deck-voice/src/stt.rs`). `ggml-small.bin` occupa centinaia di MB di RAM: tenerlo sempre
-caricato pesava anche quando nessuno dettava. Il costo è un caricamento alla prima dettatura dopo
-una pausa, che nel log appare come `voice: speech model loaded in … ms`. Se il modello non si carica
-e `whisper-cli` è installato, la trascrizione passa a `whisper-cli`.
+With `voice-whisper-rs` the whisper model isn't loaded at startup. It is loaded at the first press of the
+dictation key, while you speak, and freed after 5 minutes without dictation (`LAZY_IDLE` in
+`crates/deck-voice/src/stt.rs`). `ggml-small.bin` takes hundreds of MB of RAM: keeping it always
+loaded weighed even when nobody was dictating. The cost is a load at the first dictation after
+a pause, which appears in the log as `voice: speech model loaded in … ms`. If the model doesn't load
+and `whisper-cli` is installed, transcription moves to `whisper-cli`.
 
-In `Settings` (`settings.rs`, modificabili con `save_settings`): `piperModel`, `piperProgram`,
-`whisperModel`, `whisperProgram` (`""` = nessuno / cerca nel `PATH`), `whisperSize` (`base`,
-`small`, `medium`, `base-q5_1`, `small-q5_1`; `""` = la copia quantizzata della dimensione scelta per
-la macchina) e `whisperSha256` (lo SHA-256 da esigere per il
-modello scaricato). Con `whisperModel` vuoto e la feature `voice-download` il modello si scarica al
-primo uso nella cartella dati dell'app, ed è tenuto solo se lo SHA-256 corrisponde (fissato nel
-codice per `base`, `small` e le loro copie `-q5_1`, o in `whisperSha256`); senza hash il download è rifiutato. Lingua sempre `it`. Prova su
-computer veri: `docs/voice-mic-test.md`. Cambiarli riavvia i motori
-della voce, tenendo bozza e impostazioni. `announcements` (default `false`), `voiceApprovals`
-(default `false`) e `ptt` (default `CommandOrControl+Shift+Space`) li cambia solo `voice_settings`.
+In `Settings` (`settings.rs`, editable with `save_settings`): `piperModel`, `piperProgram`,
+`whisperModel`, `whisperProgram` (`""` = none / look in the `PATH`), `whisperSize` (`base`,
+`small`, `medium`, `base-q5_1`, `small-q5_1`; `""` = the quantized copy of the size chosen for
+the machine) and `whisperSha256` (the SHA-256 to require for the
+downloaded model). With `whisperModel` empty and the `voice-download` feature the model is downloaded at the
+first use into the app's data folder, and is kept only if the SHA-256 matches (pinned in the
+code for `base`, `small` and their `-q5_1` copies, or in `whisperSha256`); without a hash the download is refused. The language
+of speech recognition follows the app's language (`language` setting: English or Italian). Voice commands
+and spoken sentences are Italian only. Testing on
+real computers: `docs/voice-mic-test.md`. Changing them restarts the voice
+engines, keeping draft and settings. `announcements` (default `false`), `voiceApprovals`
+(default `false`) and `ptt` (default `CommandOrControl+Shift+Space`) are changed only by `voice_settings`.
 
-## Verifica
+## Verification
 
-Senza audio né modelli (container Linux) il core gira con motori finti: i test passano dal mock
-(`agentctl desk-mock`) e controllano eventi e comandi. Microfono, Piper, whisper.cpp e scorciatoia
-globale vanno provati su Mac e Windows veri, e il rapporto dice cosa è stato provato davvero.
+Without audio or models (Linux container) the core runs with fake engines: the tests go through the mock
+(`agentctl desk-mock`) and check events and commands. Microphone, Piper, whisper.cpp and global
+shortcut must be tried on real Macs and Windows, and the report says what was really tried.
