@@ -1248,7 +1248,7 @@ il campo per la risposta libera (la voce «Type something else» del dialogo di 
 non c'è più la conferma, e non ci sono i pulsanti «Copia». Dove il daemon non può premere, una riga dice di
 rispondere nel terminale (o nell'app di Claude). Gli altri pulsanti dei dettagli hanno lo stesso stile leggero e
 l'anello di fuoco di [DESIGN-RULES.md](../docs/DESIGN-RULES.md). Le regole di consegna sono in
-[desk-protocol.md](../docs/desk-protocol.md#rispondere-a-una-domanda-post-choice-16).
+[desk-protocol.md](../docs/desk-protocol.md#answering-a-question-post-choice-16).
 
 | Prova | Come | Esito |
 |---|---|---|

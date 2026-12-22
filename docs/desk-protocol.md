@@ -1,112 +1,112 @@
-# Nidō — protocollo `/desk/v1`
+# Nidō — the `/desk/v1` protocol
 
-Il contratto tra il daemon (`agentctl`) e l'app desktop: cosa serve e cosa accetta. È versionato
-(`apiVersion` **1.13**) ed è in tre posti che vanno cambiati insieme, **in una sola PR verso
-`main`, con un solo responsabile**:
+The contract between the daemon (`agentctl`) and the desktop app: what it serves and what it accepts. It is versioned
+(`apiVersion` **1.13**) and lives in three places that must change together, **in a single PR to
+`main`, with a single owner**:
 
-- `backend/internal/desk/api/api.go`: i tipi Go;
-- `desktop/contract/desk-api.ts`: gli stessi tipi in TypeScript;
-- questo documento. Gli esempi marcati `<!-- example: … -->` sono verificati da un test
-  (`backend/internal/desk/api/contract_test.go`), che controlla anche che i campi Go e TypeScript
-  coincidano.
+- `backend/internal/desk/api/api.go`: the Go types;
+- `desktop/contract/desk-api.ts`: the same types in TypeScript;
+- this document. The examples marked `<!-- example: … -->` are checked by a test
+  (`backend/internal/desk/api/contract_test.go`), which also checks that the Go and TypeScript fields
+  match.
 
-L'API `/v1` di upstream non cambia: tutto ciò che il fork aggiunge sta qui.
+Upstream's `/v1` API doesn't change: everything the fork adds lives here.
 
-**Versioni.** Il minor sale quando si aggiungono campi, endpoint o valori; il major quando qualcosa
-cambia o sparisce. I client **ignorano i campi che non conoscono**, così un daemon più nuovo non
-rompe un'app più vecchia. Cosa è nuovo in 1.1: `Session.tracking` e `Session.capabilities`,
-`GET /desk/v1/nodes/{nodeId}/answer`, `tool` e `costExact` in `JournalEvent`, lo stato degli hook
-`outdated`, e `fallback: clipboard` che ora vuol dire solo "copiato" (§5). Cosa è nuovo in 1.2: il `kind`
-`attention_cleared` in `JournalEvent`. Cosa è nuovo in 1.3: `Tree.pendingRuns` (le sessioni avviate con
-`agentctl run` di cui nessun hook ha ancora parlato) e `POST /desk/v1/runs`, con cui `agentctl run` si
-annuncia (§4, «Sessione avviata ma muta»). Cosa è nuovo in 1.4: `Server.agents`, quali strumenti (Claude Code,
-Codex) il daemon trova sul computer prima che esista una sessione (§4, «Agenti trovati»). Cosa è nuovo in 1.5:
-`GET /desk/v1/history`, gli eventi del journal che il daemon tiene in memoria, filtrabili (§4, «Storia degli eventi»). Cosa è nuovo in 1.6: `POST /desk/v1/nodes/{nodeId}/choice`, per scegliere l'opzione di una domanda
-con un solo tasto, e `capabilities.choose` (§4, «Rispondere a una domanda»). Cosa è nuovo in 1.7:
-`capabilities.sendBlock`, perché non si può inviare a una sessione, e `server.agentctl`, il percorso del
-daemon che l'app mette nei comandi che mostra (§5, «Invio diretto»). Cosa è nuovo in 1.8: l'invio a una
-sessione Claude Code aperta a mano, attraverso la sua casella dei messaggi (`capabilities.sendVia: "inbox"`,
-§5, «Invio nella casella della sessione»), `sendBlock: "bypass"`, `fallback: "check"` e le sessioni già
-aperte nell'albero (`tracking: "seen"`). Cosa è nuovo in 1.9: `surface: "cloud"`, una sessione cloud di
-Claude Code collegata a una cartella di questo computer, e `sendBlock: "cloud"` (§4, «Sessioni cloud»). Cosa è
-nuovo in 1.10: a una domanda si risponde anche con parole proprie (`ChoiceRequest.text`,
-`capabilities.chooseText`), e il daemon non preme nulla se il log della sessione dice che la domanda è chiusa
-(§5, «Rispondere a una domanda»). Cosa è nuovo in 1.11: la versione di Claude Code, di ogni sessione
-(`Session.agentVersion`, `Session.versionTested`) e installata (`AgentInfo.version`, `AgentInfo.versionTested`), e
-l'elenco delle versioni provate (`Server.claudeTested`): tutti campi opzionali (§4, «Versione di Claude Code»). Cosa è
-nuovo in 1.12: `surface: "editor"`, il plugin di Claude Code in VS Code o in un editor derivato (§4, «Plugin
-nell'editor»). Cosa è nuovo in 1.13: `Node.repeat`, facoltativo, un indizio che un agente ripete lo stesso comando
-che continua a fallire (§4, «Gira a vuoto»).
+**Versions.** The minor goes up when fields, endpoints or values are added; the major when something
+changes or disappears. Clients **ignore the fields they don't know**, so a newer daemon doesn't
+break an older app. New in 1.1: `Session.tracking` and `Session.capabilities`,
+`GET /desk/v1/nodes/{nodeId}/answer`, `tool` and `costExact` in `JournalEvent`, the hook status
+`outdated`, and `fallback: clipboard`, which now means only "copied" (§5). New in 1.2: the `kind`
+`attention_cleared` in `JournalEvent`. New in 1.3: `Tree.pendingRuns` (sessions started with
+`agentctl run` that no hook has spoken for yet) and `POST /desk/v1/runs`, with which `agentctl run`
+announces itself (§4, "Session started but silent"). New in 1.4: `Server.agents`, which tools (Claude Code,
+Codex) the daemon finds on the computer before any session exists (§4, "Agents found"). New in 1.5:
+`GET /desk/v1/history`, the journal events the daemon keeps in memory, filterable (§4, "Event history"). New in 1.6: `POST /desk/v1/nodes/{nodeId}/choice`, to pick a question's option
+with a single key, and `capabilities.choose` (§4, "Answering a question"). New in 1.7:
+`capabilities.sendBlock`, why you can't send to a session, and `server.agentctl`, the path of the
+daemon that the app puts in the commands it shows (§5, "Direct send"). New in 1.8: sending to a
+hand-opened Claude Code session, through its message inbox (`capabilities.sendVia: "inbox"`,
+§5, "Sending to the session's inbox"), `sendBlock: "bypass"`, `fallback: "check"` and already open
+sessions in the tree (`tracking: "seen"`). New in 1.9: `surface: "cloud"`, a Claude Code cloud
+session linked to a folder of this computer, and `sendBlock: "cloud"` (§4, "Cloud sessions"). New in
+1.10: a question can also be answered in your own words (`ChoiceRequest.text`,
+`capabilities.chooseText`), and the daemon presses nothing if the session log says the question is closed
+(§5, "Answering a question"). New in 1.11: the Claude Code version, of each session
+(`Session.agentVersion`, `Session.versionTested`) and installed (`AgentInfo.version`, `AgentInfo.versionTested`), and
+the list of tested versions (`Server.claudeTested`): all optional fields (§4, "Claude Code version"). New
+in 1.12: `surface: "editor"`, the Claude Code plugin in VS Code or a derived editor (§4, "Editor
+plugin"). New in 1.13: `Node.repeat`, optional, a hint that an agent keeps repeating the same command
+that keeps failing (§4, "Spinning its wheels").
 
-Per lo sviluppo c'è un daemon finto che rispetta questo contratto: `agentctl desk-mock` (§6).
+For development there's a mock daemon that follows this contract: `agentctl desk-mock` (§6).
 
-## 1. Trasporto e sicurezza
+## 1. Transport and security
 
 | | |
 |---|---|
-| App ↔ daemon | HTTP/1.1 sul **socket unix** del daemon (Windows 10 1803+ li supporta). Nessuna porta di rete, nessun cookie: fidarsi del socket vale come fidarsi dell'utente, come per l'app menu bar di upstream |
-| Hook di Claude → daemon | `agentctl hook claude` (hook `command` con `args`, senza shell) → `POST /desk/v1/hooks/claude` sul socket unix. Se il daemon è spento esce con 0 senza scrivere niente: Claude va avanti da solo |
-| Hook http di Claude (versioni precedenti) | `POST /desk/v1/hooks/claude` sul listener **loopback** (`127.0.0.1`), con il token nell'header `X-Desk-Token`. Nidō non li installa più, ma quelli già scritti funzionano finché non si passa ai nuovi. Si accetta solo l'host giusto e un `Origin` assente o uguale all'host, come per `/mcp` in upstream |
-| Hook di Codex → daemon | `agentctl hook codex` (hook `command`) → `POST /desk/v1/hooks/codex` sul socket unix |
-| Header interno degli hook `command` | `agentctl hook` manda `X-Desk-Hook-Chain` (i processi sopra l'hook, letti mentre l'hook è ancora in esecuzione: PID e nome, dal padre in su) con `SessionStart` (per Codex anche con `UserPromptSubmit`), per trovare il processo della sessione. È fra `agentctl` e il daemon: accettato **solo sul socket unix**, mai sul loopback http; l'app non lo usa |
-| `X-Desk-Run` | il run id di `agentctl run`, mandato dall'hook `SessionStart`; accettato solo sul socket unix. Il canale daemon → run è privato (`<cartella dati>/runs/<id>.sock`, 0600) e non fa parte di /desk/v1 |
-| Mai | sul listener di rete (`:7352` nel fork) |
+| App ↔ daemon | HTTP/1.1 on the daemon's **unix socket** (Windows 10 1803+ supports them). No network port, no cookie: trusting the socket is trusting the user, as for upstream's menu bar app |
+| Claude hook → daemon | `agentctl hook claude` (`command` hook with `args`, no shell) → `POST /desk/v1/hooks/claude` on the unix socket. If the daemon is off it exits with 0 without writing anything: Claude carries on by itself |
+| Claude http hooks (earlier versions) | `POST /desk/v1/hooks/claude` on the **loopback** listener (`127.0.0.1`), with the token in the `X-Desk-Token` header. Nidō no longer installs them, but the ones already written keep working until you move to the new ones. Only the right host and an absent `Origin`, or one equal to the host, are accepted, as for upstream's `/mcp` |
+| Codex hook → daemon | `agentctl hook codex` (`command` hook) → `POST /desk/v1/hooks/codex` on the unix socket |
+| Internal header of `command` hooks | `agentctl hook` sends `X-Desk-Hook-Chain` (the processes above the hook, read while the hook is still running: PID and name, from the parent up) with `SessionStart` (for Codex also with `UserPromptSubmit`), to find the session's process. It is between `agentctl` and the daemon: accepted **only on the unix socket**, never on the http loopback; the app doesn't use it |
+| `X-Desk-Run` | the `agentctl run` run id, sent by the `SessionStart` hook; accepted only on the unix socket. The daemon → run channel is private (`<data dir>/runs/<id>.sock`, 0600) and is not part of /desk/v1 |
+| Never | on the network listener (`:7352` in the fork) |
 
-**La rete resta chiusa.** L'app avvia il daemon con `agentctl serve --network-opt-in`: il listener
-di rete si apre solo se `config.json` contiene `deviceAddr` oppure c'è già un dispositivo o un
-computer accoppiato e approvato (una scheda USB non approvata non conta). Senza, restano solo il socket unix e il loopback, e su Windows
-il firewall non chiede niente per il daemon. Per accoppiare il primo dispositivo: scrivi
-`"deviceAddr": ":7352"` in `config.json` e riavvia l'app. `agentctl serve` avviato a mano non cambia.
-`agentctl doctor` e l'interruttore «Network» della dashboard web leggono solo `config.json`: senza
-`deviceAddr` possono mostrare la rete accesa anche se questo daemon non ascolta.
+**The network stays closed.** The app starts the daemon with `agentctl serve --network-opt-in`: the network
+listener opens only if `config.json` contains `deviceAddr` or there is already a paired and approved
+device or computer (a USB board that isn't approved doesn't count). Without that, only the unix socket and the loopback remain, and on Windows
+the firewall asks nothing about the daemon. To pair the first device: write
+`"deviceAddr": ":7352"` in `config.json` and restart the app. `agentctl serve` started by hand doesn't change.
+`agentctl doctor` and the web dashboard's "Network" switch read only `config.json`: without
+`deviceAddr` they can show the network as on even though this daemon isn't listening.
 
-**Dove sta il socket.** `agentctl serve` ascolta su `<cartella dati>/agentd.sock`: sotto macOS e
-Linux `~/.local/share/nido`, sotto Windows `%LOCALAPPDATA%\nido`,
-oppure `$AGENTSTERM_HOME` se è impostata. Se il percorso supera i 100 byte, il socket va nella
-cartella temporanea dell'utente. L'app non lo ricostruisce da sé: chiede a `agentctl desk-socket`,
-che stampa il percorso esatto con le stesse regole (e la stessa `AGENTSTERM_HOME`) che userà
-`serve`.
+**Where the socket is.** `agentctl serve` listens on `<data dir>/agentd.sock`: on macOS and
+Linux `~/.local/share/nido`, on Windows `%LOCALAPPDATA%\nido`,
+or `$AGENTSTERM_HOME` if set. If the path is longer than 100 bytes, the socket goes in the
+user's temporary folder. The app doesn't rebuild it by itself: it asks `agentctl desk-socket`,
+which prints the exact path with the same rules (and the same `AGENTSTERM_HOME`) that
+`serve` will use.
 
-Gli errori sono `{"error": "messaggio"}` con uno stato 4xx/5xx, come in `/v1`.
+Errors are `{"error": "message"}` with a 4xx/5xx status, as in `/v1`.
 
-## 2. Endpoint
+## 2. Endpoints
 
-| Metodo | Percorso | Corpo | Risposta |
+| Method | Path | Body | Response |
 |---|---|---|---|
 | GET | `/desk/v1/tree` | — | `200` `Tree` |
 | GET | `/desk/v1/events` | — | SSE (§3) |
-| POST | `/desk/v1/permissions/{id}` | `Decision` | `204`; `400` decisione non valida; `404` sconosciuta; `409` non più aperta (già decisa, scaduta o risposta nell'app) |
-| POST | `/desk/v1/runs` | `RunAnnounce` | `204`; `400` id, cartella o programma non validi. Solo sul socket unix: la manda `agentctl run` quando parte, mai l'app. Dalla 1.3 |
-| POST | `/desk/v1/nodes/{nodeId}/focus-target` | — | `200` `FocusTarget`: il focus lo fa l'app (§5) |
-| POST | `/desk/v1/nodes/{nodeId}/text` | `TextRequest` | `200` `TextResult`; `400` testo vuoto o oltre 4000 byte |
-| POST | `/desk/v1/nodes/{nodeId}/choice` | `ChoiceRequest` | `200` `ChoiceResult` (`sent` o `not_sent` con il motivo); `400` né un'opzione da 1 a 9 né un testo di 1–4000 byte, o tutti e due; `404` nodo sconosciuto. Solo sul socket unix. Dalla 1.6 |
-| GET | `/desk/v1/nodes/{nodeId}/answer` | — | `200` `Answer` (§5); `404` nodo sconosciuto. Dalla 1.1 |
-| GET | `/desk/v1/history` | `?since=&until=&kind=&session=&node=&q=&limit=` | `200` `History` (§4); `400` parametro non valido. Dal 1.5 |
+| POST | `/desk/v1/permissions/{id}` | `Decision` | `204`; `400` invalid decision; `404` unknown; `409` no longer open (already decided, expired or answered in the app) |
+| POST | `/desk/v1/runs` | `RunAnnounce` | `204`; `400` invalid id, folder or program. Unix socket only: `agentctl run` sends it when it starts, never the app. Since 1.3 |
+| POST | `/desk/v1/nodes/{nodeId}/focus-target` | — | `200` `FocusTarget`: the app does the focusing (§5) |
+| POST | `/desk/v1/nodes/{nodeId}/text` | `TextRequest` | `200` `TextResult`; `400` empty text or over 4000 bytes |
+| POST | `/desk/v1/nodes/{nodeId}/choice` | `ChoiceRequest` | `200` `ChoiceResult` (`sent`, or `not_sent` with the reason); `400` neither an option from 1 to 9 nor a text of 1–4000 bytes, or both; `404` unknown node. Unix socket only. Since 1.6 |
+| GET | `/desk/v1/nodes/{nodeId}/answer` | — | `200` `Answer` (§5); `404` unknown node. Since 1.1 |
+| GET | `/desk/v1/history` | `?since=&until=&kind=&session=&node=&q=&limit=` | `200` `History` (§4); `400` invalid parameter. Since 1.5 |
 | GET | `/hooks/v1/status` | — | `200` `{"claude": "...", "codex": "..."}` |
-| POST | `/hooks/v1/install`, `/hooks/v1/uninstall` | `{"tool": "claude"\|"codex", "dryRun": bool}` | come `agentctl install-hooks`: **l'app chiede sempre conferma** prima di chiamarli senza `dryRun`. Risposta `200` `Change` (`tool`, `file`, `changed`, `written`, `backup`, `diff`, `note`; tipo `HooksChange` in `transport.ts` dell'app: non è nei tipi del pacchetto `api`). Nel `diff` il valore del token degli hook (`X-Desk-Token`) è sostituito da `…`, anche nella stampa di `agentctl`. Solo sul socket unix, non sul loopback |
+| POST | `/hooks/v1/install`, `/hooks/v1/uninstall` | `{"tool": "claude"\|"codex", "dryRun": bool}` | like `agentctl install-hooks`: **the app always asks for confirmation** before calling them without `dryRun`. Response `200` `Change` (`tool`, `file`, `changed`, `written`, `backup`, `diff`, `note`; type `HooksChange` in the app's `transport.ts`: it is not among the types of the `api` package). In `diff` the value of the hook token (`X-Desk-Token`) is replaced with `…`, also in `agentctl`'s printout. Unix socket only, not on the loopback |
 
-Gli id dei nodi contengono `/` (`<sessione>/<agent_id>`) e si mettono nel percorso così come sono:
-l'azione è sempre l'**ultimo** segmento.
+Node ids contain `/` (`<session>/<agent_id>`) and go in the path as they are:
+the action is always the **last** segment.
 
-## 3. Eventi (`GET /desk/v1/events`)
+## 3. Events (`GET /desk/v1/events`)
 
-`text/event-stream`. Alla connessione arriva subito un evento `tree`. Se il client manda
-`Last-Event-ID: <seq>`, seguono gli eventi `journal` successivi a quel `seq` che il daemon ha ancora
-(ne tiene 500). Poi:
+`text/event-stream`. On connection a `tree` event arrives right away. If the client sends
+`Last-Event-ID: <seq>`, the `journal` events after that `seq` that the daemon still has follow
+(it keeps 500). Then:
 
-| Evento | `id` | `data` | Quando |
+| Event | `id` | `data` | When |
 |---|---|---|---|
-| `tree` | — | `Tree` completo | dopo ogni cambiamento, al massimo ogni ~150 ms (nessun delta) |
-| `journal` | `seq` | `JournalEvent` | subito, uno per fatto |
-| `permission` | — | `PermissionRequest` | quando una richiesta si apre e quando si chiude |
+| `tree` | — | full `Tree` | after every change, at most every ~150 ms (no deltas) |
+| `journal` | `seq` | `JournalEvent` | right away, one per fact |
+| `permission` | — | `PermissionRequest` | when a request opens and when it closes |
 
-Più un commento `: ping` ogni 15 s. Il client si riconnette con backoff da 1 a 10 s e considera morta
-una connessione senza byte per oltre 40 s, come per `/v1`.
+Plus a `: ping` comment every 15 s. The client reconnects with a backoff from 1 to 10 s and considers
+a connection dead if it gets no bytes for over 40 s, as for `/v1`.
 
-**Regola per l'app:** lo stato da mostrare viene **solo** da `tree`; `journal` e `permission` servono
-per voce, notifiche e animazioni. Non si ricostruisce lo stato dagli eventi.
+**Rule for the app:** the state to show comes **only** from `tree`; `journal` and `permission` are
+for voice, notifications and animations. State is not rebuilt from events.
 
-## 4. Tipi
+## 4. Types
 
 ### Tree, Session, Node
 
@@ -131,9 +131,9 @@ per voce, notifiche e animazioni. Non si ricostruisce lo stato dagli eventi.
           "id": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10", "parentId": "",
           "sessionKey": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10", "depth": 0,
           "agentType": "main", "role": "main",
-          "title": "correggi la race del refresh token in session.ts",
+          "title": "fix the refresh token race in session.ts",
           "state": "working", "stateSince": "2026-12-10T14:34:24Z",
-          "activity": { "tool": "Task", "detail": "subagenti al lavoro" }, "attention": null,
+          "activity": { "tool": "Task", "detail": "subagents at work" }, "attention": null,
           "model": "claude-opus-5-5",
           "tokens": { "input": 76, "output": 960, "cacheRead": 40800, "cacheWrite": 10800 },
           "costUsd": 0.081664, "costExact": true,
@@ -144,10 +144,10 @@ per voce, notifiche e animazioni. Non si ricostruisce lo stato dagli eventi.
           "parentId": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10",
           "sessionKey": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10", "depth": 1,
           "agentType": "general-purpose", "role": "coder",
-          "title": "scrivi il test di regressione per il refresh token",
+          "title": "write the regression test for the refresh token",
           "state": "needs_attention", "stateSince": "2026-12-10T14:34:35Z",
           "activity": null,
-          "attention": { "kind": "permission", "title": "eseguire questo comando?",
+          "attention": { "kind": "permission", "title": "run this command?",
                          "detail": "npm test -- src/auth/session.test.ts",
                          "context": "bash · ~/dev/checkout-api", "requestId": "pr_e376a4e6b72a" },
           "model": "claude-opus-5-5",
@@ -163,194 +163,194 @@ per voce, notifiche e animazioni. Non si ricostruisce lo stato dagli eventi.
       "id": "pr_e376a4e6b72a",
       "nodeId": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10/b72d0c5a91e3f6a28",
       "sessionKey": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10", "harness": "claude",
-      "tool": "Bash", "title": "eseguire questo comando?",
+      "tool": "Bash", "title": "run this command?",
       "detail": "npm test -- src/auth/session.test.ts", "context": "bash · ~/dev/checkout-api",
       "createdAt": "2026-12-10T14:34:35Z", "expiresAt": "2026-12-10T14:35:20Z", "state": "open"
     }
   ],
   "journalSeq": 4,
   "pendingRuns": [
-    { "id": "0123456789abcdef", "program": "claude", "cwd": "/home/user/dev/nuova-cartella",
-      "folder": "nuova-cartella", "since": "2026-12-10T14:34:30Z" }
+    { "id": "0123456789abcdef", "program": "claude", "cwd": "/home/user/dev/new-folder",
+      "folder": "new-folder", "since": "2026-12-10T14:34:30Z" }
   ]
 }
 ```
 
-Regole:
+Rules:
 
-- **Ordine:** sessioni dalla più recente; nodi con il padre per primo, poi i subagenti in ordine di
-  avvio, ciascun subagente annidato subito dopo il proprio padre (`depth` per l'indentazione).
-- **Stati** (`state`):
+- **Order:** sessions from the most recent; nodes with the parent first, then subagents in start
+  order, each subagent nested right after its own parent (`depth` for indentation).
+- **States** (`state`):
 
-  | Stato | Padre | Subagente |
+  | State | Parent | Subagent |
   |---|---|---|
-  | `working` | sta lavorando a un turno, oppure il suo turno è finito ma ha subagenti al lavoro | tra `SubagentStart` e `SubagentStop` |
-  | `needs_attention` | permesso, domanda, input libero o errore (`attention` dice quale) | idem, se la richiesta viene da lui |
-  | `completed` | turno finito, nessun subagente attivo, non ancora guardato | dopo `SubagentStop`; resta visibile qualche minuto |
-  | `idle` | in attesa di un nuovo prompt, già guardato | archiviato |
+  | `working` | it is working on a turn, or its turn is over but it has subagents at work | between `SubagentStart` and `SubagentStop` |
+  | `needs_attention` | permission, question, free input or error (`attention` says which) | same, if the request comes from it |
+  | `completed` | turn over, no active subagent, not looked at yet | after `SubagentStop`; stays visible a few minutes |
+  | `idle` | waiting for a new prompt, already looked at | archived |
 
-- **Timer:** con `endedAt` a `null` l'app mostra `server.time − startedAt`, avanzando con il proprio
-  orologio tra un `tree` e l'altro; con `endedAt` valorizzato mostra la durata finale.
-- **Costi:** `costUsd` del nodo è solo suo; quello della sessione include tutti i subagenti. Con
-  `costExact: false` il prezzo del modello non è noto: mostrare "≥".
-- **Da dove viene lo stato** (`tracking`, 1.1): `hooks` se gli hook della sessione arrivano;
-  `seen` (1.8) se il daemon l'ha trovata tra le sessioni che Claude Code ha aperte
-  (`<config di Claude>/sessions/`, formato non documentato) e nessun hook l'ha ancora segnalata: per
-  esempio una sessione aperta prima di Nidō e rimasta ferma. Di una sessione `seen` si sa se lavora o è
-  ferma, cartella, superficie, processo e, dal transcript, titolo, token e modalità dei permessi;
-  **approvazioni, domande e subagenti non arrivano** finché non parla un hook, che la porta a `hooks`.
-  Sparisce quando si chiude. Non compaiono i `claude -p` e le sessioni avviate da un programma. Codex: no.
-  Aperta e raggiungibile sono due cose: su Windows la sessione compare (processo vivo e nato prima
-  dell'inizio della sessione, perché Windows riusa i pid) ma non ha una casella che il deck sappia usare,
-  quindi `send` è `false`. Su macOS e Linux serve ancora il socket della casella anche per comparire.
-- **Capacità** (`capabilities`, 1.1): cosa il deck può fare davvero con la sessione **adesso**.
-  Sono separate di proposito: copiare o portare in primo piano non è inviare
+- **Timers:** with `endedAt` at `null` the app shows `server.time − startedAt`, advancing with its own
+  clock between one `tree` and the next; with `endedAt` set it shows the final duration.
+- **Costs:** a node's `costUsd` is its own only; the session's includes all subagents. With
+  `costExact: false` the model's price is unknown: show "≥".
+- **Where the state comes from** (`tracking`, 1.1): `hooks` if the session's hooks arrive;
+  `seen` (1.8) if the daemon found it among the sessions Claude Code has open
+  (`<Claude config>/sessions/`, undocumented format) and no hook has reported it yet: for
+  example a session opened before Nidō and left idle. Of a `seen` session we know whether it is working or
+  idle, folder, surface, process and, from the transcript, title, tokens and permission mode;
+  **approvals, questions and subagents don't arrive** until a hook speaks, which brings it to `hooks`.
+  It disappears when closed. `claude -p` and sessions started by a program don't appear. Codex: no.
+  Open and reachable are two different things: on Windows the session appears (live process, born before
+  the session started, because Windows reuses pids) but has no inbox the deck knows how to use,
+  so `send` is `false`. On macOS and Linux the inbox socket is still needed even to appear.
+- **Capabilities** (`capabilities`, 1.1): what the deck can really do with the session **now**.
+  They are kept separate on purpose: copying or bringing to the front is not sending
   (`docs/VOICE-PILOT.md`).
 
-  | Campo | `true` vuol dire |
+  | Field | `true` means |
   |---|---|
-  | `status` | lo stato è aggiornato dagli hook |
-  | `answer` | `GET …/answer` può restituire una risposta finale |
-  | `focus` | il daemon conosce il processo: l'app può provare a portarlo in primo piano |
-  | `copy` | l'app può copiare una bozza per questa sessione (sempre `true`) |
-  | `send` | `POST …/text` consegna il testo a **questa** sessione e risponde `sent`. Con `false` risponde `fallback`. Nel daemon vero è `true` per una sessione avviata con `agentctl run`, o una sessione Claude Code con la sua casella dei messaggi (macOS e Linux), ancora aperta e senza un'approvazione o una domanda in attesa; per i subagenti è sempre `false` (si invia all'agente principale) |
-  | `sendVia` | (1.8) come arriva il testo quando `send` è `true`: assente, nel terminale di `agentctl run`; `inbox`, nella casella della sessione (§5) |
-  | `sendBlock` | (1.7) perché `send` è `false`; assente quando è `true`: `not_run` (nessun terminale di `agentctl run` la tiene e non c'è una casella: per esempio Windows o Codex), `bypass` (1.8: salta le richieste di permesso, Claude Code tratterrebbe il messaggio), `two_runs` (due la tengono), `connecting` (un terminale si sta collegando), `restarted` (il daemon è ripartito e la sessione non ha ancora avuto un turno), `waiting` (approvazione o domanda in attesa), `ended`, `cloud` (1.9: sessione cloud, il deck non ha modo di scriverle) |
-  | `choose` | c'è una domanda con opzioni in attesa e `POST …/choice` può premere un'opzione in **questa** sessione (1.6): sessione avviata con `agentctl run`, un solo terminale, la domanda è l'unica cosa in attesa e non c'è un'approvazione di uno strumento aperta |
-  | `chooseText` | (1.10) …e può anche scrivere la risposta della persona nel campo libero di quel dialogo («Type something else»): solo Claude Code, con le condizioni di `choose` e opzioni senza anteprima; assente quando è `false` |
+  | `status` | the state is kept up to date by hooks |
+  | `answer` | `GET …/answer` can return a final answer |
+  | `focus` | the daemon knows the process: the app can try to bring it to the front |
+  | `copy` | the app can copy a draft for this session (always `true`) |
+  | `send` | `POST …/text` delivers the text to **this** session and answers `sent`. With `false` it answers `fallback`. In the real daemon it is `true` for a session started with `agentctl run`, or a Claude Code session with its message inbox (macOS and Linux), still open and with no approval or question pending; for subagents it is always `false` (you send to the main agent) |
+  | `sendVia` | (1.8) how the text arrives when `send` is `true`: absent, in the `agentctl run` terminal; `inbox`, in the session's inbox (§5) |
+  | `sendBlock` | (1.7) why `send` is `false`; absent when it is `true`: `not_run` (no `agentctl run` terminal holds it and there is no inbox: for example Windows or Codex), `bypass` (1.8: it skips permission prompts, Claude Code would hold the message back), `two_runs` (two hold it), `connecting` (a terminal is connecting), `restarted` (the daemon restarted and the session hasn't had a turn yet), `waiting` (approval or question pending), `ended`, `cloud` (1.9: cloud session, the deck has no way to write to it) |
+  | `choose` | a question with options is pending and `POST …/choice` can press an option in **this** session (1.6): session started with `agentctl run`, a single terminal, the question is the only thing pending and no tool approval is open |
+  | `chooseText` | (1.10) …and it can also write the person's answer in that dialog's free field ("Type something else"): Claude Code only, under the conditions of `choose` and with options without previews; absent when `false` |
 
-- **Plugin nell'editor** (`surface: "editor"`, 1.12): il transcript ha `entrypoint: "claude-vscode"`, sia in VS
-  Code sia in un editor derivato (visto in RSCode su Windows 11, non in VS Code). Il plugin avvia Claude da sé: non c'è
-  un terminale da chiudere e riaprire con `agentctl run`. Senza una casella (per esempio su Windows) `send` è
-  `false` con `sendBlock: "not_run"`: l'app dice che il testo si può solo copiare e non mostra comandi. Finché il
-  transcript non è stato letto la sessione può risultare `cli`, dalla catena dei processi.
-- **Sessioni cloud** (`surface: "cloud"`, 1.9): una sessione Claude Code che gira nel cloud e che la
-  persona ha collegato a una cartella di questo computer. L'app Claude avvia qui
-  `claude --attach-serve` per eseguire i suoi comandi, e gli hook di quel processo arrivano al daemon con un
-  `session_id` che comincia con `served:` (visto con Claude Code 2.1.353 su macOS; non documentato), da cui
-  la chiave `claude:served:session_…`. Questi hook raccontano **solo i comandi eseguiti su questo computer**:
-  niente fine del turno, domande, approvazioni fatte nel cloud o subagenti. Per questo il daemon la mette
-  `idle` dopo 90 s senza eventi quando non ha più comandi in corso (li conta per `tool_use_id`, anche se si
-  sovrappongono; dopo 30 minuti senza eventi anche con un comando rimasto aperto), e la riporta `working` al
-  comando successivo:
-  `idle` vuol dire «non sta lavorando su questo computer», non «ha finito». Titolo, token e costo restano
-  vuoti. `capabilities`: `focus`, `send` e `choose` sono `false`, con `sendBlock: "cloud"`. Le sessioni
-  cloud non collegate a questo computer non compaiono.
-- **Quando compare una sessione**: al primo hook che arriva. Nella CLI è `SessionStart` (hook
-  `command`), quindi la sessione c'è già prima del primo prompt, con `surface: unknown`. Nell'app
-  desktop di Claude, su Windows 11, compare solo al primo prompt (su macOS da confermare): l'app non
-  deve aspettarsi di vedere una sessione dell'app desktop prima che l'utente scriva.
-- **Sessione chiusa** (`ended`): `true` dopo `SessionEnd` (journal `session_ended`). La sessione
-  resta nel tree per `endedKeepSeconds` (config del daemon, default 600 s) perché l'app possa
-  mostrarla come chiusa, poi sparisce dal tree. I suoi nodi non sono più `working` né
-  `needs_attention`; `capabilities.status` e `capabilities.focus` sono `false`. L'app non deve
-  offrirla come destinatario del testo.
-- **Stato degli hook** (`hooksClaude`, `hooksCodex`): descrive **solo gli hook globali**
-  (`~/.claude/settings.json`, `~/.codex/hooks.json`); gli hook di progetto non vengono letti, quindi
-  con soli hook di progetto lo stato è `missing` o `partial`. Valori: `installed`; `missing`; `partial` (solo una
-  parte degli eventi); `outdated` (gli hook http di una versione precedente, o un altro percorso
-  di `agentctl`: va ripetuto `install-hooks`, 1.1); solo per Codex `untrusted` (installati ma non
-  ancora approvati in Codex).
-- **Ruoli** (`role`) per l'avatar: `main`, `explore`, `coder`, `reviewer`, `planner`, `generic`. La
-  mappa `agentType → role` sta nel daemon ed è configurabile.
+- **Editor plugin** (`surface: "editor"`, 1.12): the transcript has `entrypoint: "claude-vscode"`, both in VS
+  Code and in a derived editor (seen in RSCode on Windows 11, not in VS Code). The plugin starts Claude by itself: there is
+  no terminal to close and reopen with `agentctl run`. Without an inbox (for example on Windows) `send` is
+  `false` with `sendBlock: "not_run"`: the app says the text can only be copied and shows no commands. Until the
+  transcript has been read the session can show as `cli`, from the process chain.
+- **Cloud sessions** (`surface: "cloud"`, 1.9): a Claude Code session running in the cloud that the
+  person linked to a folder of this computer. The Claude app starts
+  `claude --attach-serve` here to run its commands, and that process's hooks reach the daemon with a
+  `session_id` that begins with `served:` (seen with Claude Code 2.1.353 on macOS; undocumented), hence
+  the key `claude:served:session_…`. These hooks report **only the commands run on this computer**:
+  no end of turn, questions, approvals given in the cloud or subagents. So the daemon sets it
+  `idle` after 90 s without events when it has no more commands in progress (it counts them by `tool_use_id`, even if they
+  overlap; after 30 minutes without events even with a command left open), and puts it back to `working` at the
+  next command:
+  `idle` means "not working on this computer", not "finished". Title, tokens and cost stay
+  empty. `capabilities`: `focus`, `send` and `choose` are `false`, with `sendBlock: "cloud"`. Cloud
+  sessions not linked to this computer don't appear.
+- **When a session appears**: at the first hook that arrives. In the CLI it is `SessionStart` (`command`
+  hook), so the session is there even before the first prompt, with `surface: unknown`. In the
+  Claude desktop app, on Windows 11, it appears only at the first prompt (on macOS to be confirmed): the app must not
+  expect to see a desktop app session before the user writes.
+- **Closed session** (`ended`): `true` after `SessionEnd` (journal `session_ended`). The session
+  stays in the tree for `endedKeepSeconds` (daemon config, default 600 s) so the app can
+  show it as closed, then disappears from the tree. Its nodes are no longer `working` nor
+  `needs_attention`; `capabilities.status` and `capabilities.focus` are `false`. The app must not
+  offer it as a recipient for text.
+- **Hook status** (`hooksClaude`, `hooksCodex`): describes **only the global hooks**
+  (`~/.claude/settings.json`, `~/.codex/hooks.json`); project hooks are not read, so
+  with only project hooks the status is `missing` or `partial`. Values: `installed`; `missing`; `partial` (only
+  some of the events); `outdated` (the http hooks of an earlier version, or another path
+  of `agentctl`: `install-hooks` must be run again, 1.1); for Codex only `untrusted` (installed but not
+  yet approved in Codex).
+- **Roles** (`role`) for the avatar: `main`, `explore`, `coder`, `reviewer`, `planner`, `generic`. The
+  `agentType → role` map lives in the daemon and is configurable.
 
-### Gira a vuoto (`Node.repeat`, 1.13)
+### Spinning its wheels (`Node.repeat`, 1.13)
 
-Lo stesso strumento, con lo stesso input, fallito almeno **3 volte di fila** nello stesso nodo (padre o
-subagente). È un **indizio**, non un errore e non una richiesta: `state`, `attention` e journal non cambiano, e l'app
-non notifica e non apre niente. Il campo manca quando non c'è niente da dire e nei daemon più vecchi della 1.13.
+The same tool, with the same input, failed at least **3 times in a row** in the same node (parent or
+subagent). It is a **hint**, not an error and not a request: `state`, `attention` and journal don't change, and the app
+doesn't notify or open anything. The field is absent when there is nothing to say and in daemons older than 1.13.
 
 <!-- example: Repeat -->
 ```json
 { "tool": "Bash", "failures": 4 }
 ```
 
-`failures` conta i fallimenti, non i tentativi in corso. La soglia sta in una costante sola (`RepeatThreshold`,
+`failures` counts failures, not attempts in progress. The threshold is in a single constant (`RepeatThreshold`,
 `backend/internal/desk/repeat.go`).
 
-Un comando Bash che esce con un codice diverso da 0 arriva come `PostToolUseFailure`, con `tool_input` ed `error:
-"Exit code 1…"` (registrato con Claude Code 2.1.346 su macOS, `testdata/`). Le regole:
+A Bash command that exits with a non-zero code arrives as `PostToolUseFailure`, with `tool_input` and `error:
+"Exit code 1…"` (recorded with Claude Code 2.1.346 on macOS, `testdata/`). The rules:
 
-| Evento nel nodo | Serie |
+| Event in the node | Streak |
 |---|---|
-| `PostToolUseFailure`, stesso strumento e stesso input | +1 |
-| `PostToolUseFailure` di un'altra chiamata | riparte da 1 con quella |
-| `PostToolUse` della stessa chiamata | azzerata |
-| `PostToolUse` di uno strumento che può aver cambiato qualcosa: modifica di un file, **un altro comando**, subagente, risposta a una domanda, strumento MCP | azzerata |
-| `PostToolUse` di uno strumento che legge soltanto o tiene appunti (`Read`, `Grep`, `Glob`, `WebFetch`, `TodoWrite`…) | invariata |
-| `is_interrupt: true` (l'ha fermato la persona), strumenti dell'app Claude (`mcp__ccd_…`) | invariata |
-| nuovo prompt dell'utente (solo il padre), fine del turno, fine della sessione | azzerata |
+| `PostToolUseFailure`, same tool and same input | +1 |
+| `PostToolUseFailure` of another call | restarts from 1 with that one |
+| `PostToolUse` of the same call | reset |
+| `PostToolUse` of a tool that may have changed something: file edit, **another command**, subagent, answer to a question, MCP tool | reset |
+| `PostToolUse` of a tool that only reads or takes notes (`Read`, `Grep`, `Glob`, `WebFetch`, `TodoWrite`…) | unchanged |
+| `is_interrupt: true` (the person stopped it), Claude app tools (`mcp__ccd_…`) | unchanged |
+| new user prompt (parent only), end of turn, end of session | reset |
 
-- **«Stesso input»**: gli stessi campi con gli stessi valori, in qualunque ordine. Per Bash e PowerShell non conta
-  `description`, che il modello riscrive ogni volta.
-- **Privacy**: del comando il daemon tiene solo un hash, in memoria. Niente su disco, e il contratto porta solo il
-  nome dello strumento e il numero.
-- **Limiti**: meglio perdere un ciclo che chiamare così un lavoro normale. Non si vede un ciclo in cui l'agente
-  cambia comando ogni volta, ne esegue un altro con successo tra un tentativo e l'altro, o nasconde l'errore
-  (`npm test || true`). Le modifiche fatte da un altro nodo o a mano nell'editor non azzerano la serie. Codex non ha un
-  evento di fallimento: per lui il campo non arriva.
+- **"Same input"**: the same fields with the same values, in any order. For Bash and PowerShell
+  `description` doesn't count, since the model rewrites it every time.
+- **Privacy**: of the command the daemon keeps only a hash, in memory. Nothing on disk, and the contract carries only the
+  tool name and the number.
+- **Limits**: better to miss a loop than to call normal work that. A loop where the agent
+  changes command every time, runs another one successfully between attempts, or hides the error
+  (`npm test || true`) isn't seen. Edits made by another node or by hand in the editor don't reset the streak. Codex has no
+  failure event: for it the field never arrives.
 
-### Agenti trovati (`server.agents`, 1.4)
+### Agents found (`server.agents`, 1.4)
 
-Prima di una sessione l'app deve già poter dire cosa può fare con Claude Code e con Codex: serve sapere se
-ci sono. `server.agents` è un elenco di due voci, sempre in questo ordine (`claude`, `codex`), ciascuna con
+Even before a session, the app must be able to say what it can do with Claude Code and with Codex: it needs to know
+whether they are there. `server.agents` is a list of two entries, always in this order (`claude`, `codex`), each with
 `found`.
 
-- `found: true`: il comando (`claude`, `codex`) è nel `PATH` del daemon o in una cartella dove di solito
-  finisce (`~/.local/bin`, `~/.claude/local`, `~/.npm-global/bin`, `~/.bun/bin`, `~/.volta/bin`,
-  `/opt/homebrew/bin`, `/usr/local/bin`; su Windows anche `%APPDATA%\npm`). Deve essere un file, non una
-  cartella.
-- `found: false` vuol dire **«non trovato lì»**, non «non installato»: uno strumento in un posto insolito
-  non si vede, e un daemon avviato da un'app (il Dock, il menu Start) spesso ha un `PATH` più corto di un
-  terminale. L'app lo scrive così e non dice mai «non installato».
-- Per sapere se c'è, il daemon guarda solo se il file c'è. (Dalla 1.11 lancia `claude --version`, una volta,
-  per la versione: vedi sotto.) La risposta
-  è tenuta 10 secondi e il daemon la riguarda da solo: se cambia (uno strumento installato mentre l'app è
-  aperta) l'albero viene mandato di nuovo, senza riconnettersi.
-- Lo stesso elenco di cartelle vale per `agentctl run` (pacchetto `internal/desk/agentpath`): ciò che il
-  daemon dice «trovato» è ciò che `agentctl run` sa avviare, anche se il `PATH` della finestra è corto.
-- Un daemon più vecchio della 1.4 non manda `agents`: l'app lo tratta come «non so».
+- `found: true`: the command (`claude`, `codex`) is in the daemon's `PATH` or in a folder where it usually
+  ends up (`~/.local/bin`, `~/.claude/local`, `~/.npm-global/bin`, `~/.bun/bin`, `~/.volta/bin`,
+  `/opt/homebrew/bin`, `/usr/local/bin`; on Windows also `%APPDATA%\npm`). It must be a file, not a
+  folder.
+- `found: false` means **"not found there"**, not "not installed": a tool in an unusual place
+  isn't seen, and a daemon started by an app (the Dock, the Start menu) often has a shorter `PATH` than a
+  terminal. The app words it that way and never says "not installed".
+- To know whether it is there, the daemon only checks whether the file exists. (Since 1.11 it runs `claude --version`, once,
+  for the version: see below.) The answer
+  is kept for 10 seconds and the daemon rechecks it by itself: if it changes (a tool installed while the app is
+  open) the tree is sent again, without reconnecting.
+- The same list of folders applies to `agentctl run` (package `internal/desk/agentpath`): what the
+  daemon calls "found" is what `agentctl run` can start, even if the window's `PATH` is short.
+- A daemon older than 1.4 doesn't send `agents`: the app treats it as "don't know".
 
-### Versione di Claude Code (1.11)
+### Claude Code version (1.11)
 
-Nidō dipende da parti **non documentate** di Claude Code (`claude agents --json`, l'elenco delle sessioni
-aperte, la casella, il formato dei transcript, i menu del terminale), e Claude Code cambia versione spesso.
-Il daemon dice quale versione vede e se è tra quelle **provate**, così l'app può avvisare che un problema
-può dipendere da lì. Tutti i campi sono opzionali e solo per Claude Code: Codex li lascia vuoti.
+Nidō depends on **undocumented** parts of Claude Code (`claude agents --json`, the list of open
+sessions, the inbox, the transcript format, the terminal menus), and Claude Code changes version often.
+The daemon says which version it sees and whether it is among the **tested** ones, so the app can warn that a problem
+may come from there. All fields are optional and only for Claude Code: Codex leaves them empty.
 
-| Campo | Cosa è |
+| Field | What it is |
 | --- | --- |
-| `Session.agentVersion` | La versione letta dal campo `version` delle righe del transcript della sessione (non documentato). Più affidabile del `claude` nel `PATH`: l'app desktop e il plugin VS Code usano un proprio binario. Assente se il transcript non la dice o non si legge. |
-| `Session.versionTested` | `"yes"` o `"no"`; assente se la versione è sconosciuta. |
-| `AgentInfo.version` | Quello che risponde `claude --version` (solo `harness: "claude"`, solo se trovato). Il daemon lo chiede una volta, con un limite di 3 secondi, quando trova lo strumento (all'avvio o quando compare), non a ogni richiesta. Assente se non risponde. |
-| `AgentInfo.versionTested` | Come sopra. |
-| `Server.claudeTested` | Le versioni provate, da mostrare: l'elenco («2.1.346, 2.1.352, 2.1.353») o, se è lungo, «prima–ultima». |
+| `Session.agentVersion` | The version read from the `version` field of the session's transcript lines (undocumented). More reliable than the `claude` in the `PATH`: the desktop app and the VS Code plugin use their own binary. Absent if the transcript doesn't say or can't be read. |
+| `Session.versionTested` | `"yes"` or `"no"`; absent if the version is unknown. |
+| `AgentInfo.version` | What `claude --version` answers (`harness: "claude"` only, only if found). The daemon asks once, with a 3-second limit, when it finds the tool (at startup or when it appears), not on every request. Absent if it doesn't answer. |
+| `AgentInfo.versionTested` | As above. |
+| `Server.claudeTested` | The tested versions, to show: the list ("2.1.346, 2.1.352, 2.1.353") or, if long, "first–last". |
 
-Regola: una versione è **provata** se è nell'elenco del daemon (`backend/internal/desk/claudeversions.go`),
-che contiene solo versioni con una prova reale scritta in [PRODUCT.md](PRODUCT.md) o nel
-[registro desktop](../desktop/README.md). Una versione più vecchia della minima provata o più nuova della
-massima è «non provata»; il confronto è semantico (major.minor.patch), non di stringhe. Nessun controllo online.
-Un daemon più vecchio della 1.11 non manda questi campi: l'app non mostra nulla.
+Rule: a version is **tested** if it is in the daemon's list (`backend/internal/desk/claudeversions.go`),
+which contains only versions with a real test written down in [PRODUCT.md](PRODUCT.md) or in the
+[desktop log](../desktop/README.md). A version older than the minimum tested or newer than the
+maximum is "untested"; the comparison is semantic (major.minor.patch), not of strings. No online check.
+A daemon older than 1.11 doesn't send these fields: the app shows nothing.
 
-### Storia degli eventi (`GET /desk/v1/history`, 1.5)
+### Event history (`GET /desk/v1/history`, 1.5)
 
-Gli eventi del journal (`JournalEvent`, sopra) che il daemon ha ancora, filtrati: per cercare «chi mi ha
-chiesto un permesso alle 14» senza riguardare la lista. **Sta solo in memoria**: il daemon non scrive
-nessun file di cronologia (decisione D-A, `docs/PLAN.md` §10), quindi «oggi» vuol dire **«da quando il
-daemon è acceso»** e un riavvio la azzera. Il daemon tiene gli ultimi 500 eventi: con molti eventi i più
-vecchi escono.
+The journal events (`JournalEvent`, above) that the daemon still has, filtered: to search "who asked
+me for a permission at 2 pm" without scrolling the list. **It lives only in memory**: the daemon writes
+no history file (decision D-A, `docs/PLAN.md` §10), so "today" means **"since the
+daemon has been on"** and a restart clears it. The daemon keeps the last 500 events: with many events the
+oldest drop out.
 
-Parametri (tutti facoltativi, in AND):
+Parameters (all optional, ANDed):
 
-| Parametro | Valore |
+| Parameter | Value |
 |---|---|
-| `since`, `until` | tempo RFC 3339; `since` incluso, `until` escluso |
-| `kind` | uno o più `kind` del journal, separati da virgola (`needs_you,task_done`) |
-| `session`, `node` | chiave della sessione, id del nodo |
-| `q` | testo libero, senza distinzione di maiuscole, cercato in `kind`, titolo, dettaglio, cartella, tipo di agente, ruolo, motivo e strumento dell'evento. Al massimo 200 byte |
-| `limit` | da 1 a 500, 100 se manca; con più risultati restano i **più recenti** |
+| `since`, `until` | RFC 3339 time; `since` inclusive, `until` exclusive |
+| `kind` | one or more journal `kind`s, comma-separated (`needs_you,task_done`) |
+| `session`, `node` | session key, node id |
+| `q` | free text, case-insensitive, searched in the event's `kind`, title, detail, folder, agent type, role, reason and tool. At most 200 bytes |
+| `limit` | from 1 to 500, 100 if missing; with more results the **most recent** remain |
 
-Risposta (`History`):
+Response (`History`):
 
 <!-- example: History -->
 ```json
@@ -358,7 +358,7 @@ Risposta (`History`):
   "events": [
     { "seq": 41, "at": "2026-12-10T14:34:41Z", "kind": "needs_you", "nodeId": "claude:3f1c/b72d",
       "sessionKey": "claude:3f1c", "harness": "claude", "folder": "checkout-api",
-      "agentType": "general-purpose", "role": "coder", "title": "scrivi il test",
+      "agentType": "general-purpose", "role": "coder", "title": "write the test",
       "reason": "permission", "detail": "npm test", "requestId": "pr_01", "tool": "Bash" }
   ],
   "total": 1,
@@ -368,72 +368,72 @@ Risposta (`History`):
 }
 ```
 
-- `events`: dal più vecchio; vuoto (`[]`), mai assente.
-- `total`: quanti eventi corrispondono, prima del `limit`.
-- `startedAt`: quando il daemon è partito. **L'app lo scrive** accanto alla storia («dalle 14:30»).
-- `firstSeq`: il `seq` del più vecchio evento ancora in memoria; `0` se non ne ha.
-- `complete`: `false` se degli eventi più vecchi sono usciti dalla memoria. Con `complete: true` la storia
-  è tutta, dall'avvio del daemon; con `false` è solo l'ultima parte e l'app deve dirlo.
-- Un daemon più vecchio della 1.5 risponde `404`: l'app tratta la storia come «non disponibile».
-- Un `kind` sconosciuto, un tempo non valido o un `limit` non numerico danno `400`.
+- `events`: oldest first; empty (`[]`), never absent.
+- `total`: how many events match, before `limit`.
+- `startedAt`: when the daemon started. **The app writes it** next to the history ("since 14:30").
+- `firstSeq`: the `seq` of the oldest event still in memory; `0` if there are none.
+- `complete`: `false` if older events have dropped out of memory. With `complete: true` the history
+  is whole, from the daemon's start; with `false` it is only the latest part and the app must say so.
+- A daemon older than 1.5 answers `404`: the app treats the history as "unavailable".
+- An unknown `kind`, an invalid time or a non-numeric `limit` give `400`.
 
-### Sessione avviata ma muta (`pendingRuns`, 1.3)
+### Session started but silent (`pendingRuns`, 1.3)
 
-Alla prima apertura di Claude Code in una cartella nuova, Claude chiede tema e fiducia **prima** di
-poter eseguire un hook: il daemon non sa niente della sessione e, senza altro, la pillola resterebbe
-muta. Per questo `agentctl run` si annuncia da sé: appena il programma è partito manda
-`POST /desk/v1/runs` sul socket unix e il daemon lo mette in `pendingRuns`.
+The first time Claude Code is opened in a new folder, Claude asks for theme and trust **before** it
+can run a hook: the daemon knows nothing about the session and, without something else, the pill would stay
+silent. That is why `agentctl run` announces itself: as soon as the program has started it sends
+`POST /desk/v1/runs` on the unix socket and the daemon puts it in `pendingRuns`.
 
 <!-- example: RunAnnounce -->
 ```json
-{ "run": "0123456789abcdef", "program": "claude", "cwd": "/home/user/dev/nuova-cartella" }
+{ "run": "0123456789abcdef", "program": "claude", "cwd": "/home/user/dev/new-folder" }
 ```
 
-- Una `PendingRun` (`id`, `program`, `cwd`, `folder`, `since`) **esce** dall'elenco al primo
-  `SessionStart` di quella run, oppure quando la run finisce (anche se la persona risponde «No,
-  esci»). Il `SessionEnd` di una sessione già partita non la rimette in elenco.
-- `program` è il solo nome del file (`claude`, `codex`), senza percorso; `cwd` è assoluto.
-- Il daemon **non** guarda lo schermo del programma e non sa cosa sta aspettando: dice solo che la run
-  esiste e non ha ancora parlato. Può essere la domanda su tema e fiducia, un avvio lento o gli hook
-  non installati.
-- **Quanto aspettare è dell'app:** la finestra tra l'avvio e il primo hook è di norma di uno o due
-  secondi, quindi l'app mostra l'avviso solo se `server.time − since` supera una soglia (8 s nella
-  prima versione; vedi `desktop/src/lib/desk/derive.ts`). Il testo dice che il programma non ha ancora
-  risposto e di guardare il terminale, non che chiede la fiducia.
-- Un daemon più vecchio della 1.3 non manda `pendingRuns`: l'app lo tratta come elenco vuoto.
-- Se il daemon non c'è quando la run parte, l'annuncio si perde in silenzio: la run funziona come
-  sempre e comparirà alla prima sessione. L'annuncio non ritarda mai l'avvio.
+- A `PendingRun` (`id`, `program`, `cwd`, `folder`, `since`) **leaves** the list at the first
+  `SessionStart` of that run, or when the run ends (even if the person answers "No,
+  exit"). The `SessionEnd` of a session that had already started doesn't put it back.
+- `program` is just the file name (`claude`, `codex`), without path; `cwd` is absolute.
+- The daemon **does not** look at the program's screen and doesn't know what it is waiting for: it only says that the run
+  exists and hasn't spoken yet. It may be the question about theme and trust, a slow start or hooks
+  not installed.
+- **How long to wait is up to the app:** the window between start and first hook is normally one or two
+  seconds, so the app shows the notice only if `server.time − since` exceeds a threshold (8 s in the
+  first version; see `desktop/src/lib/desk/derive.ts`). The text says the program hasn't
+  answered yet and to look at the terminal, not that it is asking for trust.
+- A daemon older than 1.3 doesn't send `pendingRuns`: the app treats it as an empty list.
+- If the daemon isn't there when the run starts, the announcement is silently lost: the run works as
+  always and will appear at the first session. The announcement never delays startup.
 
-### PermissionRequest e Decision
+### PermissionRequest and Decision
 
-Una richiesta è `open` finché non arriva una `Decision` o scade `expiresAt` (default 45 s, D5). Allo
-scadere il daemon non risponde all'hook e decide l'app con la sua finestra (`expired`). Se
-l'agente prosegue prima, perché l'utente ha risposto nell'app, diventa `answered_elsewhere`.
+A request is `open` until a `Decision` arrives or `expiresAt` passes (default 45 s, D5). On
+expiry the daemon doesn't answer the hook and the app decides with its window (`expired`). If
+the agent proceeds earlier, because the user answered in the app, it becomes `answered_elsewhere`.
 
 <!-- example: Decision -->
 ```json
-{ "decision": "deny", "message": "Non eseguire i test adesso", "by": "voice" }
+{ "decision": "deny", "message": "Don't run the tests now", "by": "voice" }
 ```
 
 ### JournalEvent
 
-Gli eventi da annunciare. Il daemon li deduplica: un solo `needs_you` per richiesta, anche se più
-hook la segnalano.
+The events to announce. The daemon deduplicates them: a single `needs_you` per request, even if several
+hooks report it.
 
-| `kind` | Quando | Campi in più |
+| `kind` | When | Extra fields |
 |---|---|---|
 | `subagent_started` | `SubagentStart` | — |
-| `subagent_done` | `SubagentStop` | `durationMs`, `costUsd` (del subagente), `costExact` |
-| `needs_you` | permesso, domanda, input o errore | `reason`, `detail`, `requestId` (se il deck può rispondere), `tool` (per un permesso: lo strumento che lo chiede) |
-| `permission_closed` | richiesta decisa, scaduta o risposta altrove | `reason` = il nuovo stato, `requestId`: **scarta gli annunci ancora in coda per quella richiesta** |
-| `attention_cleared` (1.2) | il nodo non ha più bisogno di te per il motivo annunciato da un `needs_you` **senza** `requestId` (una domanda o un permesso a cui hai risposto nello strumento, un input dato): arriva con il `PostToolUse` o il `PreToolUse` successivo, `UserPromptSubmit`, `Stop`, `SubagentStop` o `SessionEnd` | `reason` = il motivo chiuso (`question`, `permission` o `input`, mai `error`): **scarta gli annunci `needs_you` ancora in coda per quel nodo con quel `reason`**. Le richieste con `requestId` si chiudono sempre con `permission_closed` |
-| `task_done` | `Stop` del padre **senza subagenti in background** | `durationMs`, `costUsd` (della sessione intera), `costExact` |
+| `subagent_done` | `SubagentStop` | `durationMs`, `costUsd` (of the subagent), `costExact` |
+| `needs_you` | permission, question, input or error | `reason`, `detail`, `requestId` (if the deck can answer), `tool` (for a permission: the tool asking for it) |
+| `permission_closed` | request decided, expired or answered elsewhere | `reason` = the new state, `requestId`: **drop the announcements still queued for that request** |
+| `attention_cleared` (1.2) | the node no longer needs you for the reason announced by a `needs_you` **without** `requestId` (a question or permission you answered in the tool, an input given): it arrives with the next `PostToolUse` or `PreToolUse`, `UserPromptSubmit`, `Stop`, `SubagentStop` or `SessionEnd` | `reason` = the closed reason (`question`, `permission` or `input`, never `error`): **drop the `needs_you` announcements still queued for that node with that `reason`**. Requests with `requestId` always close with `permission_closed` |
+| `task_done` | parent `Stop` **with no subagents in the background** | `durationMs`, `costUsd` (of the whole session), `costExact` |
 | `session_ended` | `SessionEnd` | — |
 
-Un **errore** (`reason: "error"`) viene solo da `StopFailure`: il turno stesso è fallito (per esempio
-`model_not_found`). Uno strumento che fallisce (`PostToolUseFailure`: un file che non c'è, un comando
-che esce con 1) fa parte di un turno normale, perché l'agente legge l'errore e prosegue: il nodo resta
-`working` e non c'è né `attention` né `needs_you`. Provato con un `StopFailure` vero e fissato da
+An **error** (`reason: "error"`) comes only from `StopFailure`: the turn itself failed (for example
+`model_not_found`). A tool that fails (`PostToolUseFailure`: a missing file, a command
+that exits with 1) is part of a normal turn, because the agent reads the error and carries on: the node stays
+`working` and there is no `attention` nor `needs_you`. Tested with a real `StopFailure` and pinned by
 `TestToolFailureIsNotAnError`.
 
 <!-- example: JournalEvent -->
@@ -443,7 +443,7 @@ che esce con 1) fa parte di un turno normale, perché l'agente legge l'errore e 
   "nodeId": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10/a1f3c9e07b2d44e10",
   "sessionKey": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10", "harness": "claude",
   "folder": "checkout-api", "agentType": "Explore", "role": "explore",
-  "title": "mappa i percorsi di retry dei pagamenti", "durationMs": 11000, "costUsd": 0.077,
+  "title": "map the payment retry paths", "durationMs": 11000, "costUsd": 0.077,
   "costExact": true
 }
 ```
@@ -455,16 +455,16 @@ che esce con 1) fa parte di un turno normale, perché l'agente legge l'errore e 
   "nodeId": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10/b72d0c5a91e3f6a28",
   "sessionKey": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10", "harness": "claude",
   "folder": "checkout-api", "agentType": "general-purpose", "role": "coder",
-  "title": "scrivi il test di regressione per il refresh token",
+  "title": "write the regression test for the refresh token",
   "reason": "permission", "detail": "npm test -- src/auth/session.test.ts", "requestId": "pr_e376a4e6b72a",
   "tool": "Bash"
 }
 ```
 
-## 5. Focus e testo
+## 5. Focus and text
 
-Il **focus lo fa l'app**: subito dopo un clic è lei il processo in primo piano, quindi su Windows può
-cedere il foreground. Il daemon dice solo dove guardare.
+**The app does the focusing**: right after a click it is the foreground process, so on Windows it can
+hand over the foreground. The daemon only says where to look.
 
 <!-- example: FocusTarget -->
 ```json
@@ -475,18 +475,18 @@ cedere il foreground. Il daemon dice solo dove guardare.
 }
 ```
 
-`kind`: `claude-desktop` / `codex-desktop` (si attiva l'app, non la singola sessione), `terminal`
-(si risale `processChain` fino alla prima finestra), `unknown`. `deepLink` (per esempio
-`codex://threads/<id>`), quando c'è, si apre per primo.
+`kind`: `claude-desktop` / `codex-desktop` (the app is activated, not the single session), `terminal`
+(walk up `processChain` to the first window), `unknown`. `deepLink` (for example
+`codex://threads/<id>`), when present, is opened first.
 
-Su Windows Terminal ed editor tengono più finestre nello stesso processo. Con più finestre l'app sceglie
-dal titolo: quello della sessione (se nessun'altra aperta ha lo stesso), poi il nome della cartella come
-parte intera del titolo. Se non è sicura non porta avanti niente e lo dice. Per le app desktop di Claude e
-Codex porta avanti la finestra in cima: promette l'app, non la conversazione.
+On Windows, Terminal and editors keep several windows in the same process. With several windows the app chooses
+by title: the session's (if no other open one has the same), then the folder name as a
+whole part of the title. If it isn't sure it brings nothing forward and says so. For the Claude and
+Codex desktop apps it brings the topmost window forward: it promises the app, not the conversation.
 
 <!-- example: TextRequest -->
 ```json
-{ "text": "aggiungi anche il test per il logout", "submit": true }
+{ "text": "add the logout test too", "submit": true }
 ```
 
 <!-- example: TextResult -->
@@ -495,185 +495,185 @@ Codex porta avanti la finestra in cima: promette l'app, non la conversazione.
   "reason": "the deck can't send to this session yet: the app copies the text, you paste it" }
 ```
 
-Solo `sent` vuol dire che il testo è arrivato, una volta, alla sessione indicata. Con `fallback: check`
-(1.8) il testo è stato scritto nella casella ma la sessione non l'ha confermato: può ancora arrivare. L'app
-**non copia** nulla, tiene la bozza e chiede di guardare la sessione prima di reinviare. Con
-`fallback: clipboard` l'app **copia** il testo e lo dice ("copiato: incollalo tu nella sessione"),
-tenendo la bozza. Può offrire, come azione separata, di portare in primo piano la sessione, ma
-**non incolla e non preme Invio** nella finestra attiva: la finestra attiva potrebbe essere
-un'altra sessione (`AGENTS.md`, `docs/VOICE-PILOT.md`). Fino alla 1.0 il contratto diceva "copia,
-porta in primo piano e incolla": non vale più. Eccezione: un messaggio in attesa della fine del turno
-(«Invia quando finisce») non viene copiato, torna solo bozza.
+Only `sent` means the text arrived, once, at the indicated session. With `fallback: check`
+(1.8) the text was written to the inbox but the session didn't confirm it: it may still arrive. The app
+**copies** nothing, keeps the draft and asks you to look at the session before resending. With
+`fallback: clipboard` the app **copies** the text and says so ("copied: paste it into the session yourself"),
+keeping the draft. It may offer, as a separate action, to bring the session to the front, but
+**it does not paste or press Enter** in the active window: the active window could be
+another session (`AGENTS.md`, `docs/VOICE-PILOT.md`). Up to 1.0 the contract said "copy,
+bring to the front and paste": no longer. Exception: a message waiting for the end of the turn
+("Send when it finishes") is not copied, it just goes back to being a draft.
 
-Prima di inviare, `capabilities.send` dice quale delle due risposte aspettarsi; `fallback` resta
-possibile anche con `send: true` (per esempio se il terminale si chiude in quel momento). Se il nodo
-non c'è più (`404`), l'app tiene la bozza e chiede un nuovo destinatario.
+Before sending, `capabilities.send` says which of the two answers to expect; `fallback` remains
+possible even with `send: true` (for example if the terminal closes at that moment). If the node
+is gone (`404`), the app keeps the draft and asks for a new recipient.
 
-### Invio diretto: `agentctl run`
+### Direct send: `agentctl run`
 
-Per poter inviare da Nidō, avvia Claude con `agentctl run claude [argomenti]` al posto di `claude`:
-funziona come sempre; Nidō invia solo a quella sessione e solo finché è aperta.
+To be able to send from Nidō, start Claude with `agentctl run claude [arguments]` instead of `claude`:
+it works as always; Nidō sends only to that session and only while it is open.
 
-**Aprire una sessione già pronta.** `agentctl open-terminal [--cwd CARTELLA] [--] [claude [argomenti]]`
-apre una **nuova** finestra del terminale nella cartella (di default quella corrente) con dentro
-`agentctl run claude [argomenti]`, e torna subito senza aspettare la sessione. Il programma, se non
-lo indichi, è `claude`. È il comando che usa il «+» di Nidō (`open_session` nel core Tauri).
+**Opening a session ready to go.** `agentctl open-terminal [--cwd FOLDER] [--] [claude [arguments]]`
+opens a **new** terminal window in the folder (by default the current one) with
+`agentctl run claude [arguments]` inside, and returns right away without waiting for the session. The program, if you
+don't name one, is `claude`. It is the command Nidō's "+" uses (`open_session` in the Tauri core).
 
-| Sistema | Finestra |
+| System | Window |
 |---|---|
-| macOS | Terminal: si apre uno script `.command` temporaneo (0700, nella cartella privata `<cartella dati>/launch`) che si cancella da solo. Non servono AppleScript né i permessi di Accessibilità |
-| Windows | Windows Terminal (`wt.exe -w new new-tab`) se c'è, altrimenti una nuova console |
-| Linux | `x-terminal-emulator -e`, se c'è (best effort) |
+| macOS | Terminal: a temporary `.command` script is opened (0700, in the private folder `<data dir>/launch`) and deletes itself. No AppleScript or Accessibility permissions needed |
+| Windows | Windows Terminal (`wt.exe -w new new-tab`) if present, otherwise a new console |
+| Linux | `x-terminal-emulator -e`, if present (best effort) |
 
-La cartella e gli argomenti non passano mai per la shell, Terminal, `wt.exe` o `cmd.exe`: vengono
-scritti in un file privato (`<cartella dati>/launch/<id>.json`, 0600), e la finestra esegue solo
-`agentctl run --launch <id>`. Quel comando legge il file una volta sola, lo cancella e rifiuta un
-file più vecchio di 2 minuti. Una cartella con virgolette, `;` o `&` nel nome resta un nome.
-`--print` mostra in JSON cosa verrebbe aperto, senza aprire niente. Codice d'uscita 0: la finestra è
-stata chiesta al sistema; diverso da 0: non si è aperto niente, il motivo è su stderr.
+The folder and the arguments never go through the shell, Terminal, `wt.exe` or `cmd.exe`: they are
+written to a private file (`<data dir>/launch/<id>.json`, 0600), and the window runs only
+`agentctl run --launch <id>`. That command reads the file once, deletes it and refuses a
+file older than 2 minutes. A folder with quotes, `;` or `&` in its name stays a name.
+`--print` shows in JSON what would be opened, without opening anything. Exit code 0: the window was
+requested from the system; non-zero: nothing was opened, the reason is on stderr.
 
-**Claude scritto a mano: `agentctl install-shell`.** Una sessione è inviabile solo se il suo terminale è di
-`agentctl run`. Perché lo siano anche i `claude` scritti a mano, una volta sola:
+**Claude typed by hand: `agentctl install-shell`.** A session can receive text only if its terminal belongs to
+`agentctl run`. For hand-typed `claude`s to qualify too, once:
 
 ```sh
-agentctl install-shell            # mostra la modifica e chiede conferma; --dry-run la mostra soltanto
-agentctl uninstall-shell          # la toglie
+agentctl install-shell            # shows the change and asks for confirmation; --dry-run only shows it
+agentctl uninstall-shell          # removes it
 ```
 
-Aggiunge al file di avvio della shell (`zsh`: `~/.zshrc`, o `$ZDOTDIR/.zshrc`; `bash`: `~/.bashrc`, su macOS
-il primo tra `~/.bash_profile`, `~/.bash_login`, `~/.profile`) un blocco segnato con la funzione `claude`,
-dopo una copia di sicurezza del file. Valgono i terminali aperti dopo; una sessione già aperta non cambia.
+It adds to the shell's startup file (`zsh`: `~/.zshrc`, or `$ZDOTDIR/.zshrc`; `bash`: `~/.bashrc`, on macOS
+the first of `~/.bash_profile`, `~/.bash_login`, `~/.profile`) a marked block with the `claude` function,
+after a backup copy of the file. It applies to terminals opened afterwards; an already open session doesn't change.
 
-- In una pipe o in uno script `claude` resta `claude`. Se `agentctl` sparisce (app spostata o tolta), anche.
-- Se il file definisce già `claude` (un alias o una funzione), il comando non scrive niente e lo dice.
-- `agentctl run claude -p` (o `--print`) non crea il terminale finto: in quella modalità Claude non legge
-  tasti, un messaggio andrebbe perso.
-- `command claude` avvia Claude senza Nidō, per una volta.
+- In a pipe or a script `claude` stays `claude`. If `agentctl` disappears (app moved or removed), too.
+- If the file already defines `claude` (an alias or a function), the command writes nothing and says so.
+- `agentctl run claude -p` (or `--print`) doesn't create the fake terminal: in that mode Claude doesn't read
+  keys, a message would be lost.
+- `command claude` starts Claude without Nidō, once.
 
-**Windows.** Il comando non scrive il profilo di PowerShell. Se vuoi, aggiungi tu la funzione
-(`notepad $PROFILE`); `agentctl` deve essere nel `PATH`, altrimenti scrivi il percorso completo.
+**Windows.** The command doesn't write the PowerShell profile. If you want, add the function yourself
+(`notepad $PROFILE`); `agentctl` must be in the `PATH`, otherwise write the full path.
 
 ```powershell
 function claude { agentctl run claude @args }
-# per lanciare claude senza Nidō una volta: & (Get-Command claude -CommandType Application)[0]
+# to launch claude without Nidō once: & (Get-Command claude -CommandType Application)[0]
 ```
 
-Con i criteri di esecuzione predefiniti di Windows (`Restricted`; si leggono con `Get-ExecutionPolicy`)
-PowerShell **non carica il profilo**: all'apertura risponde che l'esecuzione di script è disabilitata,
-`claude` parte senza Nidō e la sessione resta «solo copia». Nidō non cambia questo criterio. Senza
-cambiarlo:
+With the default Windows execution policy (`Restricted`; read it with `Get-ExecutionPolicy`)
+PowerShell **doesn't load the profile**: on opening it answers that running scripts is disabled,
+`claude` starts without Nidō and the session stays "copy only". Nidō doesn't change this policy. Without
+changing it:
 
-- apri la sessione dal **+** di Nidō;
-- oppure, in PowerShell, scrivi `agentctl run claude` (con il percorso completo se non è nel `PATH`):
-  è un programma, non uno script, e non passa dal profilo.
+- open the session from Nidō's **+**;
+- or, in PowerShell, type `agentctl run claude` (with the full path if it isn't in the `PATH`):
+  it is a program, not a script, and doesn't go through the profile.
 
-Se preferisci il profilo, il criterio si allarga per il solo utente con
-`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. È una scelta di sicurezza tua: da quel momento
-girano gli script scritti sul computer, non solo questo. Su un PC di lavoro il criterio può essere
-imposto dall'azienda, e il comando allora non ha effetto.
+If you prefer the profile, the policy can be loosened for your user only with
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. It is your security choice: from then on
+scripts written on the computer run, not just this one. On a work PC the policy may be
+imposed by the company, and then the command has no effect.
 
-**Una sessione già aperta senza `agentctl run`** riceve il testo nella sua casella (sotto). Per mandarle
-anche comandi e opzioni si chiude (`/exit`) e si riprende con `agentctl run claude --resume <id>`, che
-continua la stessa conversazione: l'app mostra il comando, con il percorso di `server.agentctl`, quando
-`sendBlock` è `not_run` (vedi le
-[strade provate](../desktop/README.md#invio-a-una-sessione-già-aperta-le-strade-su-macos-26)).
+**A session already open without `agentctl run`** receives text in its inbox (below). To send it
+commands and options too, close it (`/exit`) and resume it with `agentctl run claude --resume <id>`, which
+continues the same conversation: the app shows the command, with the `server.agentctl` path, when
+`sendBlock` is `not_run` (see the
+[approaches tried](../desktop/README.md)).
 
-**Di chi è la run.** Il programma avviato riceve l'id della run nell'ambiente, e lo ereditano anche i processi
-che lancia: un `claude -p` eseguito da Claude nello strumento Bash manderebbe lo stesso id con un'altra
-sessione, e il messaggio per quella finirebbe nel terminale sbagliato. Per questo `agentctl hook`, al
-`SessionStart`, controlla che la catena di processi porti al programma della run senza passare da un'altra
-shell, e solo allora manda `X-Desk-Run`. Se non riesce a controllare, non lo manda: la sessione resta «solo
-copia».
+**Whose run it is.** The started program receives the run id in its environment, and the processes it launches
+inherit it too: a `claude -p` run by Claude in the Bash tool would send the same id with another
+session, and the message for that one would end up in the wrong terminal. That is why `agentctl hook`, at
+`SessionStart`, checks that the process chain leads to the run's program without going through another
+shell, and only then sends `X-Desk-Run`. If it can't check, it doesn't send it: the session stays "copy
+only".
 
-**Riavvio del daemon.** Ogni run ricorda la sessione che il suo hook le ha detto. Un daemon che parte le
-interroga e le ricollega; la sessione ricompare al suo primo hook e torna inviabile dopo il primo
-`UserPromptSubmit` o `Stop` (prima `sendBlock: restarted`): mentre il daemon non c'era si può essere aperta
-una finestra di permesso che lui non ha visto. Le run avviate con un `agentctl` più vecchio non lo sanno dire.
+**Daemon restart.** Each run remembers the session its hook told it. A starting daemon asks them
+and reconnects them; the session reappears at its first hook and becomes sendable again after the first
+`UserPromptSubmit` or `Stop` (before that `sendBlock: restarted`): while the daemon was away a
+permission window may have opened that it didn't see. Runs started with an older `agentctl` can't say it.
 
-Il testo arriva come un incolla (bracketed paste) seguito da un solo Invio se `submit` è `true`.
-Risponde `fallback` (l'app copia il testo e tiene la bozza), con il motivo in `reason`, quando:
+The text arrives as a paste (bracketed paste) followed by a single Enter if `submit` is `true`.
+It answers `fallback` (the app copies the text and keeps the draft), with the reason in `reason`, when:
 
-- la sessione non è stata avviata con `agentctl run` (o il suo hook `SessionStart` non è arrivato);
-- il terminale di `agentctl run` è stato chiuso, o non risponde;
-- la stessa sessione è aperta in due `agentctl run`, o un secondo terminale si sta ancora collegando:
-  non si sa in quale scrivere;
-- la sessione è finita;
-- il daemon è ripartito e la sessione non ha ancora avuto un prompt o un turno finito;
-- nella sessione aspetta un'approvazione di uno strumento o una domanda (anche se l'attesa di Nidō
-  è scaduta e la finestra è ancora nel terminale): il testo potrebbe rispondere al posto tuo. Si
-  risponde prima, poi si invia. L'attesa di un input (`input`) o un errore non bloccano;
-- il nodo è un subagente: si invia all'agente principale;
-- il testo contiene caratteri di controllo (ESC e simili; sono ammessi solo a capo e tab);
-- il testo ha più righe ma la sessione non ha attivato l'incolla (bracketed paste);
-- il testo è stato consegnato ma la conferma non è arrivata: il daemon non riprova, controlla la
-  sessione prima di reinviare.
+- the session wasn't started with `agentctl run` (or its `SessionStart` hook didn't arrive);
+- the `agentctl run` terminal was closed, or doesn't respond;
+- the same session is open in two `agentctl run`s, or a second terminal is still connecting:
+  it isn't known which to write to;
+- the session has ended;
+- the daemon restarted and the session hasn't had a prompt or a finished turn yet;
+- in the session a tool approval or a question is pending (even if Nidō's wait
+  has expired and the window is still in the terminal): the text could answer in your place. You
+  answer first, then send. Waiting for input (`input`) or an error doesn't block;
+- the node is a subagent: you send to the main agent;
+- the text contains control characters (ESC and the like; only newline and tab are allowed);
+- the text has several lines but the session hasn't enabled bracketed paste;
+- the text was delivered but no confirmation arrived: the daemon doesn't retry, check the
+  session before resending.
 
-### Invio nella casella della sessione (1.8)
+### Sending to the session's inbox (1.8)
 
-Una sessione Claude Code che nessun `agentctl run` tiene si raggiunge attraverso la casella che apre da sola
-([cross-session messaging](https://code.claude.com/docs/en/cross-session-messaging)): un socket per sessione.
-Il daemon non digita nel terminale e non porta finestre davanti. Il percorso del socket è letto in
-`<config di Claude>/sessions/<pid>.json`: **il formato di quel file non è documentato**. Se manca o cambia, la
-sessione non risulta raggiungibile e resta «solo copia».
+A Claude Code session that no `agentctl run` holds is reached through the inbox it opens by itself
+([cross-session messaging](https://code.claude.com/docs/en/cross-session-messaging)): one socket per session.
+The daemon doesn't type in the terminal and doesn't bring windows forward. The socket path is read from
+`<Claude config>/sessions/<pid>.json`: **that file's format is undocumented**. If it is missing or changes, the
+session isn't reachable and stays "copy only".
 
-- La casella vale solo se il file di una **sola** sessione viva ha quell'id, il processo c'è e il socket è di
-  chi usa il daemon.
-- La riga scritta è `{"type":"user","message":{"role":"user","content":"…"}}`.
-- `sent` solo dopo che il transcript della sessione registra il messaggio in coda (entro 5 s). Altrimenti
+- The inbox counts only if the file of a **single** live session has that id, the process exists and the socket belongs to
+  whoever uses the daemon.
+- The line written is `{"type":"user","message":{"role":"user","content":"…"}}`.
+- `sent` only after the session's transcript records the queued message (within 5 s). Otherwise
   `fallback: check`.
-- Claude lo legge come messaggio **di un'altra sessione, non della persona**: non vale come consenso e non
-  approva permessi. Le approvazioni restano sugli hook.
-- Un comando `/…` arriva come testo e non viene eseguito: il daemon risponde `fallback` e non lo scrive.
-  `choose` è `false`. Comandi e opzioni richiedono `agentctl run`.
-- `submit: false` non esiste per la casella: `fallback`.
-- Se l'ultima modalità nota della sessione è `bypassPermissions`, `send` è `false` (`sendBlock: bypass`).
-- **Windows**: secondo la documentazione di Claude Code (v2.1.234 o successiva) la casella è una named pipe per
-  sessione, che chiude ogni connessione la cui **prima riga** non sia `{"type":"auth","token":"…"}`. La chiave
-  (`CLAUDE_CODE_MESSAGING_TOKEN`, con il percorso `CLAUDE_CODE_MESSAGING_SOCKET`) è data **solo agli hook e ai
-  comandi Bash della sessione**, non al file `sessions/<pid>.json`. Per questo il daemon scrive su Windows solo
-  nelle sessioni il cui hook (`agentctl hook`, un figlio della sessione) gli ha consegnato socket e chiave
-  sul socket unix locale (intestazioni `X-Desk-Inbox-Socket` e `X-Desk-Inbox-Token`, solo Claude, mai sul
-  listener loopback degli hook http). La chiave resta **solo in memoria** del daemon: non è scritta, né nei log,
-  né nel diario, né in nessuna risposta dell'API. Conta solo se è arrivata dopo l'avvio della sessione
-  (una sessione ripresa ha pipe e chiave nuove), il percorso deve essere una pipe locale (`\\.\pipe\…`), e dopo
-  l'invio vale la stessa regola degli altri sistemi: `sent` solo se il transcript registra il messaggio. Una
-  sessione aperta prima dell'installazione degli hook, o che non ne ha ancora eseguito uno dopo un riavvio del
-  daemon, resta «solo copia» fino al suo prossimo hook. Il contratto non cambia (`sendVia: inbox`).
-  **Stato: provato solo con test Go su Linux (un socket unix fa la parte della pipe) e compilato per Windows; il
-  formato reale del file, del nome della pipe e della riga di autenticazione su Windows 11 non è provato.**
-  Passi per la prova: [windows-prove.md](windows-prove.md), prova 19.
-  **Codex**: non ha una casella.
+- Claude reads it as a message **from another session, not from the person**: it doesn't count as consent and doesn't
+  approve permissions. Approvals stay on the hooks.
+- A `/…` command arrives as text and isn't executed: the daemon answers `fallback` and doesn't write it.
+  `choose` is `false`. Commands and options require `agentctl run`.
+- `submit: false` doesn't exist for the inbox: `fallback`.
+- If the session's last known mode is `bypassPermissions`, `send` is `false` (`sendBlock: bypass`).
+- **Windows**: according to the Claude Code documentation (v2.1.234 or later) the inbox is a named pipe per
+  session, which closes every connection whose **first line** isn't `{"type":"auth","token":"…"}`. The key
+  (`CLAUDE_CODE_MESSAGING_TOKEN`, with the path `CLAUDE_CODE_MESSAGING_SOCKET`) is given **only to the hooks and to the
+  Bash commands of the session**, not to the `sessions/<pid>.json` file. So on Windows the daemon writes only
+  to sessions whose hook (`agentctl hook`, a child of the session) handed it socket and key
+  on the local unix socket (headers `X-Desk-Inbox-Socket` and `X-Desk-Inbox-Token`, Claude only, never on the
+  http hooks' loopback listener). The key stays **only in memory** in the daemon: it isn't written, neither to logs,
+  nor to the journal, nor in any API response. It counts only if it arrived after the session started
+  (a resumed session has a new pipe and key), the path must be a local pipe (`\\.\pipe\…`), and after
+  sending the same rule as on other systems applies: `sent` only if the transcript records the message. A
+  session opened before the hooks were installed, or that hasn't run one since a daemon
+  restart, stays "copy only" until its next hook. The contract doesn't change (`sendVia: inbox`).
+  **Status: tested only with Go tests on Linux (a unix socket plays the pipe) and compiled for Windows; the
+  real format of the file, the pipe name and the authentication line on Windows 11 is not tested.**
+  Steps for the test: [windows-prove.md](windows-prove.md), test 19.
+  **Codex**: has no inbox.
 
-Sicurezza: la casella la apre Claude Code, non Nidō, e chi gira con lo stesso utente può già scriverci. Nidō
-non apre niente verso la rete: `POST …/text` esiste solo sul socket locale del daemon.
+Security: the inbox is opened by Claude Code, not Nidō, and whoever runs as the same user can already write to it. Nidō
+opens nothing to the network: `POST …/text` exists only on the daemon's local socket.
 
-### Rispondere a una domanda (`POST …/choice`, 1.6)
+### Answering a question (`POST …/choice`, 1.6)
 
-Una domanda con opzioni (`attention.kind: "question"`, `attention.title` la domanda, `attention.detail` **una riga
-per opzione**, «etichetta — descrizione», con un a capo dentro un'opzione reso uno spazio e un'opzione vuota
-resa «(no text)») si può risolvere nello strumento. Con `capabilities.choose` l'app preme l'opzione **al clic,
-senza una seconda conferma** (D-B del [piano 0.4](PLAN.md), deciso il 19 dicembre 2026). Con
-`capabilities.chooseText` (1.10) manda anche la risposta scritta dalla persona. Senza, mostra le opzioni e dice di
-rispondere nello strumento.
+A question with options (`attention.kind: "question"`, `attention.title` the question, `attention.detail` **one line
+per option**, "label — description", with a newline inside an option turned into a space and an empty option
+rendered "(no text)") can be settled in the tool. With `capabilities.choose` the app presses the option **on click,
+without a second confirmation** (D-B of the [0.4 plan](PLAN.md), decided on 19 December 2026). With
+`capabilities.chooseText` (1.10) it also sends the answer the person wrote. Without it, it shows the options and says to
+answer in the tool.
 
-`ChoiceRequest`: `question` è la domanda come la persona l'ha vista (`attention.title`), `detail` sono le opzioni
-come le ha viste (`attention.detail`: con le stesse opzioni in un altro ordine non si preme nulla). Poi **uno
-solo** fra:
+`ChoiceRequest`: `question` is the question as the person saw it (`attention.title`), `detail` is the options
+as they saw them (`attention.detail`: with the same options in another order nothing is pressed). Then **only
+one** of:
 
-- `option`, il numero da 1 a 9 della riga di `attention.detail`, lo stesso numero del dialogo dello strumento;
-- `text` (1.10), da 1 a 4000 byte, senza caratteri di controllo (a capo e tabulazioni sì).
+- `option`, the number from 1 to 9 of the line in `attention.detail`, the same number as in the tool's dialog;
+- `text` (1.10), from 1 to 4000 bytes, without control characters (newlines and tabs allowed).
 
-Si risponde solo a **una domanda con una risposta**: per un modulo (più domande) o una domanda a scelta multipla il
-daemon non preme nulla e `capabilities.choose` resta `false`.
+Only **a question with one answer** is answered: for a form (several questions) or a multiple-choice question the
+daemon presses nothing and `capabilities.choose` stays `false`.
 
 <!-- example: ChoiceRequest -->
 ```json
-{ "question": "quale stile di test preferisci?", "detail": "Tabellare — un solo test con tanti casi\nUn test per caso", "option": 2 }
+{ "question": "which test style do you prefer?", "detail": "Table-driven — one test with many cases\nOne test per case", "option": 2 }
 ```
 
 <!-- example: ChoiceRequest -->
 ```json
-{ "question": "quale stile di test preferisci?", "detail": "Tabellare — un solo test con tanti casi\nUn test per caso", "text": "Niente test, solo una prova a mano" }
+{ "question": "which test style do you prefer?", "detail": "Table-driven — one test with many cases\nOne test per case", "text": "No tests, just a manual check" }
 ```
 
 <!-- example: ChoiceResult -->
@@ -681,124 +681,124 @@ daemon non preme nulla e `capabilities.choose` resta `false`.
 { "status": "not_sent", "reason": "the question changed: look at it again" }
 ```
 
-**Cosa scrive il daemon** (tramite `agentctl run`):
+**What the daemon writes** (through `agentctl run`):
 
-- con `option`, **un solo tasto**, la cifra, senza Invio e senza incolla (operazione `choose`);
-- con `text`, l'operazione `reply`: un incolla di prova, che porta il cursore nel campo libero da qualunque riga;
-  i tasti che svuotano il campo (ctrl+k e ctrl+u), perché può contenere una bozza lasciata nel terminale; il testo
-  come incolla (bracketed paste); un solo Invio. Dopo ogni incolla il programma deve ridisegnare: se non lo fa,
-  non si scrive altro e **Invio non viene premuto**. Non si usa la cifra del campo libero: su un campo già pieno
-  invierebbe subito quello che contiene.
+- with `option`, **a single key**, the digit, with no Enter and no paste (`choose` operation);
+- with `text`, the `reply` operation: a test paste, which moves the cursor to the free field from any row;
+  the keys that clear the field (ctrl+k and ctrl+u), because it may contain a draft left in the terminal; the text
+  as a paste (bracketed paste); a single Enter. After every paste the program must redraw: if it doesn't,
+  nothing else is written and **Enter is not pressed**. The free field's digit isn't used: on an already filled field
+  it would immediately submit what it contains.
 
-**Ogni dubbio è un `not_sent`** (la stessa cifra in un dialogo di permesso approva uno strumento, e un testo con
-Invio fuori dal dialogo sarebbe un messaggio nuovo):
+**Any doubt is a `not_sent`** (the same digit in a permission dialog approves a tool, and a text with
+Enter outside the dialog would be a new message):
 
-- il nodo non fa più una domanda, o la domanda o le opzioni sono diverse da quelle viste;
-- il **log della sessione** (transcript) ha già il risultato di quella domanda: è il caso di Esc nel terminale, che
-  non chiama nessun hook e lascia la domanda nell'albero fino al turno dopo. Per `text` il log deve anche mostrare
-  la domanda: se non si legge, non si scrive;
-- a quella domanda è già partita una risposta da Nidō (un doppio clic non preme due volte). Se l'invio è fallito
-  senza inviare niente, si può riprovare;
-- `option` non è una riga dell'elenco, o la domanda non ha opzioni (le domande con più parti arrivano come
-  `kind: input`, senza opzioni: si rispondono nello strumento);
-- `text` con opzioni che hanno un'anteprima (il dialogo è diverso) o con un `agentctl run` aperto da una versione
-  precedente alla 1.10;
-- nella sessione c'è un'approvazione di uno strumento aperta, o aspetta un altro nodo oltre a questo;
-- la sessione non è di `agentctl run`, ha due terminali, o è finita.
+- the node no longer asks a question, or the question or options differ from those seen;
+- the **session log** (transcript) already has that question's result: it is the case of Esc in the terminal, which
+  calls no hook and leaves the question in the tree until the next turn. For `text` the log must also show
+  the question: if it can't be read, nothing is written;
+- an answer to that question has already been sent from Nidō (a double click doesn't press twice). If sending failed
+  without sending anything, you can retry;
+- `option` isn't a line of the list, or the question has no options (multi-part questions arrive as
+  `kind: input`, without options: they are answered in the tool);
+- `text` with options that have a preview (the dialog is different) or with an `agentctl run` opened by a version
+  before 1.10;
+- a tool approval is open in the session, or another node besides this one is waiting;
+- the session isn't an `agentctl run` one, has two terminals, or has ended.
 
-Solo `sent` vuol dire che i tasti sono arrivati, una volta. Non vuol dire che la domanda abbia avuto la risposta:
-quella si vede quando lo strumento la riporta (l'attenzione sparisce dall'albero). L'app tiene il testo scritto
-finché non è `sent`, anche se la domanda cambia o sparisce. Provato con Claude Code vero: la cifra da sola sceglie
-l'opzione (Linux 2.1.352 e macOS 2.1.353); il testo libero, anche su più righe e con una bozza già nel campo,
-arriva com'è scritto (macOS 2.1.353). **Non provato su Windows.** Un daemon più vecchio della 1.6 risponde `404` o
-`405`; uno più vecchio della 1.10 risponde `400` a `text`, e l'app non lo offre perché manca `chooseText`.
+Only `sent` means the keys arrived, once. It doesn't mean the question got the answer:
+you see that when the tool reports it (the attention disappears from the tree). The app keeps the written text
+until it is `sent`, even if the question changes or disappears. Tested with real Claude Code: the digit alone picks
+the option (Linux 2.1.352 and macOS 2.1.353); free text, even over several lines and with a draft already in the field,
+arrives as written (macOS 2.1.353). **Not tested on Windows.** A daemon older than 1.6 answers `404` or
+`405`; one older than 1.10 answers `400` to `text`, and the app doesn't offer it because `chooseText` is missing.
 
 ### Answer (1.1)
 
-L'ultima risposta finale del nodo, **intera**, per leggerla ad alta voce o mostrarla. `lastMessage`
-nel `Tree` resta un'anteprima di al massimo 1000 caratteri.
+The node's last final answer, **whole**, to read aloud or show. `lastMessage`
+in the `Tree` remains a preview of at most 1000 characters.
 
 <!-- example: Answer -->
 ```json
 {
   "nodeId": "claude:3f1c2b9e-0d4a-4c7e-9b1a-6a2f5e8d7c10",
-  "text": "## Fatto\n\nIl controllo del token ora avviene dopo il login. Test e review ok.",
-  "plain": "Fatto\nIl controllo del token ora avviene dopo il login. Test e review ok.",
+  "text": "## Done\n\nThe token check now happens after login. Tests and review ok.",
+  "plain": "Done\nThe token check now happens after login. Tests and review ok.",
   "complete": true, "source": "hook", "at": "2026-12-10T14:35:40Z"
 }
 ```
 
-- `text` è com'è stata scritta (markdown), con i segreti oscurati; `plain` è la stessa senza
-  recinti di codice, righe di separazione, righe di tabella e `#` dei titoli: è quella da leggere.
-- `source`: `hook` (il messaggio finale di `Stop` o `SubagentStop`, intero), `transcript` (letto dal
-  transcript; riservato, oggi non usato), `preview` (si conosce solo `lastMessage`), `none` (nessuna
-  risposta ancora: `text` è vuoto).
-- `complete: false` se il testo è stato tagliato a 64 KiB o se è solo un'anteprima. In quel caso la
-  voce lo dice ("ho solo un'anteprima").
+- `text` is as written (markdown), with secrets masked; `plain` is the same without
+  code fences, separator lines, table rows and heading `#`: it is the one to read.
+- `source`: `hook` (the final message of `Stop` or `SubagentStop`, whole), `transcript` (read from the
+  transcript; reserved, not used today), `preview` (only `lastMessage` is known), `none` (no
+  answer yet: `text` is empty).
+- `complete: false` if the text was cut at 64 KiB or is only a preview. In that case the
+  voice says so ("I only have a preview").
 
-### Diagnosi (`agentctl desk-diagnose`)
+### Diagnosis (`agentctl desk-diagnose`)
 
-Non fa parte del contratto: è un comando di sola lettura per capire **come Nidō interpreta** le
-sessioni di un computer. Non scrive impostazioni, non installa hook, non manda nulla alle sessioni e
-non apre porte. Usa solo `GET /desk/v1/tree`, `GET /desk/v1/history` e `POST …/focus-target` (che
-risponde con la catena di processi e non porta nulla in primo piano). `focus-target` segna anche la
-sessione come vista, e una sessione `completed` tornerebbe `idle`: per queste il comando non lo chiede.
+It isn't part of the contract: it is a read-only command to understand **how Nidō interprets** the
+sessions of a computer. It writes no settings, installs no hooks, sends nothing to sessions and
+opens no ports. It uses only `GET /desk/v1/tree`, `GET /desk/v1/history` and `POST …/focus-target` (which
+answers with the process chain and brings nothing to the front). `focus-target` also marks the
+session as seen, and a `completed` session would go back to `idle`: for those the command doesn't ask.
 
 ```sh
 agentctl desk-diagnose [--out FILE] [--json] [--history 50] [--socket PATH]
 ```
 
-Senza `--out` stampa su stdout; `--json` dà la versione strutturata. Sezioni: sistema, Claude Code
-(percorso e `claude --version`), hook (settings globali e di progetto), daemon (contratto e, per ogni
-sessione: harness, `surface`, `tracking`, stato, `capabilities`, `sendVia`, `sendBlock`, focus-target),
-processi `claude` con i genitori, ultimi eventi della cronologia. Una sezione che non si riesce a
-leggere dice «non disponibile: motivo»; senza daemon il comando riesce lo stesso.
+Without `--out` it prints to stdout; `--json` gives the structured version. Sections: system, Claude Code
+(path and `claude --version`), hooks (global and project settings), daemon (contract and, for each
+session: harness, `surface`, `tracking`, state, `capabilities`, `sendVia`, `sendBlock`, focus-target),
+`claude` processes with their parents, last history events. A section that can't be
+read says "unavailable: reason"; without a daemon the command still succeeds.
 
-Cosa non contiene: testo di prompt o risposte, transcript, token degli hook, variabili d'ambiente.
-I titoli delle sessioni diventano un hash breve; nei percorsi la cartella utente è `~` (o
-`%USERPROFILE%` su Windows) e il nome utente è `<utente>`; della cronologia restano tipo, sessione,
-ora e harness.
+What it doesn't contain: prompt or answer text, transcripts, hook tokens, environment variables.
+Session titles become a short hash; in paths the user folder is `~` (or
+`%USERPROFILE%` on Windows) and the user name is `<user>`; of the history only type, session,
+time and harness remain.
 
-## 6. Daemon finto
+## 6. Mock daemon
 
 ```sh
 cd backend && go build -o agentctl ./cmd/nido/agentctl
-./agentctl desk-mock                      # socket: <tmp>/nido-mock.sock e http://127.0.0.1:7351
-./agentctl desk-mock --speed 4            # lo scenario quattro volte più veloce
-./agentctl desk-mock --focus-pid 12345    # un processo vero in testa al focus-target del terminale
-./agentctl desk-mock --no-codex           # Codex «non trovato» (`server.agents`)
-./agentctl desk-mock --no-hooks           # nessun hook installato e nessuna sessione; POST /hooks/v1/install li «installa» (non scrive nulla)
-./agentctl desk-mock --question           # in più, una sessione di terminale con una domanda che resta aperta
-./agentctl desk-mock --silent-run         # in più, una run avviata da 20 s che non ha ancora parlato (`pendingRuns`)
-./agentctl desk-mock --loop               # in più, una sessione che ripete un comando che fallisce (`repeat`): da 3 a 8 volte, poi una modifica e da capo
+./agentctl desk-mock                      # socket: <tmp>/nido-mock.sock and http://127.0.0.1:7351
+./agentctl desk-mock --speed 4            # the scenario four times faster
+./agentctl desk-mock --focus-pid 12345    # a real process at the head of the terminal focus-target
+./agentctl desk-mock --no-codex           # Codex "not found" (`server.agents`)
+./agentctl desk-mock --no-hooks           # no hooks installed and no session; POST /hooks/v1/install "installs" them (writes nothing)
+./agentctl desk-mock --question           # in addition, a terminal session with a question that stays open
+./agentctl desk-mock --silent-run         # in addition, a run started 20 s ago that hasn't spoken yet (`pendingRuns`)
+./agentctl desk-mock --loop               # in addition, a session that repeats a failing command (`repeat`): 3 to 8 times, then an edit and start over
 curl --unix-socket /tmp/nido-mock.sock http://x/desk/v1/tree
 ```
 
-Lo scenario si ripete ogni circa 75 s (a velocità 1):
+The scenario repeats about every 75 s (at speed 1):
 
-1. una sessione Claude (app desktop) parte; il padre lavora;
-2. a 3, 4 e 6 s partono tre subagenti: `Explore` (explore), `general-purpose` (coder) e
+1. a Claude session (desktop app) starts; the parent works;
+2. at 3, 4 and 6 s three subagents start: `Explore` (explore), `general-purpose` (coder) and
    `code-reviewer` (reviewer);
-3. a 9 s il turno del padre finisce, ma resta `working` per i figli;
-4. a 11 s il coder chiede un permesso (`npm test …`). Si può rispondere con
-   `POST /desk/v1/permissions/{id}`; se nessuno risponde entro 45 s scade, e 5 s dopo "qualcuno
-   risponde nell'app";
-5. a 18 s il reviewer fa una domanda (`needs_you` con `reason: question`, senza `requestId`: il deck
-   non può rispondere); a 21 s "qualcuno risponde nello strumento" e arriva `attention_cleared` con
+3. at 9 s the parent's turn ends, but it stays `working` for the children;
+4. at 11 s the coder asks for a permission (`npm test …`). You can answer with
+   `POST /desk/v1/permissions/{id}`; if nobody answers within 45 s it expires, and 5 s later "someone
+   answers in the app";
+5. at 18 s the reviewer asks a question (`needs_you` with `reason: question`, without `requestId`: the deck
+   can't answer); at 21 s "someone answers in the tool" and `attention_cleared` arrives with
    `reason: question`;
-6. explore finisce a 14 s, reviewer a 26 s, coder 8 s dopo il permesso;
-7. tutto finito: `task_done`, il padre è `completed`, dopo 20 s `idle`, dopo altri 12 s si riparte
-   con una sessione nuova.
+6. explore finishes at 14 s, reviewer at 26 s, coder 8 s after the permission;
+7. all done: `task_done`, the parent is `completed`, after 20 s `idle`, after another 12 s it starts again
+   with a new session.
 
-C'è anche una sessione Codex (CLI) ferma in `idle`. Nel finto daemon quella sessione fa da
-sessione avviata con `agentctl run`: ha `capabilities.send: true` e `/nodes/…/text` risponde `sent`; la
-sessione Claude (app desktop) fa da sessione raggiunta dalla casella (`sendVia: "inbox"`, `choose: false`). `GET …/answer` restituisce
-`lastMessage` come risposta intera (`source: hook`). Il finto daemon non emette sessioni
-`tracking: seen`.
+There is also a Codex (CLI) session sitting `idle`. In the mock daemon that session plays a
+session started with `agentctl run`: it has `capabilities.send: true` and `/nodes/…/text` answers `sent`; the
+Claude session (desktop app) plays a session reached through the inbox (`sendVia: "inbox"`, `choose: false`). `GET …/answer` returns
+`lastMessage` as the whole answer (`source: hook`). The mock daemon emits no `tracking: seen`
+sessions.
 
-`POST …/focus-target` dà una catena di processi con nomi sintetici, diversa per sistema operativo:
-per il terminale `node → pwsh.exe → WindowsTerminal.exe` (Windows e Linux) o `node → zsh → login →
-Terminal` (macOS), per l'app `Claude.exe` o `Claude`; per Codex c'è anche `deepLink`. I PID sono
-finti, quindi il focus nativo dell'app non trova la finestra e lo dice. Per provarlo davvero,
-`--focus-pid <pid>` (o `AGENTS_DESK_MOCK_FOCUS_PID`) mette un processo vero, per esempio quello di
-una finestra di terminale aperta apposta, in testa alla catena delle sessioni del terminale.
+`POST …/focus-target` gives a process chain with synthetic names, different per operating system:
+for the terminal `node → pwsh.exe → WindowsTerminal.exe` (Windows and Linux) or `node → zsh → login →
+Terminal` (macOS), for the app `Claude.exe` or `Claude`; for Codex there is also `deepLink`. The PIDs are
+fake, so the app's native focus doesn't find the window and says so. To test it for real,
+`--focus-pid <pid>` (or `AGENTS_DESK_MOCK_FOCUS_PID`) puts a real process, for example that of
+a terminal window opened on purpose, at the head of the terminal sessions' chain.

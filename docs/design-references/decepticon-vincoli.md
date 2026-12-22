@@ -90,7 +90,7 @@ ha eseguito Decepticon né ripetuto le prove di Nidō.
   la bozza resta e l'esito va controllato prima di reinviare. Il repo documenta prove della
   casella su macOS. Windows e Codex restano senza quel canale.
   [Invio e scelta](../../backend/internal/desk/runs.go) ·
-  [Casella](../desk-protocol.md#invio-nella-casella-della-sessione-18) ·
+  [Casella](../desk-protocol.md#sending-to-the-sessions-inbox-18) ·
   [Prove registrate](../../desktop/README.md#la-casella-della-sessione-cross-session-messaging-la-strada-migliore)
 - **Voce.** Il testo libero produce una bozza con destinatario. Un'azione distinta, il
   pulsante o un comando come «invia» o «conferma», avvia l'invio. Se il destinatario sparisce
