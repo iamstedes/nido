@@ -276,6 +276,17 @@ pub fn keep_cropped(app: &AppHandle) {
 #[cfg(not(windows))]
 pub fn keep_cropped(_app: &AppHandle) {}
 
+/// macOS: how wide the page is in a window `width` wide. The pill keeps the
+/// open panel's width and is cropped; the plain window shows all of its page.
+#[cfg(any(target_os = "macos", test))]
+fn viewport_width(width: f64, strip: bool) -> f64 {
+    if strip {
+        width.max(420.0)
+    } else {
+        width
+    }
+}
+
 // One native geometry change per endpoint. Svelte animates inside it.
 // Keep physical coordinates for monitors to the left of the primary display.
 pub fn fit_pill(app: &AppHandle, width: f64, height: f64, top: bool) {
@@ -283,7 +294,6 @@ pub fn fit_pill(app: &AppHandle, width: f64, height: f64, top: bool) {
 }
 
 /// `strip` is false when the pill is turning into the plain window.
-#[cfg_attr(target_os = "macos", allow(unused_variables))]
 fn fit(app: &AppHandle, width: f64, height: f64, top: bool, strip: bool) {
     let Some(w) = deck(app) else { return };
     let (Ok(Some(monitor)), Ok(pos), Ok(size)) =
@@ -343,9 +353,15 @@ fn fit(app: &AppHandle, width: f64, height: f64, top: bool, strip: bool) {
             // visible window participates in hit testing.
             let width = f64::from(target.width) / scale;
             let mut viewport = view.frame();
-            viewport.size.width = width.max(420.0);
+            viewport.size.width = viewport_width(width, strip);
             viewport.origin.x = (width - viewport.size.width) / 2.0;
-            view.setAutoresizingMask(NSAutoresizingMaskOptions::ViewHeightSizable);
+            // The plain window can be resized by hand: its page follows.
+            view.setAutoresizingMask(if strip {
+                NSAutoresizingMaskOptions::ViewHeightSizable
+            } else {
+                NSAutoresizingMaskOptions::ViewHeightSizable
+                    | NSAutoresizingMaskOptions::ViewWidthSizable
+            });
             view.setFrame(viewport);
             if size == target && pos.x == x && pos.y == y {
                 return;
@@ -487,7 +503,16 @@ pub fn toggle(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
-    use super::{centred_cut, frame_answer, passes_through, without_caption, FrameAnswer};
+    use super::{
+        centred_cut, frame_answer, passes_through, viewport_width, without_caption, FrameAnswer, WIDTH,
+    };
+
+    #[test]
+    fn the_plain_window_is_never_narrower_than_its_page() {
+        assert_eq!(viewport_width(WIDTH, false), WIDTH);
+        assert_eq!(viewport_width(120.0, true), 420.0);
+        assert_eq!(viewport_width(600.0, true), 600.0);
+    }
 
     #[test]
     fn the_shown_width_is_centred_and_never_wider_than_the_window() {
