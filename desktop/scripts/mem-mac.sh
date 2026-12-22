@@ -59,4 +59,4 @@ row() { # pid role
   done
   [ "$found" = 1 ] || echo "# Nidō not found: was it started from the .app bundle?"
 } | tee -a "$out"
-echo "(aggiunto a $(pwd)/$out)"
+echo "(appended to $(pwd)/$out)"
