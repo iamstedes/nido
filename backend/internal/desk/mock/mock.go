@@ -162,7 +162,7 @@ func (m *Mock) AddQuestion() {
 		Attention: &api.Attention{Kind: "question", Title: lang.Pick("quale colore preferisci?", "which colour do you prefer?"),
 			Detail: lang.Pick("Rosso — il colore caldo del marchio\nBlu — più calmo, come i collegamenti", "Red — the brand's warm colour\nBlue — calmer, like the links"), Context: "question · 1 of 1"}}
 	st := &api.SessionTree{Session: api.Session{Key: key, Harness: api.HarnessClaude, Surface: api.SurfaceCLI,
-		Cwd: "/home/user/dev/sito-prova", Folder: "sito-prova", Title: lang.Pick("Nuova intestazione", "New header"), RootID: key,
+		Cwd: lang.Pick("/home/user/dev/sito-prova", "/home/user/dev/site-test"), Folder: lang.Pick("sito-prova", "site-test"), Title: lang.Pick("Nuova intestazione", "New header"), RootID: key,
 		StartedAt: root.StartedAt, LastActive: now, AgentVersion: UntestedVersion, VersionTested: desk.VersionTested(UntestedVersion)}, Nodes: []api.Node{root}}
 	m.sumSession(st)
 	m.sessions[key], m.extra, m.dirty = st, append([]string{key}, m.extra...), true
@@ -179,7 +179,7 @@ func (m *Mock) AddLoop() {
 		Title: lang.Pick("fai passare i test del carrello", "make the cart tests pass"), State: api.Working, StateSince: now,
 		Model: modelID, CostExact: true, StartedAt: now.Add(-6 * time.Minute)}
 	st := &api.SessionTree{Session: api.Session{Key: loopKey, Harness: api.HarnessClaude, Surface: api.SurfaceCLI,
-		Cwd: "/home/user/dev/carrello-prova", Folder: "carrello-prova", Title: lang.Pick("Test del carrello", "Cart tests"), RootID: loopKey,
+		Cwd: lang.Pick("/home/user/dev/carrello-prova", "/home/user/dev/cart-test"), Folder: lang.Pick("carrello-prova", "cart-test"), Title: lang.Pick("Test del carrello", "Cart tests"), RootID: loopKey,
 		StartedAt: root.StartedAt, LastActive: now, AgentVersion: TestedVersion, VersionTested: desk.VersionTested(TestedVersion)}, Nodes: []api.Node{root}}
 	m.sumSession(st)
 	m.sessions[loopKey], m.extra = st, append(m.extra, loopKey)
@@ -199,10 +199,10 @@ func (m *Mock) stepLoop(t time.Time) {
 	}
 	n := &m.sessions[loopKey].Nodes[0]
 	fails := int(t.Sub(m.loopFrom)/loopStep) % (loopMax + 2) // the last step is the edit
-	n.Activity, n.Repeat = &api.Activity{Tool: "Bash", Detail: "npm test -- carrello"}, nil
+	n.Activity, n.Repeat = &api.Activity{Tool: "Bash", Detail: "npm test -- cart"}, nil
 	switch {
 	case fails > loopMax:
-		n.Activity = &api.Activity{Tool: "Edit", Detail: "src/carrello.ts"}
+		n.Activity = &api.Activity{Tool: "Edit", Detail: "src/cart.ts"}
 	case fails >= desk.RepeatThreshold:
 		n.Repeat = &api.Repeat{Tool: "Bash", Failures: fails}
 	}

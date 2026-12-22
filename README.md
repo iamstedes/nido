@@ -7,7 +7,7 @@ A small pill at the top of your screen that shows what every Claude Code session
 tells you which one is waiting, and lets you answer without leaving your editor.
 </p>
 
-<p align="center"><img src="desktop/docs/screenshots/readme/hero.webp" width="880" alt="The Nidō pill above an editor. An agent asks to run npm test, the pill opens with Approva and Nega, a click approves it and the pill closes again"></p>
+<p align="center"><img src="desktop/docs/screenshots/readme/hero.webp" width="880" alt="The Nidō pill above an editor. An agent asks to run npm test, the pill opens with Approve and Deny, a click approves it and the pill closes again"></p>
 
 <p align="center">
 <a href="#what-it-does">What it does</a> ·
@@ -18,7 +18,9 @@ tells you which one is waiting, and lets you answer without leaving your editor.
 </p>
 
 > [!NOTE]
-> Nidō is an early personal project. You build it from source, and the interface is in Italian.
+> Nidō is an early personal project. You build it from source. The interface speaks English and
+> Italian: it follows your system's language, and you can change it in the settings. Voice commands
+> are understood in Italian only.
 
 ## What it does
 
@@ -83,7 +85,7 @@ npm run tauri dev    # opens Nidō
 ```
 
 Nidō starts with a demo, so you can look around without connecting anything. When you're ready,
-choose **Usa i miei agenti** ("use my agents"). Nidō shows you the hooks it wants to add to your
+choose **Use my agents**. Nidō shows you the hooks it wants to add to your
 Claude Code settings, makes a backup, and installs them only if you agree.
 
 Step-by-step guides: [Windows 11](docs/windows-prove.md) ·
@@ -112,7 +114,7 @@ session, and answering several requests in a row.
 **Not tested yet:** the Claude plugin in VS Code, Macs with Apple Silicon, and real Codex sessions
 beyond detecting that Codex is installed. On Wayland the pill opens, but the system decides where it goes.
 
-The full record, with dates and versions, is in [docs/PRODUCT.md](docs/PRODUCT.md#stato-delle-prove).
+The full record, with dates and versions, is in [docs/PRODUCT.md](docs/PRODUCT.md#test-status).
 
 ## How it works
 
@@ -136,8 +138,6 @@ history of the day stays in memory and is gone when the daemon stops.
 | [`docs/`](docs) | Product direction, protocol and test records |
 
 ## Docs
-
-Most of these are in Italian.
 
 - [Product direction and roadmap](docs/PRODUCT.md)
 - [The protocol between daemon and app](docs/desk-protocol.md)
