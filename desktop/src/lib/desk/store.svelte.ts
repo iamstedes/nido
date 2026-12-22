@@ -14,7 +14,7 @@ import { clockOf, findNode, keepOrder, orderSessions, recipientNode, permissionF
 import type { ConnectionStatus, DeskTransport, HistoryFilter, HooksChange, Settings, SidecarStatus, ViewMode } from './transport';
 import { DeskError } from './transport';
 import { t } from '$lib/i18n';
-import { NOTICE_FRESH_MS, noticeFor } from './notices';
+import { mayNotify, NOTICE_FRESH_MS, noticeFor } from './notices';
 import { QueuedMessages, type QueuedMessage, type QueueOutcome } from './queued';
 import { Handoffs } from './handoffs.svelte';
 import { ArrivalGuard } from './open-guard';
@@ -643,7 +643,7 @@ export class DeskStore {
 
   // ------------------------------------------------------------ notifications
 
-  /** A system notification for needs_you or task_done, when the user turned them on. */
+  /** A system notification for needs_you or task_done, when the user turned them on and chose that kind (mayNotify). */
   private async notifyFor(e: JournalEvent): Promise<void> {
     // Each journal event once: a reconnect with Last-Event-ID replays some.
     const key = `${e.seq}@${e.at}`;
@@ -700,7 +700,8 @@ export class DeskStore {
   private async sendNotice(key: string, e: JournalEvent): Promise<void> {
     this.decided(key);
     const n = noticeFor(e);
-    if (!n) return;
+    // The only way out to the system: asked here, it holds for an event that waited for its tree too.
+    if (!n || !mayNotify(this.settings, e)) return;
     if (await this.transport.notify(n)) this.noticeFor = { nodeId: e.nodeId, at: Date.now() };
   }
 

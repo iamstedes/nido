@@ -134,7 +134,13 @@ the command to bring the agent's window to the front are still open.
   chain.
 - **System notifications.** For “waiting for you” (`needs_you`) and “done” (`task_done`), off
   by default (Settings → “System notifications”, `tauri-plugin-notification`). Only recent events,
-  not those re-read on a reconnection. Desktop notifications don't tell the app about the click: if you return to
+  not those re-read on a reconnection. Settings → “Events that notify” chooses the kinds: permissions and
+  questions (`needs_you` with reason `permission`, `question` or `input`), errors and blocks (`needs_you` with
+  reason `error`), completions (`task_done`); all of them until the person says otherwise. The choice is in
+  `settings.json` (`notifyPermissions`, `notifyErrors`, `notifyCompletions`), is asked in one place
+  (`mayNotify` in `lib/desk/notices.ts`) and stops only the notification: list, counts, “Today” and the pill
+  opening by itself stay the same. Telegram has its own switch and doesn't follow it.
+  Desktop notifications don't tell the app about the click: if you return to
   Nidō (its window takes focus) within 2 minutes of a notification, that agent's inspector opens.
   Not when a press inside Nidō gave it the focus (**Approve** on the pill), nor when the pill already
   shows that request with its buttons.
@@ -1024,6 +1030,33 @@ private directory adapting the path of the WebKit processes. The test uses Xvfb 
   a `kill -9` and automatic reconnection, adoption of an already running mock.
 - Screenshots with Playwright of the UI served by Vite and connected to the mock over HTTP
   (`npm run screenshots`), in `docs/screenshots/`.
+
+#### Events that notify (22 December 2026)
+
+Ubuntu 24.04 container, debug build of the native app under Xvfb with Xfwm4 and a private D-Bus session. The
+service was a real `agentctl serve` with an empty profile. **Fake**: the hook events (invented payloads given to
+`agentctl hook claude`, no Claude Code) and the receiver, a test program that owns
+`org.freedesktop.Notifications` and writes down what arrives.
+
+Each run gave the same three events: a turn that ends, a turn that fails, a permission for `npm test`.
+
+| `settings.json` | Notifications that arrived |
+|---|---|
+| notifications on, saved before the choice existed | completion, error, permission |
+| only permissions · only errors · only completions | only that one |
+| none of the three, notifications on | none |
+| notifications off (the default) | none |
+| unreadable values for two kinds, completions off | error and permission, the two with a bad value; the rest of the file kept |
+
+- In every run the permission was still open in the tree at the end, and the pill, where it was looked at, opened by itself.
+- With all three silenced, a click on **Approve** in the pill answered the hook with `allow`; no notification.
+- In the native settings, by keyboard: from “None” to permissions only, saved at once. A completion then didn't
+  notify. After ending the process and starting the app again the choice was there, a permission notified, a completion didn't.
+- Chromium with `agentctl desk-mock`, with the app's saving and notifying replaced by a stand-in: English and
+  Italian, Essential, Paper and Sunset, only the keyboard, a save that fails (the box goes back and the reason is
+  shown), reload. Names and states were read from the accessibility tree, not with a screen reader.
+- `npm run test:linux` passes on the same build.
+- **Not tested:** real Claude Code sessions, a real desktop's notification service, Windows 11, macOS.
 
 ### Windows 11 in a virtual machine
 
