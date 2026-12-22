@@ -39,3 +39,15 @@ the same tests and build and leaves the installer in the run for 7 days, without
 
 On 22 December 2026 the workflow was started on `main` for the first time and stopped before its first step: GitHub
 refused the job because of the account's billing (failed payment or spending limit). None of its steps has run yet.
+
+### Building the installer on Linux, without GitHub
+
+Tried on 22 December 2026 on Ubuntu 24.04, without dictation: the installer builds and holds the app and `agentctl`
+from the commit. It was not run on Windows. Needs `nsis`, `clang`, `lld`, `llvm`, about 1.5 GB for Microsoft's
+libraries, and accepting their licence (`XWIN_ACCEPT_LICENSE`).
+
+```bash
+rustup target add x86_64-pc-windows-msvc && cargo install cargo-xwin --locked
+cd desktop && npm ci && npm run sidecar -- --target x86_64-pc-windows-msvc
+XWIN_ACCEPT_LICENSE=1 npm run tauri build -- --ci --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+```
