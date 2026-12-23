@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:STM;src:url(../src/assets/fonts/ShareTechMono-Regular.ttf)}
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#0b0d1a;color:#fff;font-family:'Inter Display',Inter,sans-serif}
+.abs{position:absolute;left:0;top:0;will-change:transform}canvas{image-rendering:pixelated;display:block}
+#sky{width:1080px;height:1920px}
+.cap{width:960px;left:60px;font-weight:800;font-size:104px;line-height:1.04;letter-spacing:-.035em;text-align:center;text-shadow:0 6px 30px #1a1030cc,0 3px 6px #1a103066}
+.cap .hl{color:#ffd45e}.abs,.abs *{pointer-events:none}#app{pointer-events:auto!important}
+.term{left:60px;width:960px;height:252px;border-radius:26px;background:#0d0f18;border:3px solid #ffffff1f;box-shadow:0 24px 60px #0007;overflow:hidden;font:35px/1.4 STM,monospace;color:#c6cada}
+.term header{height:58px;padding:0 24px;display:flex;align-items:center;gap:11px;background:#ffffff0d;font:600 27px Inter;color:#dfe3ee}
+.term header i{width:15px;height:15px;border-radius:50%;background:#ffffff30}.term header span{margin-left:12px}
+.term .body{height:194px;position:relative;overflow:hidden}.term pre{font:inherit;position:absolute;left:26px;bottom:14px}
+.tag{position:absolute;right:22px;top:68px;padding:8px 22px 10px;border-radius:99px;font:700 34px Inter;background:#e9ecf5;color:#10121b}
+.tag.o{background:#ff7a1a;color:#000}
+#ed{left:60px;top:440px;width:960px;height:660px;border-radius:26px;background:#10131df5;border:2px solid #ffffff1f;box-shadow:0 30px 80px #0008;overflow:hidden}
+#ed header{height:60px;position:relative;z-index:2;background:#1c202b;display:flex;align-items:center;gap:11px;padding:0 24px;font:500 25px Inter;color:#aeb4c6}#ed header i{width:15px;height:15px;border-radius:50%;background:#ffffff30}#ed header span{margin-left:14px}
+#ed pre{position:absolute;left:30px;top:94px;font:31px/43px STM,monospace;color:#cfd5e4}
+.k{color:#ffb078}.s{color:#84e7be}.f{color:#a6d9ff}.c{color:#6f778c}
+#app{border:0;width:460px;height:420px;transform-origin:50% 0;left:310px;color-scheme:dark;background:transparent}
+#flash{width:1080px;height:1920px;background:#fff}
+#word{width:1080px;text-align:center;font-weight:800;font-size:230px;letter-spacing:-.05em;line-height:1}
+.line{width:1080px;text-align:center}
+</style></head><body><canvas id="sky" class="abs" width="270" height="480"></canvas><div id="stage" class="abs" style="width:1080px;height:1920px"></div><script type="module" src="/stage.ts"></script></body></html>
