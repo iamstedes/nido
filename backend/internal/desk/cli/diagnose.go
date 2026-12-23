@@ -232,12 +232,23 @@ func deskDiagnose(args []string) int {
 	out := fs.String("out", "", "write the report to FILE (default: print it)")
 	asJSON := fs.Bool("json", false, "structured JSON instead of text")
 	n := fs.Int("history", 50, "how many of the latest history events to list")
+	checks := fs.Bool("checks", false, "only the checks the app shows, as JSON, without asking the daemon (GET /desk/v1/diagnosis)")
 	sock := fs.String("socket", "", "the daemon's unix socket (default: the one `agentctl desk-socket` prints)")
 	fs.Usage = func() {}
 	if err := fs.Parse(args); err != nil {
-		fmt.Fprintln(os.Stderr, "agentctl desk-diagnose [--out FILE] [--json] [--history N] [--socket PATH]\n"+
+		fmt.Fprintln(os.Stderr, "agentctl desk-diagnose [--out FILE] [--json] [--history N] [--socket PATH] [--checks]\n"+
 			"  read-only: how Nidō sees the sessions on this computer; no prompt, answer, title or token is kept")
 		return 2
+	}
+	if *checks { // for the app, when no service answers it
+		self, err := os.Executable()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "agentctl desk-diagnose:", err)
+			return 1
+		}
+		self, _ = filepath.EvalSymlinks(self)
+		_ = json.NewEncoder(os.Stdout).Encode(Hooks(self).Diagnose())
+		return 0
 	}
 	if *sock == "" {
 		*sock = Socket()

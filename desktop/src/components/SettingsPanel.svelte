@@ -10,6 +10,7 @@
   import { STEPS } from '$lib/desk/trial';
   import AgentsPanel from './AgentsPanel.svelte';
   import Section from './Section.svelte';
+  import Diagnosis from './Diagnosis.svelte';
   import TrialStart from './TrialStart.svelte';
   import VoiceSettings from './VoiceSettings.svelte';
 
@@ -158,6 +159,7 @@
       {/if}
       <p class="note">{[sidecarLine, store.connection.endpoint].filter(Boolean).join(' · ')}</p>
     </Section>
+    <Diagnosis {store} />
     <Section name="trial" title={t('trial.title')} now={trialNow}><TrialStart {store} /></Section>
   </div>
 </section>

@@ -4,7 +4,7 @@
 // loopback listener through Vite's proxy. The UI only sees this interface.
 
 import type {
-  Answer, ChoiceRequest, ChoiceResult, Decision, FocusTarget, Harness, History, JournalEvent, PermissionRequest, TextRequest, TextResult, Tree,
+  Answer, ChoiceRequest, ChoiceResult, Decision, Diagnosis, FocusTarget, Harness, History, JournalEvent, PermissionRequest, TextRequest, TextResult, Tree,
 } from '$contract/desk-api';
 
 // What POST /hooks/v1/install (the daemon's `desk.Change`, not part of the api package's types) did (or, with dryRun, would do): the answer of `agentctl install-hooks`.
@@ -119,6 +119,10 @@ export interface DeskTransport {
   answer(nodeId: string): Promise<Answer>;
   /** POST /hooks/v1/install: with `dryRun` only says what would change. Call it for real only after the person said yes. */
   installHooks(tool: Harness, dryRun: boolean): Promise<HooksChange>;
+  /** GET /desk/v1/diagnosis (contract 1.15): the tools and the hooks, read now. Rejects (DeskError) on an old daemon (404). */
+  diagnosis(): Promise<Diagnosis>;
+  /** The same checks made by the app's own agentctl, for when the daemon can't. Only in the app. */
+  localDiagnosis?(): Promise<Diagnosis>;
   /** GET /desk/v1/history (contract 1.5): the events the daemon holds in memory. Rejects (DeskError) on an old daemon (404/405) or a bad filter (400). */
   history(filter: HistoryFilter): Promise<History>;
   /** POST /desk/v1/nodes/{id}/choice (contract 1.6): presses an option of the question, after the person confirmed it. `not_sent` carries the reason; rejects (DeskError) on an old daemon (404/405) or a bad option (400). */

@@ -191,6 +191,8 @@ pub fn run() {
             commands::focus_node,
             commands::send_text,
             commands::install_hooks,
+            commands::desk_diagnosis,
+            commands::local_diagnosis,
             commands::desk_history,
             commands::desk_answer,
             commands::choose_option,

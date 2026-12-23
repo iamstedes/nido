@@ -97,6 +97,7 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Claude Code version notice (1.11) | Fake (Go tests and vitest, mock) | — | — |
 | "Going in circles" hint (1.13) | Fake (Go tests, also with a Bash error recorded by a real Claude; mock in Chromium). A real loop never seen | — | — |
 | Panel opened from the icon (menu bar, tray) | Fake (vitest, Chromium); in the tray only from the menu item | — | — |
+| Diagnosis and repair of the hooks (Settings → "Something wrong?", 1.15) | Real `agentctl serve` on a temporary configuration folder, interface in Chromium; in the native window (Xvfb) only the checks with the service stopped. No real session after a repair | — | — |
 | Choice of theme (Essential, Paper, Sunset) | Fake (vitest, Chromium; 22 December also in the real window, XFCE/X11 under Xvfb) | — | — |
 | Interface in English and Italian | Fake (vitest, Chromium with the mock); native window and tray not tried | — | — |
 | **Claude plugin for VS Code** | — | — | — in VS Code. In RSCode (VM): state and permissions yes, send no |
@@ -142,7 +143,9 @@ the implementation work and may proceed in parallel.
 - **P1.** Consolidate the Pixel identity, answer questions and build the history.
   Dictation stays secondary; reading aloud is paused. For "What happened while I was away?" start
   from local events and report finished work, blocks, waiting decisions. No estimated spend: the interface shows no costs.
-- **P2.** Automatic updates, diagnosis and repair of hooks or connection.
+- **P2.** Automatic updates, diagnosis and repair of hooks or connection. Diagnosis and repair of the **hooks** are in the app
+  since 22 December 2026 ([details](../desktop/README.md)). For the **connection** the app only says what is wrong and which
+  step to take: it already restarts its own service by itself.
   Consider an iPhone companion to see who is waiting away from the desk.
 - **P3.** Advanced avatar customisation.
 

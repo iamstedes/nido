@@ -211,6 +211,12 @@ impl DeskClient {
             .await
     }
 
+    /// GET /desk/v1/diagnosis (contract 1.15): what is wrong with the tools and the hooks. The
+    /// daemon asks `claude --version`, so it can take a few seconds; 404 from an older one.
+    pub async fn diagnosis(&self) -> Result<Value, Error> {
+        self.json(Method::GET, "/desk/v1/diagnosis", None).await
+    }
+
     /// GET /desk/v1/history (contract 1.5): the events the daemon still holds in memory,
     /// filtered. `params` are the query's name/value pairs (since, until, kind, session,
     /// node, q, limit); the daemon checks them and answers 400 for a bad one.

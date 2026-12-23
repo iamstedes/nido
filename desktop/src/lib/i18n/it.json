@@ -864,6 +864,73 @@
       "said": "Detto da te: {v}"
     }
   },
+  "diagnosis": {
+    "title": "Qualcosa non va?",
+    "checking": "Controllo…",
+    "again": "Controlla di nuovo",
+    "demo": "Stai guardando la demo: questi risultati sono inventati.",
+    "level": {
+      "ok": "Va bene",
+      "problem": "Problema",
+      "unknown": "Non si sa"
+    },
+    "summary": {
+      "ok": "Tutto quello che ho controllato va bene",
+      "problem": "Problemi: {n}",
+      "unknown": "Nessun problema trovato, ma qualcosa non si può sapere"
+    },
+    "service": {
+      "title": "Collegamento al servizio",
+      "ok": "Il servizio risponde.",
+      "unreachable": "Il servizio non risponde: finché è così, Nidō non può seguire le sessioni.",
+      "error": "Il servizio risponde con un errore: {error}",
+      "old": "Il servizio risponde, ma è di una versione precedente di Nidō e non sa fare questi controlli.",
+      "restarts": "Nidō lo riavvia da solo. Se entro mezzo minuto non cambia nulla, apri «{section}» e premi «{button}».",
+      "external": "Questo servizio non lo gestisce Nidō: avvialo con «agentctl serve», o correggi l'indirizzo in «{section}». Poi controlla di nuovo.",
+      "reopen": "Chiudi Nidō e riaprilo. Se resta così, c'è un altro agentctl in esecuzione: fermalo, poi controlla di nuovo."
+    },
+    "noFacts": "Senza il servizio da qui non si può controllare.",
+    "afterService": "Prima sistema il collegamento, poi controlla di nuovo.",
+    "claude": {
+      "title": "Claude Code",
+      "ok": "Versione {v}, tra quelle provate con Nidō.",
+      "installed": "È installata la versione {v}. {note}",
+      "carryOn": "Puoi continuare a usarla.",
+      "noVersion": "È in {path}, ma non ha detto la sua versione.",
+      "runVersion": "Esegui «claude --version» in un terminale: se non riesce neanche lì, reinstalla Claude Code.",
+      "notFound": "Nidō non lo trova nel PATH né nelle cartelle usuali. Non vuol dire che non sia installato: un servizio avviato da un'app può vedere un PATH più corto del tuo terminale.",
+      "tryTerminal": "Esegui «claude --version» in un terminale. Se risponde, avvia le sessioni da lì come sempre; se no, installa Claude Code."
+    },
+    "hooks": {
+      "title": "Hook di {tool}",
+      "ok": "Installati e completi, e l'agentctl che avviano è al suo posto.",
+      "missing": "Gli hook di Nidō non sono in {file}: {tool} non dice a Nidō cosa fa.",
+      "partial": "In {file} mancano alcuni hook di Nidō: {events}.",
+      "outdated": "Gli hook in {file} sono di una versione precedente di Nidō o di un'altra copia.",
+      "program": "Gli hook avviano {program}, che non c'è o non si può eseguire.",
+      "untrusted": "Gli hook sono installati, ma Codex non li ha ancora approvati.",
+      "approve": "Apri Codex, approva gli hook di Nidō, poi controlla di nuovo.",
+      "unreadable": "{file} non si legge come file di impostazioni. Nidō lo lascia com'è.",
+      "fixFile": "Correggi il file a mano (spesso è un commento o una virgola), poi controlla di nuovo. Motivo: {reason}",
+      "canRepair": "Puoi ripararli da qui: prima vedi cosa cambia.",
+      "cantRepair": "Da qui non si può riparare. {reason}.",
+      "needsService": "Per ripararli serve il servizio: prima sistema il collegamento, poi controlla di nuovo."
+    },
+    "sessions": {
+      "title": "Sessioni aperte",
+      "seen": "Sessioni di cui Nidō non ha ancora notizie: {n}. Sa solo se lavorano o sono ferme.",
+      "reopen": "Se resta così dopo il loro prossimo messaggio, chiudile e riaprile."
+    },
+    "repair": "Ripara gli hook",
+    "willChange": "Nidō riscrive le sue voci in {file}, dopo averne fatto una copia. Gli hook e le impostazioni degli altri restano; può cambiare la formattazione.",
+    "changedMeanwhile": "Nel frattempo il file è cambiato: guarda le nuove righe, poi conferma di nuovo.",
+    "repairing": "Riparo…",
+    "repaired": "Riparato, e controllato di nuovo.",
+    "unconfirmed": "Gli hook sono stati scritti, ma il nuovo controllo non va ancora bene: guarda sotto.",
+    "failed": "La riparazione non è riuscita: {error}. Sotto c'è quello che dice un nuovo controllo.",
+    "previewFailed": "Non sono riuscito a preparare la riparazione: {error}. Non è cambiato niente.",
+    "already": "Non c'era più niente da riparare."
+  },
   "core": {
     "sttPreparing": "sto preparando il modello di trascrizione (al primo uso lo scarica): riprova tra poco",
     "noCapture": "questa build non ha il microfono (feature voice-capture)",

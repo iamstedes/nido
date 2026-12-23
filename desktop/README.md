@@ -772,6 +772,38 @@ Windows 11; Codex (hooks and trust); the microphone (only a line saying it is op
 (`npm run dev`) with a real daemon `/hooks/v1` is only on the unix socket, not on loopback: installing doesn't work from there
 (the error it gives wasn't tried); test it with `desk-mock`.
 
+#### “Something wrong?”: diagnosis and repair (P2, 22 December 2026)
+
+A closed row in Settings (`Diagnosis.svelte`, logic in `lib/desk/diagnosis.svelte.ts`). Opening it asks
+`GET /desk/v1/diagnosis` (contract 1.15) and says, for each check, “Fine”, “Problem” or “Can't tell”, with the next step:
+
+| Check | Problem or doubt | From the app |
+|---|---|---|
+| connection to the service | doesn't answer, answers with an error, is older than 1.15 | the step to take; no repair |
+| Claude Code | not found (doesn't mean not installed), version unknown or not tried: “Can't tell” | the step to take |
+| hooks of Claude Code, and of Codex if it is found or has some | missing, partial, of an earlier version, running an `agentctl` that isn't there | “Show what changes”, then “Repair the hooks” |
+| the same | settings that can't be read, Claude Code too old, no configuration folder, Codex's approval missing | the step to take; the file isn't written |
+| open sessions no hook has spoken for | “Can't tell” | reopen them |
+
+The repair is the installer of the first run, with its backup. Right before writing, the app asks for a second dry run: if it
+differs from what was shown, it shows the new lines and asks again. It says “Repaired” only after a new check. When the service
+doesn't answer, the app runs its own `agentctl desk-diagnose --checks`: same checks, no repair.
+
+The installer used to remove a whole hooks group when one of Nidō's hooks was in it: a hook of someone else's in the same group was
+lost. Now only Nidō's leaves the group, and the other commands are no longer rewritten with `&` escaped.
+
+Tested (Linux container, Claude Code 2.1.356 used only for `--version`):
+- Go, on temporary folders: healthy, missing, partial, `agentctl` gone, other tools' hooks kept, unreadable settings untouched,
+  repair refused for an old Claude Code, folder that can't be written (run as an ordinary user: root skips it);
+- vitest: the words of every state in both languages, repair refused, failed, not confirmed, file changed after the preview,
+  service unreachable;
+- Chromium with a real `agentctl serve` on a temporary `CLAUDE_CONFIG_DIR` (its socket bridged to loopback for the test): hooks
+  missing, preview, repair with the keyboard, check; then partial, `agentctl` deleted and repaired again, broken file, service stopped;
+- Chromium with `agentctl desk-mock` and `--broken-hooks unreadable` and `refused`; Italian and English, Essential and Paper;
+- native window (debug build, Xvfb, no window manager), service absent: the checks made by the app's own `agentctl`.
+
+Not verified: a real session after a repair; the repair from the native window; Codex; macOS; Windows 11.
+
 #### + button (milestone 0.3, step 2)
 
 In the expanded view, “+” (next to ⚙) opens the “New session” panel: tool (Claude Code or Codex), folder

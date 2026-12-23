@@ -3,7 +3,7 @@
 // docs/desk-protocol.md describes it. Change all three together, in the
 // integration branch only.
 
-export const DESK_API_VERSION = "1.14";
+export const DESK_API_VERSION = "1.15";
 
 /** Times are RFC 3339 strings (UTC). For live timers use Server.time, not the local clock. */
 export type Time = string;
@@ -316,3 +316,31 @@ export type DeskEvent =
   | { event: "tree"; data: Tree }
   | { event: "journal"; id: string; data: JournalEvent }
   | { event: "permission"; data: PermissionRequest };
+
+// GET /desk/v1/diagnosis: what the daemon finds wrong with its tools and hooks. Read when asked,
+// never cached; nothing is changed. 1.15
+export interface Diagnosis {
+  agentctl: string; // the program that answers, which a repair would put in the hooks
+  claude: ClaudeCheck;
+  claudeTested: string; // as Server.claudeTested
+  hooks: HooksCheck[]; // Claude Code, then Codex when it is found or has hooks
+}
+
+/** The Claude Code of this computer. `found: false` doesn't mean "not installed": see AgentInfo. 1.15 */
+export interface ClaudeCheck {
+  found: boolean;
+  path?: string;
+  version?: string; // absent when it didn't say
+  versionTested?: VersionTested;
+}
+
+/** The state of one tool's global hooks. 1.15 */
+export interface HooksCheck {
+  harness: Harness;
+  file: string; // the settings file
+  status: HooksStatus | "unreadable"; // unreadable: the file is there but can't be read as settings; it is never written
+  missing?: string[]; // partial: the events without a hook
+  missingProgram?: string; // an agentctl the hooks run that isn't there, or can't be run
+  repairable: boolean; // something is wrong and POST /hooks/v1/install would put it right
+  reason?: string; // why it wouldn't, in the person's language
+}

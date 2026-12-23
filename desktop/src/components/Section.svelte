@@ -3,10 +3,10 @@
 
   // A closed line of the settings: what it is and how it is now. What is wrong stays in sight while it is closed.
   // The inside stays mounted: closing the line does not lose a half written field.
-  let { title, now = '', needs = '', note = '', warn = [], name = '', children }: { title: string; now?: string; needs?: string; note?: string; warn?: string[]; name?: string; children: Snippet } = $props();
+  let { title, now = '', needs = '', note = '', warn = [], name = '', onopen, children }: { title: string; now?: string; needs?: string; note?: string; warn?: string[]; name?: string; onopen?: () => void; children: Snippet } = $props();
 </script>
 
-<details class="section" data-section={name}>
+<details class="section" data-section={name} ontoggle={(e) => { if (e.currentTarget.open) onopen?.(); }}>
   <summary>
     <span class="text"><span class="title">{title}</span>{#if now}<span class="now">{now}</span>{/if}</span>
     <svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 1.5L7 5L3 8.5" /></svg>

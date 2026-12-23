@@ -864,6 +864,73 @@
       "said": "Told by you: {v}"
     }
   },
+  "diagnosis": {
+    "title": "Something wrong?",
+    "checking": "Checking…",
+    "again": "Check again",
+    "demo": "You are looking at the demo: these results are made up.",
+    "level": {
+      "ok": "Fine",
+      "problem": "Problem",
+      "unknown": "Can't tell"
+    },
+    "summary": {
+      "ok": "Everything checked is fine",
+      "problem": "Problems: {n}",
+      "unknown": "No problem found, but something can't be told"
+    },
+    "service": {
+      "title": "Connection to the service",
+      "ok": "The service answers.",
+      "unreachable": "The service doesn't answer: until it does, Nidō can't follow your sessions.",
+      "error": "The service answers with an error: {error}",
+      "old": "The service answers, but it is from an earlier version of Nidō and can't make these checks.",
+      "restarts": "Nidō starts it again by itself. If nothing changes in half a minute, open “{section}” and press “{button}”.",
+      "external": "Nidō doesn't manage this service: start it with “agentctl serve”, or correct the address in “{section}”. Then check again.",
+      "reopen": "Quit Nidō and open it again. If it stays like this, another agentctl is running: stop it, then check again."
+    },
+    "noFacts": "Without the service it can't be checked from here.",
+    "afterService": "First put the connection right, then check again.",
+    "claude": {
+      "title": "Claude Code",
+      "ok": "Version {v}, one of those tried with Nidō.",
+      "installed": "Version {v} is installed. {note}",
+      "carryOn": "You can keep using it.",
+      "noVersion": "It is in {path}, but it didn't say its version.",
+      "runVersion": "Run “claude --version” in a terminal: if that fails too, reinstall Claude Code.",
+      "notFound": "Nidō can't find it in PATH or in the usual folders. That doesn't mean it isn't installed: a service started by an app may see a shorter PATH than your terminal.",
+      "tryTerminal": "Run “claude --version” in a terminal. If it answers, start your sessions from there as usual; if not, install Claude Code."
+    },
+    "hooks": {
+      "title": "{tool} hooks",
+      "ok": "Installed and complete, and the agentctl they run is there.",
+      "missing": "Nidō's hooks are not in {file}: {tool} doesn't tell Nidō what it does.",
+      "partial": "Some of Nidō's hooks are missing in {file}: {events}.",
+      "outdated": "The hooks in {file} are from an earlier version of Nidō or from another copy.",
+      "program": "The hooks run {program}, which isn't there or can't be run.",
+      "untrusted": "The hooks are installed, but Codex hasn't approved them yet.",
+      "approve": "Open Codex, approve Nidō's hooks, then check again.",
+      "unreadable": "{file} can't be read as settings. Nidō leaves it as it is.",
+      "fixFile": "Correct the file by hand (often it is a comment or a comma), then check again. Reason: {reason}",
+      "canRepair": "You can repair them here: first you see what changes.",
+      "cantRepair": "This can't be repaired from here. {reason}.",
+      "needsService": "To repair them the service is needed: first put the connection right, then check again."
+    },
+    "sessions": {
+      "title": "Open sessions",
+      "seen": "Sessions Nidō has had no news from yet: {n}. It only knows whether they are working or stopped.",
+      "reopen": "If it stays like this after their next message, close and reopen them."
+    },
+    "repair": "Repair the hooks",
+    "willChange": "Nidō rewrites its own entries in {file}, after making a copy. Other tools' hooks and settings stay; the formatting may change.",
+    "changedMeanwhile": "The file changed in the meantime: look at the new lines, then confirm again.",
+    "repairing": "Repairing…",
+    "repaired": "Repaired, and checked again.",
+    "unconfirmed": "The hooks were written, but the new check isn't fine yet: see below.",
+    "failed": "The repair didn't work: {error}. Below is what a new check says.",
+    "previewFailed": "I couldn't prepare the repair: {error}. Nothing was changed.",
+    "already": "There was nothing left to repair."
+  },
   "core": {
     "sttPreparing": "preparing the transcription model (downloaded on first use): try again shortly",
     "noCapture": "this build has no microphone support (feature voice-capture)",
