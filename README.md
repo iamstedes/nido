@@ -71,6 +71,20 @@ to copy the text.
 
 <br clear="right">
 
+### Use the Touch Bar
+
+On a MacBook Pro that has one, the Touch Bar shows the agent that matters most right now: its bird,
+the session's name and what it's doing.
+
+<p align="center"><img src="desktop/docs/screenshots/touch-bar/permission.png" width="880" alt="The Touch Bar with Nidō in Italian: a session wants to run npm test, with the buttons Approva (Approve) and Nega (Deny)"></p>
+
+- **Approve or deny** with a touch when an agent asks for permission.
+- **See how many sessions are open** the rest of the time.
+- **Turn it off** in the settings if you'd rather not have it.
+
+macOS shows it only while Nidō is the active app. If you're in your editor when a request arrives,
+click the pill first. [More about the Touch Bar](docs/touch-bar.md).
+
 ## Try it
 
 You need [Go](https://go.dev/dl/) 1.27.5 or later, Node 22 and stable [Rust](https://rustup.rs/), plus the
@@ -109,9 +123,10 @@ Tested with real Claude Code sessions, unless noted.
 ² In sessions started from Nidō.
 
 **Tested only with the demo so far:** sending when the agent finishes, passing an answer to another
-session, and answering several requests in a row.
+session, answering several requests in a row, and the Touch Bar (state and **Approve**, on a 16-inch
+MacBook Pro from 2019).
 
-**Not tested yet:** the Claude plugin in VS Code, Macs with Apple Silicon, and real Codex sessions
+**Not tested yet:** **Deny** on the Touch Bar, the Claude plugin in VS Code, Macs with Apple Silicon, and real Codex sessions
 beyond detecting that Codex is installed. On Wayland the pill opens, but the system decides where it goes.
 
 The full record, with dates and versions, is in [docs/PRODUCT.md](docs/PRODUCT.md#test-status).
@@ -142,6 +157,7 @@ history of the day stays in memory and is gone when the daemon stops.
 - [Product direction and roadmap](docs/PRODUCT.md)
 - [The protocol between daemon and app](docs/desk-protocol.md)
 - [How the daemon works](docs/desk-backend.md)
+- [Nidō on the Touch Bar](docs/touch-bar.md)
 - [Finishing rules for the interface](docs/DESIGN-RULES.md)
 - [Reporting a security problem](SECURITY.md)
 - [Notes for coding agents](AGENTS.md)
