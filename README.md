@@ -126,8 +126,9 @@ Tested with real Claude Code sessions, unless noted.
 session, answering several requests in a row, and the Touch Bar (state and **Approve**, on a 16-inch
 MacBook Pro from 2019).
 
-**Not tested yet:** **Deny** on the Touch Bar, the Claude plugin in VS Code, Macs with Apple Silicon, and real Codex sessions
-beyond detecting that Codex is installed. On Wayland the pill opens, but the system decides where it goes.
+**Not tested yet:** **Deny** on the Touch Bar, the Claude plugin in VS Code, Macs with Apple Silicon,
+and real Codex sessions beyond detecting that Codex is installed. On Wayland the pill opens, but the
+system decides where it goes.
 
 The full record, with dates and versions, is in [docs/PRODUCT.md](docs/PRODUCT.md#test-status).
 
