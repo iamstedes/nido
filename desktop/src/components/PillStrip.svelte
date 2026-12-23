@@ -67,7 +67,8 @@
 <span class="strip" role="presentation" onpointerleave={() => { hovered = ''; }}>
   {#each birds.shown as bird, index (bird.node.id)}
     {@const {node,session} = bird}
-    {@const label = [birdLabel(session, node), t(`state.${node.state}`), ...(node.repeat ? [t('node.repeatMark')] : []),
+    {@const lit = store.unopened.includes(node.id)}
+    {@const label = [birdLabel(session, node), t(`state.${lit ? 'completed' : node.state}`), ...(node.repeat ? [t('node.repeatMark')] : []),
       ...(store.carries(node.id) ? [t('queued.mark')] : [])].join(' · ')}
     <button class="critter" class:divider={index > 0 && birds.shown[index-1].session.key !== session.key}
       class:zoom={active?.node.id === node.id}
@@ -78,7 +79,7 @@
       onblur={() => { focused = ''; }}
       aria-label={label} onclick={(e)=>open(node.id, e.detail === 0)}>
       <Avatar {node} harness={session.harness} size={32} now={store.serverNow} speaking={!!store.speaking[node.id]} bubble={false} note={store.carries(node.id)}/>
-      <i class="{node.state} {pulseClass(node.id)}" onanimationend={(e) => {
+      <i class="{node.state} {pulseClass(node.id)}" class:lit onanimationend={(e) => {
         if (e.animationName.includes('mark-pulse')) pulseDone(node.id);
       }}></i>
     </button>
@@ -140,6 +141,8 @@
   .critter > .working { width:11px; background:var(--ok); }
   .critter > .needs_attention { width:15px; background:var(--orange); }
   .critter > .completed { background:var(--done); }
+  /* Finished and not opened yet: a round lit mark. The ring is a shadow, so nothing moves. */
+  .critter > .lit { background:var(--finish); box-shadow:0 0 0 1px var(--finish), 0 0 7px 2px color-mix(in srgb, var(--finish) 55%, transparent); }
   /* Needs the user: the mark breathes for as long as it waits (the island does too). */
   .critter > .needs_attention { animation:mark-breathe 1.8s ease-in-out infinite alternate; }
   @keyframes mark-breathe { from { opacity:.4; } to { opacity:1; } }

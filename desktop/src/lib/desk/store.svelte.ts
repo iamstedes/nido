@@ -10,6 +10,7 @@ import { markTwins } from './pill';
 import {
   DEFAULT_PTT, type ListeningEvent, type ReadbackEvent, type SentEvent, type SpeakingEvent, type VoiceApi, type VoiceDraft, type VoiceStatus,
 } from '$lib/voice/voice';
+import { finishChanges, type Before } from './finish';
 import { clockOf, findNode, keepOrder, orderSessions, recipientNode, permissionFor, serverNow, waitingNodes, type ServerClock, silentRuns, firstRunStep, newSessionBlock, type FirstRunStep } from './derive';
 import type { ConnectionStatus, DeskTransport, HistoryFilter, HooksChange, Settings, SidecarStatus, ViewMode } from './transport';
 import { DeskError } from './transport';
@@ -175,6 +176,11 @@ export class DeskStore {
   /** Requests that closed recently, by id: their outcome shows for a few seconds. */
   closed = $state<Record<string, PermissionRequest>>({});
   journal = $state<JournalEvent[]>([]);
+  /** Goes up when a session gives its final answer: the pill lights up once (finish.ts). */
+  finishes = $state(0);
+  /** The main agents that have finished and that the person has not opened since. */
+  unopened = $state<string[]>([]);
+  #before: Before = new Map();
   /**
    * The message being written, with the recipient it was written for. It
    * lives here, not in the inspector, so it survives the node disappearing
@@ -571,6 +577,19 @@ export class DeskStore {
   /** The guard of what a node asks, set when it arrived with the app already open. */
   arrivalOf(nodeId: string): ArrivalGuard | null {
     return this.#asks.get(nodeId)?.guard ?? null;
+  }
+
+  /** The person has a node in front: its session's final answer is no longer news. */
+  opened(nodeId: string): void {
+    const root = findNode(this.tree, nodeId)?.session.rootId;
+    if (root && this.unopened.includes(root)) this.unopened = this.unopened.filter((id) => id !== root);
+  }
+
+  private noteFinishes(tree: Tree): void {
+    const { next, finished, lit } = finishChanges(this.#before, this.unopened, tree.sessions);
+    this.#before = next;
+    if (finished.length) this.finishes++;
+    if (lit.join('\n') !== this.unopened.join('\n')) this.unopened = lit;
   }
 
   private noteArrivals(tree: Tree, first: boolean): void {
@@ -1073,6 +1092,7 @@ export class DeskStore {
         markTwins(t.sessions);
         this.clock = clockOf(t, Date.now());
         this.noteArrivals(t, !this.tree);
+        this.noteFinishes(t);
         this.tree = t;
         this.pruneReplies(t);
         this.#later.onTree(t, Date.now());

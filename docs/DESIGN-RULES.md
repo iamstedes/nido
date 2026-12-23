@@ -102,6 +102,7 @@ Essential, Paper and Sunset; their identifiers are `essenziale`, `carta`, `tramo
 | Working | `--ok` | `#ffffff` | `#15803d` | `#6ff0c0` | 11 px wide mark in the strip |
 | Needs the person | `--orange` | `#ff7a1a` | `#b93c0a` | `#ffc53d` | 15 px wide mark, the pill's border and breathing |
 | Completed | `--done` | `#8f8f8f` | `#443a2c` | `#ffffff` | 4 px mark |
+| Final answer, not opened yet | `--finish` | `#4ade80` | `#7c3aed` | `#ffffff` | 6 px round lit mark; the pill's border for 2 s |
 | Other / resting | `--muted` | `#8f8f8f` | `#6f6350` | `#c9bef5` | 4 px mark |
 | Error (texts) | `--err` | `#ff8a8a` | `#b91c1c` | `#ffc0ca` | text only |
 
@@ -215,6 +216,10 @@ say that the person is needed or that something is happening.
   stops, **without opening the pill**; a node that "needs the person" makes its mark breathe (1.8 s),
   besides the border's breathing; a "working" node doesn't pulse. Nothing pulses at the first
   load. The pulse tells of an event, not a state.
+- Final answer (since 23 December 2026, `Pill.svelte`, `lib/desk/finish.ts`): when a session's main agent
+  finishes, the pill's whole border lights up once in `--finish` for 2 s, **without opening the pill**, and its
+  mark stays lit until the person opens that session or it works again. Subagents and intermediate steps don't
+  light it. With "Reduce motion" the border is lit for the same 2 s, without fading.
 - Present: the name under the pill, the state mark, the listening button, the chevron
   (which opens and closes). The row "Pin to top center" + "Collapse" was removed.
 

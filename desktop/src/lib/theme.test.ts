@@ -41,6 +41,7 @@ describe('themes', () => {
     expect(contrast(c['on-main'], c['main-hover'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c['on-orange'], c.orange)).toBeGreaterThanOrEqual(4.5);
     // Marks and the focus ring: 3:1.
-    for (const mark of ['ok', 'done', 'focus']) expect(contrast(c[mark], card), mark).toBeGreaterThanOrEqual(3);
+    for (const mark of ['ok', 'done', 'finish', 'focus']) expect(contrast(c[mark], card), mark).toBeGreaterThanOrEqual(3);
+    expect(contrast(c.finish, c['island-solid']), 'finish on the pill').toBeGreaterThanOrEqual(3);
   });
 });
