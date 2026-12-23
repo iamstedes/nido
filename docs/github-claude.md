@@ -44,7 +44,5 @@ theirs or these, not both.
   December 2026 it no longer starts by itself on `main` and on PRs, to keep the free plan's minutes for
   the exes (`desktop-release`). So no check appears on a PR: **before merging, tests are run
   locally** (commands in [AGENTS.md](../AGENTS.md), section "Before a pull request").
-  The upstream CI `ci.yml` (macOS, Windows, Flutter, firmware) is manual too: macOS minutes
-  count tenfold.
 - Anthropic also offers a **managed Code Review**, with no workflow, but only for Team and
   Enterprise plans.

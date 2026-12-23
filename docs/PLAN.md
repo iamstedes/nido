@@ -719,7 +719,7 @@ PR 29). This milestone's PRs targeted the integration branch; steps 1–4 are on
 (PRs 31 and 32).
 
 **Dependency.** The + opens a session with `agentctl open-terminal`, which is in draft
-[#23](https://github.com/iamstedes/nido-archivio/pull/23) (daemon and contract, another owner's area).
+PR #23 (daemon and contract, another owner's area).
 In step 2 PR 23 is a prerequisite: it must be merged first, or the + stays behind `capabilities.send`
 and opens nothing. I don't rewrite it from here.
 

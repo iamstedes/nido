@@ -6,7 +6,7 @@ code). Tauri 2, UI in Svelte 5 + TypeScript + Vite, core in Rust. It talks to th
 following [docs/desk-protocol.md](../docs/desk-protocol.md); the TypeScript types come from
 [contract/desk-api.ts](contract/desk-api.ts).
 
-![Expanded view](docs/screenshots/estesa.png)
+![The open panel](docs/screenshots/readme/sessions.webp)
 
 ## Structure
 
@@ -267,8 +267,6 @@ computer use, which only sees an app with a bundle: hence the bundle.
 | h) robustness | ok | `kill -9` of the sidecar → `agentctl exited (code None); restarting in 1s`, new sidecar after 1 s and UI “Connected” again; “Quit” from the tray → `sidecar: stopping pid …`, no process left |
 | i) draft to the session | ok | above the draft there is “To: checkout-api · … (Claude, app)”; “Send” with a real click → “Not sent: copied to the clipboard”, draft kept, nothing pasted elsewhere. With a synthetic click (computer use, window in the background) `navigator.clipboard` is refused: the UI says so and keeps the draft (B3). When the recipient session disappears, a notice at the top says so and keeps the draft |
 
-Screenshots (fake daemon only): `docs/screenshots/macos-*.png`.
-
 **App with real Claude sessions.** Test daemon from the integration branch (`agentctl serve` with
 `AGENTSTERM_HOME` in a test folder, `localAddr` 127.0.0.1:7350, empty `deviceAddr`). Hooks
 **project only**: the block from `agentctl install-hooks claude --dry-run` in the
@@ -387,7 +385,7 @@ Found:
 
 - **A question's options on one line.** In the card's box and in “Today” the options appear joined
   (“Rosso — Rosso Verde — Verde Blu — Blu”); in the inspector they are separate. Cosmetic only. Fixed with
-  [#51](https://github.com/iamstedes/nido-archivio/pull/51) ([details](#interface-finishing-fixes)).
+  #51 ([details](#interface-finishing-fixes)).
 - **`open-terminal` and the data folder.** The `.command` script that opens Terminal doesn't pass `AGENTSTERM_HOME`: with
   a test data folder the new window would look for the launch file and socket in the default one.
   The test was done with the default folder.
@@ -408,10 +406,10 @@ with its own data, and `agentctl desk-mock` in the browser. No real Claude sessi
 
 | Defect | Fix | Seen in the native window |
 |---|---|---|
-| A question's options joined on one line | [#51](https://github.com/iamstedes/nido-archivio/pull/51): one per line, numbered | three numbered lines in the card and in “Today” |
-| Narrow panels, with the fixed card above covering them | [#52](https://github.com/iamstedes/nido-archivio/pull/52): the panel covers the list, fixed header | “Today”, settings and inspector full height; the counter returns to the list |
-| The first click on an inactive Nidō didn't open the pill (reproduced with TextEdit in front) | [#53](https://github.com/iamstedes/nido-archivio/pull/53): `acceptFirstMouse` | one click opens the list, which stays open |
-| Connection status cut off (“Daemon not reach…”) | [#54](https://github.com/iamstedes/nido-archivio/pull/54): “Disconnected”, “Connecting…” | the intermediate text for not connected was seen, still cut off; “Disconnected” not seen again |
+| A question's options joined on one line | #51: one per line, numbered | three numbered lines in the card and in “Today” |
+| Narrow panels, with the fixed card above covering them | #52: the panel covers the list, fixed header | “Today”, settings and inspector full height; the counter returns to the list |
+| The first click on an inactive Nidō didn't open the pill (reproduced with TextEdit in front) | #53: `acceptFirstMouse` | one click opens the list, which stays open |
+| Connection status cut off (“Daemon not reach…”) | #54: “Disconnected”, “Connecting…” | the intermediate text for not connected was seen, still cut off; “Disconnected” not seen again |
 
 The native test was done with the four fixes merged, before the last text change of
 #54. On `main` after the merges: `npm run check` without errors, `npm test` 197 tests. Reduced motion:
@@ -1061,7 +1059,7 @@ private directory adapting the path of the WebKit processes. The test uses Xvfb 
   permission closes in the mock), compact view with resized window, sidecar restart after
   a `kill -9` and automatic reconnection, adoption of an already running mock.
 - Screenshots with Playwright of the UI served by Vite and connected to the mock over HTTP
-  (`npm run screenshots`), in `docs/screenshots/`.
+  (`npm run screenshots`), in `docs/screenshots/` (not committed).
 
 #### Events that notify (22 December 2026)
 

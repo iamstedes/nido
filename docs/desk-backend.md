@@ -40,7 +40,7 @@ agentctl hook claude|codex          # run by Claude and Codex, not by people
 - `install-hooks` writes only the deck's groups in `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR`) and in `~/.codex/hooks.json` (or `$CODEX_HOME`). It recognises its own groups by the URL `…/desk/v1/hooks/claude` or the command `agentctl … hook claude|codex`. A second run changes nothing. Before writing it makes a backup `settings.json.desk-YYYYMMDD-HHMMSS.bak` (with `-2`, `-3`… if in the same second), writes atomically and keeps the order of the keys. Without `--yes` it asks for confirmation; `--dry-run` shows the diff and writes nothing.
 - For Codex, events that need no answer have `async: true`. `hooks status` says `untrusted` until Codex has approved the hooks, that is until `config.toml` has a table `[hooks.state."…hooks.json:<event>:<group>:<handler>"]` with a `trusted_hash` for each one (F17).
 - `agentctl hook codex|claude` always exits with 0, within 2 s if the daemon isn't there. It writes to stdout only the decision of a `PermissionRequest`. It uses no shell.
-- The fork uses its own data folder (`~/.local/share/nido`, `%LOCALAPPDATA%\nido`) and its own ports (loopback `7350`, network `7352`), so it can run next to the original nido.
+- The data folder is `~/.local/share/nido` (on Windows `%LOCALAPPDATA%\nido`) and the loopback port is `7350`. Nothing listens on the network until `agentctl computers share`, by default on `:7353` ([several computers](computers.md)).
 
 ## Configuration (`config.json`, block `desk`)
 
