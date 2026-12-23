@@ -115,7 +115,8 @@
   $effect(() => { if (notice) dismissed = false; });
   $effect(() => { if (dictationError) dismissed = false; });
   $effect(() => {
-    if (store.collapsePill) close();
+    // Only a new «collapse» counts: what close() reads must not close the panel when it opens again.
+    if (store.collapsePill) untrack(close);
   });
   // A click on the tray's icon opens the panel, or closes it. That click may first take the
   // focus from the window, which closes the panel by itself: it must not open it again.
