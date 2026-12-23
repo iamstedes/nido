@@ -1,6 +1,6 @@
 # Releasing
 
-## The desktop app (Windows)
+## The desktop app (Windows and macOS)
 
 This is the current app (`desktop/`). Its releases have their own tags, `desktop-vX.Y.Z`, and their own workflow,
 `.github/workflows/desktop-release.yml`. It is the only release workflow.
@@ -20,23 +20,30 @@ This is the current app (`desktop/`). Its releases have their own tags, `desktop
 2. Tag the commit on `main` and push the tag:
    `git tag desktop-v0.2.0-prova.1 && git push origin desktop-v0.2.0-prova.1`.
 3. When the run is done, download `Nido_<v>_x64-setup.exe` from the release and go through
-   [windows-prove.md](windows-prove.md). The release has `SHA256SUMS` and notes with the commit and what was not
+   [windows-prove.md](windows-prove.md). On a Mac take `Nido_<v>_macos-apple-silicon.dmg` or
+   `Nido_<v>_macos-intel.dmg`. The release has `SHA256SUMS` and notes with the commit and what was not
    tried.
 4. Every release starts as a pre-release. Once it has been tried, take the mark off:
    `gh release edit desktop-v0.2.0 --prerelease=false --latest=false`.
 
-If the versions disagree, a test fails or the installer doesn't install on the runner, nothing is published. A
+If the versions disagree, a test fails, the installer doesn't install on the runner or the Mac app doesn't stay
+open, nothing is published. A
 release that already has files is never overwritten: use a new tag. **Run workflow** on a branch does
-the same tests and build and leaves the installer in the run for 7 days, without a release.
+the same tests and build and leaves the installers in the run for 7 days, without a release.
 
 - **Dictation.** The recommended installer has none. To add `Nido_<v>_x64-dettatura-setup.exe`, set the
   repository variable `DESKTOP_DETTATURA` to `si` before tagging, or tick the box in **Run workflow**. If only
   that build fails, the release goes out without it. Voice models are not in the installer: the app
   downloads them and keeps only a file whose hash is the one in the code.
 - **Signing** is optional, with the two secrets named in the workflow (`packaging/windows/sign.ps1`). Never run: there is no certificate.
+- **macOS.** Two disk images, each built and started on its own kind of Mac, without dictation. The app has only an
+  ad-hoc signature and is not notarized, because there is no Apple certificate: at first start macOS blocks it until
+  the person allows it in System Settings → Privacy & Security. The minimum, macOS 13, is what Go 1.27 asks for: raise
+  `minimumSystemVersion` in `tauri.conf.json` when a newer Go asks for more. macOS 13 itself hasn't been tried.
 - **Minutes, estimated and not measured:** about 10–15 on Linux and 15–25 on Windows per run, about 0.20–0.35 USD
   at 0.006 and 0.010 USD a minute; dictation adds about 15–25 Windows minutes. If the Linux tests fail, Windows
-  doesn't start.
+  and macOS don't start. macOS isn't in the estimate: in a private repository its minutes cost much more. Standard
+  runners are free in a public one.
 
 On 22 December 2026 the workflow was started on `main` for the first time and stopped before its first step: GitHub
 refused the job because of the account's billing (failed payment or spending limit). None of its steps has run yet.

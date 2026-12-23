@@ -1,4 +1,4 @@
-# The desktop app's Windows installer (desktop/, Tauri), in a GitHub release.
+# The desktop app's installers (desktop/, Tauri) for Windows and macOS, in a GitHub release.
 #
 #   push a tag desktop-vX.Y.Z[-suffix]   tests, builds, publishes a pre-release
 #   Run workflow on a branch             the same tests and build, nothing
@@ -7,14 +7,17 @@
 #
 #   prove     Linux: versions agree, Go, UI, Tauri core and voice tests
 #   windows   agentctl from this commit, the installer, installed and removed here
-#   publish   SHA256SUMS and the pre-release; only if the two above passed
+#   macos     the same for macOS: one .dmg for Intel and one for Apple Silicon,
+#             each built, opened and started on its own kind of Mac
+#   publish   SHA256SUMS and the pre-release; only if all of the above passed
 #
-# Private repo, billed minutes: Windows starts only after the Linux tests pass,
+# Windows and macOS start only after the Linux tests pass (in a private repository minutes are billed),
 # and the dictation installer (a second full build) is opt-in, with the checkbox
 # or, for tags, the repository variable DESKTOP_DETTATURA = si.
 #
 # No secret is needed. WINDOWS_CERT_PFX and WINDOWS_CERT_PASSWORD, when set, sign
-# the app, agentctl and the installer. docs/releasing.md has the steps.
+# the app, agentctl and the installer. The macOS app has only an ad-hoc signature: no Apple
+# certificate, not notarized. docs/releasing.md has the steps.
 name: desktop-release
 
 on:
@@ -205,9 +208,92 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  macos:
+    needs: prove
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, target: aarch64-apple-darwin, arch: arm64, name: apple-silicon }
+          - { runner: macos-26-intel, target: x86_64-apple-darwin, arch: x86_64, name: intel }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.prove.outputs.version }}
+      COMMIT: ${{ needs.prove.outputs.commit }}
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+      DMG: Nido_${{ needs.prove.outputs.version }}_macos-${{ matrix.name }}.dmg
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prove.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Rust, npm packages, agentctl
+        working-directory: desktop
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          rustup target add "$TARGET"
+          npm ci
+          npm run sidecar -- --target "$TARGET"
+      - name: disk image, with an ad-hoc signature
+        working-directory: desktop
+        env:
+          APPLE_SIGNING_IDENTITY: "-" # no certificate; Apple Silicon starts only signed code
+        run: |
+          npm run tauri build -- --ci --target "$TARGET" --bundles dmg -- --locked
+          mkdir -p ../dist
+          # Exactly one file: mv fails if the pattern matches more.
+          mv "src-tauri/target/$TARGET/release/bundle/dmg/"*.dmg "../dist/$DMG"
+      - name: open it here, check the app and agentctl's commit, start it
+        timeout-minutes: 5
+        run: |
+          mnt="$RUNNER_TEMP/dmg"
+          hdiutil attach "dist/$DMG" -nobrowse -readonly -mountpoint "$mnt"
+          ditto "$mnt/Nidō.app" "$RUNNER_TEMP/Nidō.app"
+          hdiutil detach "$mnt"
+          app="$RUNNER_TEMP/Nidō.app/Contents"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Nidō.app"
+          for f in nido agentctl; do
+            [ "$(lipo -archs "$app/MacOS/$f")" = "$ARCH" ] || { echo "::error::$f is not for $ARCH"; exit 1; }
+          done
+          test -f "$app/Resources/licenses/DEPENDENCY-LICENSES.txt"
+          "$app/MacOS/agentctl" version
+          go version -m "$app/MacOS/agentctl" > "$RUNNER_TEMP/agentctl.txt"
+          grep -F "vcs.revision=$COMMIT" "$RUNNER_TEMP/agentctl.txt"
+          # It only has to stay open: nobody looks at the window here.
+          "$app/MacOS/nido" > "$RUNNER_TEMP/nido.log" 2>&1 &
+          pid=$!
+          sleep 15
+          if ! kill -0 "$pid" 2>/dev/null; then
+            cat "$RUNNER_TEMP/nido.log"
+            echo "::error::the app closed by itself"
+            exit 1
+          fi
+          kill "$pid"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
   publish:
-    needs: [prove, windows]
-    if: ${{ github.ref_type == 'tag' }} # and both jobs passed: no status function here
+    needs: [prove, windows, macos]
+    if: ${{ github.ref_type == 'tag' }} # and every job passed: no status function here
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -223,11 +309,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: windows-installer
           path: dist
+          merge-multiple: true # every installer of this run in one folder
       - name: checksums, notes, pre-release
         run: |
-          (cd dist && sha256sum -- *.exe > SHA256SUMS && cat SHA256SUMS)
+          (cd dist && sha256sum -- *.exe *.dmg > SHA256SUMS && cat SHA256SUMS)
           python3 .github/scripts/desktop_release.py notes --tag "$TAG" --commit "$COMMIT" \
             --repo "$GITHUB_REPOSITORY" --dir dist > notes.md
           if [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" != "$COMMIT" ]; then
