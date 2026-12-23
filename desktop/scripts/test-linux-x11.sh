@@ -67,13 +67,13 @@ wait_height() {
   return 1
 }
 centered() { ((Y == 0 && X == (1280-WIDTH)/2)); }
-# A new profile gets the welcome card in the full view, at the top. The window is a pill for a
-# moment before that, so wait for the card, answer “Stay in the demo”, then wait for a pill that stays.
+# A new profile gets the welcome card in the pill's quick panel: wait for it, answer
+# “Stay in the demo” (34 px above the bottom edge), then wait for a pill that stays.
 answered=0 calm=0
 for i in {1..160}; do
   geometry
-  if ((HEIGHT == 600 && Y == 0)); then
-    xdotool mousemove "$((X+203))" "$((Y+131))" click 1
+  if ((HEIGHT >= 180 && HEIGHT <= 260 && WIDTH == 420 && Y == 0)); then
+    xdotool mousemove "$((X+241))" 60 sleep .1 mousemove "$((X+241))" "$((HEIGHT-34))" sleep .3 click 1
     answered=1 calm=0
   elif ((HEIGHT == 52)); then
     calm=$((calm+1))

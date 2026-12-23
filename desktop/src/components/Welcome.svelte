@@ -5,14 +5,25 @@
   import { maskHookToken, type FirstRunStep } from '$lib/desk/derive';
   import { t } from '$lib/i18n';
 
-  let { store, step }: { store: DeskStore; step: FirstRunStep } = $props();
+  // `bare`: inside the pill, which is already the card's frame.
+  let { store, step, bare = false, starting = false }: { store: DeskStore; step: FirstRunStep; bare?: boolean; starting?: boolean } = $props();
+
+  // Once the hooks are in, the card closes by itself: long enough to read what was written.
+  const DONE_MS = 10_000;
+  const finished = $derived(store.firstRunFinished);
+  $effect(() => {
+    if (!finished) return;
+    const id = setTimeout(() => store.dismissFirstRun(), DONE_MS);
+    return () => clearTimeout(id);
+  });
 
   // Per tool: what a dry run said, what the install did, what failed. The daemon decides
   // what changes; this only shows it and asks. Nothing is written before «Installa».
   type Row = { busy: boolean; preview?: HooksChange; error?: string };
   let rows = $state<Partial<Record<Harness, Row>>>({});
   let note = $state('');
-  let busy = $state(false);
+  let asked = $state(false);
+  const busy = $derived(asked || starting);
 
   const name = (h: Harness) => t(`agents.${h}`);
   const errText = (e: unknown) => String((e as Error)?.message ?? e);
@@ -38,7 +49,7 @@
   }
 
   async function switchTo(mode: 'serve' | 'mock') {
-    busy = true;
+    asked = true;
     note = '';
     try {
       if (mode === 'serve') await store.useRealAgents();
@@ -46,12 +57,16 @@
     } catch (e) {
       note = t('welcome.error', { error: errText(e) });
     } finally {
-      busy = false;
+      asked = false;
     }
   }
+
+  const allDone = $derived(step.kind === 'hooks' && step.tools.every((h) => store.hooksResults[h]));
+  // In the pill, with one tool, everything to press is on one row.
+  const oneRow = $derived(bare && step.kind === 'hooks' && step.tools.length === 1);
 </script>
 
-<section class="welcome" aria-label={t('welcome.label')} data-step={step.kind}>
+<section class="welcome" class:bare aria-label={t('welcome.label')} data-step={step.kind}>
   {#if step.kind === 'demo'}
     <h3>{t('welcome.demoTitle')}</h3>
     <p>{t('welcome.demoBody')}</p>
@@ -72,7 +87,7 @@
     </div>
   {:else}
     <h3>{t('welcome.hooksTitle')}</h3>
-    <p>{t('welcome.hooksBody')}</p>
+    {#if !allDone}<p>{t('welcome.hooksBody')}</p>{/if}
     {#if store.hooksToUpdate.includes('claude')}<p>{t('welcome.hooksUpdate')}</p>{/if}
     {#each step.tools as h (h)}
       {@const row = rows[h]}
@@ -103,20 +118,27 @@
           {/if}
           {#if row?.error}<p class="err" role="alert">{t('welcome.error', { error: row.error })}</p>{/if}
           <div class="actions">
-            <button disabled={row?.busy} onclick={() => preview(h)}>{t('welcome.preview')}</button>
+            {#if !bare || !row?.preview?.changed}
+              <button class:primary={bare} disabled={row?.busy} onclick={() => preview(h)}>{t('welcome.preview')}</button>
+            {/if}
             <!-- The consent is two steps: the change is shown first, then confirmed. -->
             {#if row?.preview?.changed}
               <button class="primary" disabled={row.busy} onclick={() => install(h)}>{t('welcome.install', { tool: name(h) })}</button>
             {/if}
+            {#if oneRow}{@render leave()}{/if}
           </div>
         {/if}
       </div>
     {/each}
-    <p class="soft">{t('welcome.micOptional')}</p>
-    <div class="actions"><button onclick={() => store.dismissFirstRun()}>{step.tools.every((h) => store.hooksResults[h]) ? t('welcome.close') : t('welcome.later')}</button></div>
+    {#if !bare}<p class="soft">{t('welcome.micOptional')}</p>{/if}
+    {#if !oneRow || allDone}<div class="actions">{@render leave()}</div>{/if}
   {/if}
   {#if note}<p class="err" role="alert">{note}</p>{/if}
 </section>
+
+{#snippet leave()}
+  <button onclick={() => store.dismissFirstRun()}>{allDone ? t('welcome.close') : t('welcome.later')}</button>
+{/snippet}
 
 <style>
   .welcome { padding: 10px 12px; background: color-mix(in srgb, var(--orange) 10%, transparent); border: 1px solid var(--orange); border-radius: 6px; display: flex; flex-direction: column; gap: 8px; }
@@ -134,4 +156,18 @@
   button { font: 600 12px/1 var(--f-ui); padding: 7px 12px; border: 1px solid var(--edge); border-radius: 4px; background: var(--raised); color: var(--ink); cursor: pointer; }
   button.primary { border-color: var(--orange); }
   button:disabled { opacity: .5; cursor: default; }
+  /* In the pill: no box of its own, and the same buttons as Approve and Deny (PermissionActions). */
+  .bare { padding: 0; background: none; border: 0; }
+  .bare p, .bare details { font-size: 13px; }
+  .bare .actions { margin-top: 4px; }
+  .bare button { min-height: 36px; padding: 0 15px; border-radius: 999px; background: transparent; font-size: 13px; transition: background-color 150ms ease-out, transform 150ms ease-out; }
+  .bare button:hover:not(:disabled) { background: var(--raised); }
+  .bare button.primary { background: var(--main); border-color: var(--main); color: var(--on-main); }
+  .bare button.primary:hover:not(:disabled) { background: var(--main-hover); }
+  .bare button:active:not(:disabled) { transform: scale(.96); }
+  .bare :is(button, summary):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    .bare button { transition: none; }
+    .bare button:active:not(:disabled) { transform: none; }
+  }
 </style>

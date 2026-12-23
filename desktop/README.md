@@ -173,8 +173,9 @@ To hide the pill use “Show / Hide” in the menu. Tested with vitest and in Ch
 (22 December 2026); **not tested** the real click on the icon on macOS, Windows and Linux.
 **Pin to top center** is on by default. Turn it off to drag from the edges,
 turn it back on to recenter on the current monitor. The preference stays in the webview.
-The full window opens by itself only when the first start needs the person, and its ▴ goes back to the pill.
-Hooks to update don't open it: the card waits in the panel. There is no compact view any more (22 December 2026).
+The first start too stays in the pill: its card is in the quick panel. Nothing opens the full window by itself any more; for who still
+has it saved, its ▴ goes back to the pill.
+Hooks to update don't open anything: the card waits in the panel. There is no compact view any more (22 December 2026).
 
 The strip shows up to five avatars. Attention requests, voice and work in progress
 take precedence. The counter says how many other agents there are. The native window
@@ -740,11 +741,11 @@ In `go test ./...` three tests fail, already before the fix: `TestCompletionFrom
 
 #### Guided first run (milestone 0.3, step 4)
 
-A card at the top of the list (expanded view; inside the app, at first start the pill opens once to
-show it). When the card is closed, or when a new daemon state says it is no longer needed, the app goes back to the
-pill, only if the expanded view had been opened by it and nobody has changed view meanwhile; if a
-panel, a session or a draft is open in the view it waits for them to close. Between one card step and the next it stays
-open. Returning to the pill is tested with vitest on a fake transport, not in the native window. `firstRunStep` (in `derive.ts`) decides what to ask, only from what the daemon and the
+A card in the pill's quick panel, where permissions open too (since 23 December 2026; before, the app opened the
+expanded view). In the demo it comes before the invented requests; a real permission or question comes before it, and the
+card is there again after the answer. While the other daemon starts the card stays, with its button on “Starting…”, for
+15 seconds at most. Looking at another window doesn't close it; Esc does, and the full panel has the card at the top of
+the list. When a new daemon state says it is no longer needed, it goes away. `firstRunStep` (in `derive.ts`) decides what to ask, only from what the daemon and the
 settings say:
 
 | Case | What the card says | Actions |
@@ -759,7 +760,7 @@ lines are under “See the lines” and **the hooks token is hidden** (`maskHook
 contains the real token. Codex's `untrusted` isn't asked (trust is given in Codex); a tool that already has
 a session with `tracking: hooks` isn't asked (the hooks work, maybe from a project). “Not now” closes
 the card for good (`localStorage`, `nido.firstRun.done`). After installing, the result stays on the card
-until it is closed; already open sessions don't use the hooks until reopened.
+for 10 seconds or until it is closed; it waits for the person when a tool is left or the daemon adds a note; already open sessions don't use the hooks until reopened.
 
 Tested:
 - real daemon (`agentctl serve`, Linux) with a temporary `CLAUDE_CONFIG_DIR` that already had a theme and a user's
@@ -1079,6 +1080,11 @@ real screen and no person. `npm run test:linux` passes on the same build.
 | `kill -9` of an idle Claude, and of one that was working | both shown as closed when looked at, 3 to 11 seconds later |
 
 Not tried here: questions, the + button, dictation, Codex, Wayland.
+
+**The card inside the pill, same day.** Same container and window, new profiles, English and Italian, the three themes: the
+demo, “Use my agents”, “Show what changes”, “See the lines”, the installation, and the pill that closes by itself about 10
+seconds later. The window stays 420 px wide and centred at every step. Esc closes the card, the arrow shows it in the panel.
+“No tools found” and two tools at once are tried only with vitest; macOS and Windows not at all.
 
 #### Events that notify (22 December 2026)
 
