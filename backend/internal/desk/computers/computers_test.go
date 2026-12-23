@@ -91,7 +91,17 @@ func (c computer) share(t *testing.T) (string, func()) {
 	if err := c.StartSharing(address); err != nil {
 		t.Fatal(err)
 	}
-	return address, c.serving(t)
+	stop := c.serving(t)
+	// Until it listens, the next computer could be given the same port.
+	until(t, "listening", func() bool {
+		conn, err := net.Dial("tcp", address)
+		if err != nil {
+			return false
+		}
+		conn.Close()
+		return true
+	})
+	return address, stop
 }
 
 func (c computer) serving(t *testing.T) func() {
