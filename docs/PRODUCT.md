@@ -212,11 +212,9 @@ tells these tests apart from the native checks still open.
   run), then "Install the hooks", with a backup made by the daemon. If it finds neither,
   it says so and offers the demo. There is no step for the microphone yet (a line says it is optional and
   set up later) and no guided tour inside the window. From the first test on Windows 11: with the card closed
-  the panel stayed open, with no visible return to the pill. Now the app goes back to the
-  pill by itself, if it had opened the panel (tried with vitest on a fake transport, not
-  in the native window). Tried: a real daemon on a temporary configuration
-  folder, interface in Chromium with the fake daemon; **not** tried: native Tauri
-  window, clean machine, macOS, Windows, Codex
+  the panel stayed open, with no visible return to the pill. Since 23 December 2026 the card is inside
+  the pill, which closes by itself about 10 seconds after the installation. Tried in the native window on Linux
+  (Xvfb, new profile, real daemon); **not** tried in this form: a physical clean machine, macOS, Windows, Codex
   ([details](../desktop/README.md)).
 - **"+" button** (milestone 0.3, step 2: partly done). Expanded view: tool and folder, then
   `agentctl open-terminal`. Tried on Linux with a real Claude Code (xterm in Xvfb): the session

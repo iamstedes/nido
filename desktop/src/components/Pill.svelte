@@ -10,6 +10,7 @@
   import { permissionTitle } from '$lib/desk/titles';
   import PermissionActions from './PermissionActions.svelte';
   import Question from './Question.svelte';
+  import Welcome from './Welcome.svelte';
   import { OpenGuard } from '$lib/desk/open-guard';
   import PillStrip from './PillStrip.svelte';
   import Round from './Round.svelte';
@@ -68,18 +69,22 @@
   // The tree is oldest first. A preview never selects a voice recipient.
   const request = $derived(store.tree?.permissions.find((p) => p.state === 'open'));
   const target = $derived(findNode(store.tree, request?.nodeId ?? null));
-  const pending = $derived(request && target && store.permissionOf(target.node)?.id === request.id
+  // The first start opens the pill on its card. In the demo it comes before the invented requests;
+  // a real request comes before it, and the card is there again after the answer.
+  const demoCard = $derived(store.greeting?.step.kind === 'demo');
+  const pending = $derived(!demoCard && request && target && store.permissionOf(target.node)?.id === request.id
     ? { request, ...target } : null);
   // An agent's question opens the quick panel like a permission does, once nothing is
   // waiting for a decision. Words typed for a question that went away keep the panel too.
-  const asking = $derived(pending ? null : pendingQuestion(store.tree) ?? findNode(store.tree, store.strandedReply));
+  const asking = $derived(pending || demoCard ? null : pendingQuestion(store.tree) ?? findNode(store.tree, store.strandedReply));
+  const greeting = $derived(pending || asking ? null : store.greeting);
   // The countdown of the request in front of the user, drawn on the island's edge.
   const expiry = $derived(!rounding && pending && secondsLeft(pending.request, store.serverNow) > 0
     ? expiryFraction(pending.request, store.serverNow) : null);
   const pinned = $derived(!!store.draft || store.settingsOpen || store.choose.length > 0);
   const notice = $derived(store.pillNoticeUntil > store.localNow);
-  const full = $derived(!dismissed && !rounding && (opened || pinned || notice || (!!request && !pending)));
-  const visible = $derived(!dismissed && (rounding || full || !!pending || !!asking || !!dictationError));
+  const full = $derived(!dismissed && !rounding && (opened || pinned || (notice && !greeting) || (!!request && !pending && !demoCard)));
+  const visible = $derived(!dismissed && (rounding || full || !!pending || !!asking || !!greeting || !!dictationError));
   const showHint = $derived(!!hint && !wide && !visible);
   // Once a name has shown, keep its room until the pointer leaves, so the
   // window does not change height on every gap between two birds.
@@ -97,6 +102,11 @@
   const askingKey = $derived(asking ? `${asking.node.id}\n${asking.node.attention?.title ?? ''}` : '');
   $effect(() => {
     if (askingKey) dismissed = false;
+  });
+  // So may the next step of the first start.
+  const greetingKind = $derived(greeting?.step.kind);
+  $effect(() => {
+    if (greetingKind) dismissed = false;
   });
   // While the pill opened by itself, an early click on an answer is ignored: it was meant for
   // something else. A new request or question starts the wait again; a panel the person opened
@@ -222,7 +232,8 @@
   inside = false;
   keyboard = false;
   store.holdOrder = false;
-  if (visible && !rounding && !pinned && !request && !notice) {
+  // The card of the first start stays while the person looks at another window.
+  if (visible && !rounding && !pinned && !request && !notice && (full || !greeting)) {
     if (full) blurClosedAt = Date.now();
     close();
   }
@@ -266,6 +277,9 @@
                   <Question {store} node={asking.node} session={asking.session} {guard} />
                 {/key}
               {/if}
+              {#if greeting && !rounding}
+                <Welcome {store} step={greeting.step} starting={greeting.starting} bare />
+              {/if}
               {#if dictationError}
                 <p class="error" role="status">{dictationError}</p>
               {/if}
@@ -284,7 +298,7 @@
   </div>
   {#snippet starter()}
     <!-- Below the answers: when a second request arrives, nothing above moves. -->
-    {#if askers >= 2 && !store.choose.length}
+    {#if askers >= 2 && !store.choose.length && (full || !greeting)}
       <button type="button" class="start" onclick={() => { rounding = true; store.settingsOpen = false; }}>{t('round.start', { n: askers })}</button>
     {/if}
   {/snippet}

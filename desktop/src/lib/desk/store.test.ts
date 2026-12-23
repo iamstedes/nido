@@ -396,11 +396,11 @@ describe('DeskStore', () => {
     try {
       handlers().tree(tree([]));
       expect(store.firstRun).toEqual({ kind: 'demo' });
-      // inside the app the pill opens the full view once
+      // inside the app the pill opens on the card, and stays a pill
+      expect(store.greeting).toBeNull();
       store.openFirstRun();
-      expect(t.setView).toHaveBeenCalledWith('expanded');
-      store.openFirstRun();
-      expect((t.setView as ReturnType<typeof vi.fn>).mock.calls.filter((c) => c[0] === 'expanded')).toHaveLength(1);
+      expect(store.greeting).toEqual({ step: { kind: 'demo' }, starting: false });
+      expect(t.setView).not.toHaveBeenCalled();
 
       await store.useRealAgents();
       expect(saved).toEqual([{ ...settings, daemonMode: 'serve' }]);
@@ -471,7 +471,7 @@ describe('DeskStore', () => {
     }
   });
 
-  describe('after the welcome card the app gives the pill back', () => {
+  describe('the first start in the pill', () => {
     const agents = [{ harness: 'claude', found: true }, { harness: 'codex', found: false }];
     const noTools = agents.map((a) => ({ ...a, found: false }));
     const daemon = (hooksClaude: string, found = agents) =>
@@ -487,156 +487,126 @@ describe('DeskStore', () => {
         ({ tool, file: '/home/user/.claude/settings.json', changed: true, written: true });
       const store = new DeskStore(t);
       await store.start();
-      return { t, store, send: (x: ReturnType<typeof tree>) => handlers().tree(x), view: (m: 'pill') => handlers().view(m) };
+      return { t, store, send: (x: ReturnType<typeof tree>) => handlers().tree(x), conn: (state: 'connecting' | 'connected') => handlers().connection({ state, endpoint: '' }) };
     }
 
-    it('when the person closes the card', async () => {
+    it('closes with the card, and never changes the view', async () => {
       const { t, store, send } = await open('mock');
       try {
         send(tree([]));
         store.openFirstRun();
-        expect(store.view).toBe('expanded');
+        expect(store.greeting).toEqual({ step: { kind: 'demo' }, starting: false });
         store.dismissFirstRun();
+        store.openFirstRun(); // the tick
+        expect(store.greeting).toBeNull();
         expect(store.view).toBe('pill');
-        expect(t.setView).toHaveBeenLastCalledWith('pill');
+        expect(t.setView).not.toHaveBeenCalled();
       } finally {
         store.stop();
       }
     });
 
-    it('not between the steps: demo, real agents, hooks, install result', async () => {
-      const { store, send } = await open('mock');
+    it('stays open between the steps: demo, real agents, hooks, install result', async () => {
+      const { store, send, conn } = await open('mock');
       try {
         send(daemon('installed'));
         store.openFirstRun();
         await store.useRealAgents();
-        // the demo's tree is still here and asks nothing: it says nothing about the real daemon
-        expect(store.welcome).toBeNull();
-        store.leaveFirstRunView();
-        expect(store.view).toBe('expanded');
-
+        expect(store.greeting?.starting).toBe(true);
+        send(daemon('installed')); // a last tree of the demo says nothing about the real daemon
+        expect(store.greeting?.starting).toBe(true);
+        conn('connecting');
+        conn('connected');
+        expect(store.greeting?.starting).toBe(true);
         send(daemon('missing'));
-        expect(store.welcome?.kind).toBe('hooks');
-        expect(store.view).toBe('expanded');
-
+        expect(store.greeting).toEqual({ step: { kind: 'hooks', tools: ['claude'] }, starting: false });
+        expect(store.firstRunFinished).toBe(false);
         await store.installHooks('claude');
         send(daemon('installed'));
-        store.leaveFirstRunView();
-        expect(store.view).toBe('expanded'); // the result of the install is still on the card
-
-        store.dismissFirstRun();
-        expect(store.view).toBe('pill');
+        expect(store.greeting).toEqual({ step: { kind: 'hooks', tools: ['claude'] }, starting: false }); // the result
+        expect(store.firstRunFinished).toBe(true);
       } finally {
         store.stop();
       }
     });
 
-    it('not between the steps: no tools found, then the demo', async () => {
-      const { store, send } = await open('serve');
+    it('closes when the real daemon needs nothing', async () => {
+      const { store, send, conn } = await open('mock');
+      try {
+        send(tree([]));
+        store.openFirstRun();
+        await store.useRealAgents();
+        conn('connecting');
+        send(daemon('installed'));
+        expect(store.greeting).toBeNull();
+      } finally {
+        store.stop();
+      }
+    });
+
+    it('does not say «starting» for ever when the other daemon never answers', async () => {
+      vi.useFakeTimers();
+      const { store, send, conn } = await open('mock');
+      try {
+        send(tree([]));
+        store.openFirstRun();
+        await store.useRealAgents();
+        conn('connecting');
+        vi.advanceTimersByTime(10_000);
+        expect(store.greeting?.starting).toBe(true);
+        vi.advanceTimersByTime(6_000);
+        expect(store.greeting).toBeNull();
+      } finally {
+        store.stop();
+        vi.useRealTimers();
+      }
+    });
+
+    it('no tools found, then the demo', async () => {
+      const { store, send, conn } = await open('serve');
       try {
         send(daemon('missing', noTools));
         store.openFirstRun();
-        expect(store.welcome).toEqual({ kind: 'noAgents' });
+        expect(store.greeting).toEqual({ step: { kind: 'noAgents' }, starting: false });
         await store.useDemo();
-        send(daemon('installed'));
-        expect(store.welcome).toEqual({ kind: 'demo' });
-        expect(store.view).toBe('expanded');
+        expect(store.greeting?.starting).toBe(true);
+        conn('connecting');
+        send(tree([]));
+        expect(store.greeting).toEqual({ step: { kind: 'demo' }, starting: false });
       } finally {
         store.stop();
       }
     });
 
-    it('when a new tree shows the card is not needed: hooks installed from a terminal', async () => {
+    it('is not finished while a tool is left, or its note asks for something', async () => {
+      const { t, store, send } = await open('serve');
+      try {
+        send(daemon('missing', agents.map((a) => ({ ...a, found: true }))));
+        store.openFirstRun();
+        await store.installHooks('claude');
+        expect(store.firstRunFinished).toBe(false);
+        (t as unknown as { installHooks: unknown }).installHooks = async (tool: string) =>
+          ({ tool, file: '/home/user/.codex/config.toml', changed: true, written: true, note: 'trust them in Codex' });
+        await store.installHooks('codex');
+        expect(store.firstRunFinished).toBe(false);
+      } finally {
+        store.stop();
+      }
+    });
+
+    it('hooks to update leave the pill closed; its panel has the card', async () => {
       const { store, send } = await open('serve');
-      try {
-        send(daemon('missing'));
-        store.openFirstRun();
-        expect(store.view).toBe('expanded');
-        send(daemon('installed'));
-        expect(store.view).toBe('pill');
-      } finally {
-        store.stop();
-      }
-    });
-
-    it('not while an install is running: its tree can arrive before its answer', async () => {
-      const { t, store, send } = await open('serve');
-      let answer!: (change: unknown) => void;
-      (t as unknown as { installHooks: unknown }).installHooks = () => new Promise((res) => { answer = res; });
-      try {
-        send(daemon('missing'));
-        store.openFirstRun();
-        const install = store.installHooks('claude');
-        send(daemon('installed'));
-        store.leaveFirstRunView(); // the tick
-        expect(store.view).toBe('expanded');
-        answer({ tool: 'claude', file: '/home/user/.claude/settings.json', changed: true, written: true });
-        await install;
-        store.leaveFirstRunView();
-        expect(store.view).toBe('expanded'); // the result is on the card
-        expect(store.welcome).toEqual({ kind: 'hooks', tools: ['claude'] });
-        store.dismissFirstRun();
-        expect(store.view).toBe('pill');
-      } finally {
-        store.stop();
-      }
-    });
-
-    it('hooks to update leave the pill alone; its panel has the card', async () => {
-      const { t, store, send } = await open('serve');
       try {
         send(daemon('outdated'));
         store.openFirstRun();
-        expect(store.view).toBe('pill');
-        expect(t.setView).not.toHaveBeenCalled();
+        expect(store.greeting).toBeNull();
         expect(store.welcome).toEqual({ kind: 'hooks', tools: ['claude'] });
         // Missing hooks still need the person.
         send(daemon('missing'));
         store.openFirstRun();
-        expect(store.view).toBe('expanded');
+        expect(store.greeting).toEqual({ step: { kind: 'hooks', tools: ['claude'] }, starting: false });
       } finally {
         store.stop();
-      }
-    });
-
-    it('waits while the person uses the full view for something else', async () => {
-      const { store, send } = await open('serve');
-      try {
-        send(daemon('missing'));
-        store.openFirstRun();
-        store.settingsOpen = true;
-        send(daemon('installed'));
-        expect(store.view).toBe('expanded');
-        store.settingsOpen = false;
-        store.leaveFirstRunView(); // the tick
-        expect(store.view).toBe('pill');
-      } finally {
-        store.stop();
-      }
-    });
-
-    it('but not from a view the person chose', async () => {
-      const already = await open('mock');
-      try {
-        already.send(tree([]));
-        already.store.setView('expanded');
-        already.store.openFirstRun();
-        already.store.dismissFirstRun();
-        expect(already.store.view).toBe('expanded');
-      } finally {
-        already.store.stop();
-      }
-
-      const changed = await open('mock');
-      try {
-        changed.send(tree([]));
-        changed.store.openFirstRun();
-        changed.store.setView('pill');
-        changed.store.setView('expanded');
-        changed.store.dismissFirstRun();
-        expect(changed.store.view).toBe('expanded');
-      } finally {
-        changed.store.stop();
       }
     });
   });

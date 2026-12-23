@@ -76,6 +76,8 @@ export type SendOutcome =
 const errText = (e: unknown) => (e instanceof DeskError ? e.message : e instanceof Error ? e.message : String(e));
 
 const FIRST_RUN_KEY = 'nido.firstRun.done';
+/** How long the pill waits for the other daemon before it stops saying it is starting. */
+const SWITCH_MAX_MS = 15_000;
 /** «Non ora» to updating the hooks of an older Nidō. */
 const HOOKS_UPDATE_KEY = 'nido.hooksUpdate.done';
 function readDone(key: string): boolean {
@@ -254,13 +256,15 @@ export class DeskStore {
   hooksUpdateDone = $state(readDone(HOOKS_UPDATE_KEY));
   /** The person closed the card: what the last install did is not shown any more. */
   #resultsClosed = $state(readDone(FIRST_RUN_KEY));
-  #firstRunShown = false;
-  /** openFirstRun took the pill to the full view, and nobody has chosen a view since. */
-  #openedForFirstRun = false;
-  /** The card was closed, or the daemon's last tree shows it is not needed. */
-  #firstRunOver = false;
-  /** Hook installs still waiting for their answer: the tree that shows them can arrive first. */
-  #installing = 0;
+  /** The first start asked for the card in the pill, and the person has not closed it. */
+  #firstRunOpen = $state(false);
+  /** Between two daemons: since when the pill says it is starting (0: it is not). */
+  #switchingSince = $state(0);
+  /** The old daemon is gone: the next tree is the new one's. */
+  #switchDropped = false;
+  #switchDone = false;
+  /** The step the person chose from. */
+  #switchedFrom: FirstRunStep | null = null;
 
   /** What each tool's install did, kept so the card can say it after the hooks show as installed. */
   hooksResults = $state<Partial<Record<Harness, HooksChange>>>({});
@@ -282,6 +286,26 @@ export class DeskStore {
     return done.length ? { kind: 'hooks', tools: done } : null;
   }
 
+  /**
+   * What the pill opens on at the first start, in its quick panel. While the other daemon
+   * starts («starting») the card stays as it was, so the pill doesn't shrink and grow again. Hooks to update can wait:
+   * the pill stays closed, and the full panel shows the card when the person opens it.
+   */
+  get greeting(): { step: FirstRunStep; starting: boolean } | null {
+    if (!this.#firstRunOpen) return null;
+    // The tree is still the old daemon's: it says nothing about the next step.
+    if (this.#switchingSince) return this.localNow - this.#switchingSince < SWITCH_MAX_MS && this.#switchedFrom ? { step: this.#switchedFrom, starting: true } : null;
+    const step = this.welcome;
+    if (!step) return null;
+    return step.kind === 'hooks' && step.tools.length === this.hooksToUpdate.length ? null : { step, starting: false };
+  }
+
+  /** Every tool on the card has its hooks, and nothing is left for the person to read and do. */
+  get firstRunFinished(): boolean {
+    const step = this.welcome;
+    return step?.kind === 'hooks' && step.tools.every((h) => this.hooksResults[h] && !this.hooksResults[h]?.note);
+  }
+
   /** The tools on the card whose hooks are an older Nidō's, to replace. */
   get hooksToUpdate(): Harness[] {
     const step = this.firstRun;
@@ -297,15 +321,10 @@ export class DeskStore {
 
   /** Writes the hooks of one tool: the card calls it after the person confirmed. */
   async installHooks(tool: Harness): Promise<HooksChange> {
-    this.#installing++;
     this.#resultsClosed = false;
-    try {
-      const change = await this.transport.installHooks(tool, false);
-      this.hooksResults = { ...this.hooksResults, [tool]: change };
-      return change;
-    } finally {
-      this.#installing--;
-    }
+    const change = await this.transport.installHooks(tool, false);
+    this.hooksResults = { ...this.hooksResults, [tool]: change };
+    return change;
   }
 
   dismissFirstRun(): void {
@@ -320,37 +339,15 @@ export class DeskStore {
     } catch {
       /* no storage: it comes back at the next start */
     }
-    this.#firstRunOver = true;
-    this.leaveFirstRunView();
+    this.#firstRunOpen = false;
   }
 
-  /**
-   * The first start needs the person: the app opens the full view once (it starts as a
-   * pill, which has no room for it). Only inside the app, once per run, never again after
-   * the card was closed. leaveFirstRunView gives the pill back. Hooks to update can wait:
-   * the pill stays, and its panel shows the card when the person opens it.
-   */
+  /** The first start needs the person: the pill opens on the card. Only inside the app. */
   openFirstRun(): void {
     const step = this.firstRun;
-    if (this.#firstRunShown || !step || this.transport.kind !== 'tauri') return;
+    if (this.#firstRunOpen || !step || this.transport.kind !== 'tauri') return;
     if (step.kind === 'hooks' && step.tools.length === this.hooksToUpdate.length) return;
-    this.#firstRunShown = true;
-    this.#firstRunOver = false;
-    const wasPill = this.view === 'pill';
-    if (this.view !== 'expanded') this.setView('expanded');
-    this.#openedForFirstRun = wasPill;
-  }
-
-  /**
-   * Back to the pill once the card is over, if the app itself opened the full view. It waits
-   * while the person is using that view for something else. Called on every tick too.
-   * «Over» comes only from closing the card or from a new tree: right after a switch of daemon
-   * the old tree is still here, and it says nothing about the next step.
-   */
-  leaveFirstRunView(): void {
-    if (!this.#openedForFirstRun || !this.#firstRunOver || this.#installing || this.welcome) return;
-    if (this.settingsOpen || this.newSessionOpen || this.todayOpen || this.selected || this.draft || this.choose.length) return;
-    this.setView('pill');
+    this.#firstRunOpen = true;
   }
 
   /** Leaves the demo: the app starts the real daemon (the settings restart it). */
@@ -506,8 +503,11 @@ export class DeskStore {
     return this.useDaemon('mock');
   }
 
-  useDaemon(mode: 'serve' | 'mock'): Promise<void> {
-    return this.saveSettings({ daemonMode: mode });
+  async useDaemon(mode: 'serve' | 'mock'): Promise<void> {
+    this.#switchDropped = this.#switchDone = false;
+    this.#switchedFrom = this.welcome;
+    await this.saveSettings({ daemonMode: mode });
+    if (!this.#switchDone) this.#switchingSince = Date.now(); // its tree can come before this answer
   }
 
   #saves: Promise<unknown> = Promise.resolve();
@@ -1039,7 +1039,6 @@ export class DeskStore {
       this.#later.tick(this.localNow);
       this.trial.look();
       this.openFirstRun();
-      this.leaveFirstRunView();
     }, 500);
     const voice = this.voice
       .start({
@@ -1079,8 +1078,10 @@ export class DeskStore {
         this.confirmNotices();
         this.handoffs.onTree();
         this.trial.look();
-        this.#firstRunOver = !this.welcome;
-        this.leaveFirstRunView();
+        if (this.#switchDropped) {
+          this.#switchDone = true;
+          this.#switchingSince = 0;
+        }
       },
       journal: (e) => {
         this.journal = [...this.journal.slice(-(JOURNAL_KEEP - 1)), e];
@@ -1098,7 +1099,10 @@ export class DeskStore {
           this.closed = rest;
         }, CLOSED_KEEP_MS);
       },
-      connection: (c) => (this.connection = c),
+      connection: (c) => {
+        this.connection = c;
+        if (c.state !== 'connected') this.#switchDropped = true;
+      },
       sidecar: (s) => (this.sidecar = s),
       view: (mode) => {
         if (mode === 'pill' && this.view === 'pill') this.collapsePill++;
@@ -1152,7 +1156,6 @@ export class DeskStore {
 
   setView(mode: ViewMode, tell = true): void {
     if (mode !== 'pill') this.pillNoticeUntil = 0;
-    this.#openedForFirstRun = false;
     this.view = mode;
     if (this.settings) this.settings.view = mode;
     if (tell) void this.transport.setView(mode).catch(() => {});
