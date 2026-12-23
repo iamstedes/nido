@@ -64,9 +64,16 @@ class DesktopRelease(unittest.TestCase):
         tag, commit = "desktop-v1.2.3-prova.1", "a" * 40
         with self.assertRaisesRegex(ValueError, "missing"):
             dr.notes(self.root, tag, commit, "example/nido", self.root)
-        (self.root / "Nido_1.2.3-prova.1_x64-setup.exe").touch()
+        names = ["Nido_1.2.3-prova.1_x64-setup.exe", "Nido_1.2.3-prova.1_macos-intel.dmg",
+                 "Nido_1.2.3-prova.1_macos-apple-silicon.dmg"]
+        for name in names:
+            with self.assertRaisesRegex(ValueError, "missing"):
+                dr.notes(self.root, tag, commit, "example/nido", self.root)
+            (self.root / name).touch()
         text = dr.notes(self.root, tag, commit, "example/nido", self.root)
         self.assertIn(commit, text)
+        for name in names:
+            self.assertIn(name, text)
         self.assertIn("Not tested", text)
         self.assertNotIn("dettatura-setup", text)
         (self.root / "Nido_1.2.3-prova.1_x64-dettatura-setup.exe").touch()

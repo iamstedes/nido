@@ -68,29 +68,38 @@ def notes(root, tag, commit, repo, directory):
     base = f"https://github.com/{repo}"
     recommended = f"Nido_{version}_x64-setup.exe"
     dictation = f"Nido_{version}_x64-dettatura-setup.exe"
-    if not (Path(directory) / recommended).is_file():
-        raise ValueError(f"{recommended} is missing from {directory}")
+    intel = f"Nido_{version}_macos-intel.dmg"
+    silicon = f"Nido_{version}_macos-apple-silicon.dmg"
+    for name in (recommended, intel, silicon):
+        if not (Path(directory) / name).is_file():
+            raise ValueError(f"{name} is missing from {directory}")
     lines = [
-        "Test build of Nidō for Windows 11 (x64).",
+        "Test build of Nidō for Windows 11 (x64) and macOS.",
         "",
-        f"- **Download `{recommended}`**: the recommended installer, without dictation.",
+        f"- **Windows: `{recommended}`**, the recommended installer, without dictation.",
     ]
     if (Path(directory) / dictation).is_file():
         lines.append(f"- `{dictation}`: as above, with dictation. The speech model is not included: "
                      "it is downloaded at first use and kept only if its hash is the one pinned in the code.")
     lines += [
+        f"- **Mac with Apple Silicon (M1 or later): `{silicon}`**, without dictation.",
+        f"- **Mac with Intel: `{intel}`**, without dictation.",
         "- `SHA256SUMS`: the files' checksums. In PowerShell: "
-        f"`Get-FileHash {recommended}`.",
+        f"`Get-FileHash {recommended}`; on a Mac: `shasum -a 256 {silicon}`.",
         "",
         "If Windows shows “Windows protected your PC”: **More info**, then **Run anyway**. "
         "It happens because the installer is not signed, or because the signature is new.",
         "",
+        "On a Mac, drag Nidō into Applications and open it. If macOS blocks it: **System Settings → Privacy & "
+        "Security → Open Anyway**. It happens because Apple hasn't checked the app: it is not notarized.",
+        "",
         f"Commit: [`{commit[:12]}`]({base}/commit/{commit}). The app and `agentctl` come from this same commit.",
         "",
         "**Tested by GitHub Actions:** tests of the Desk daemon, UI, core and voice on Linux; "
-        "silent install and uninstall of the recommended installer on Windows Server.",
+        "silent install and uninstall of the recommended installer on Windows Server; on macOS, each app "
+        "taken out of its disk image and kept open for 15 seconds, without looking at the window.",
         "",
-        "**Not tested on these files:** using the app on a Windows 11 PC, hooks and sending with a real Claude "
+        "**Not tested on these files:** using the app on a Windows 11 PC or on a Mac, macOS's warning at first start, hooks and sending with a real Claude "
         "Code, VS Code, microphone and dictation, upgrading from an earlier version. "
         f"The tests still to do are in [docs/windows-prove.md]({base}/blob/{commit}/docs/windows-prove.md).",
     ]
