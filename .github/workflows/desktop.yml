@@ -1,7 +1,7 @@
 # Nidō: the checks for the desktop app's own code, on Linux
-# only. Manual (Actions → desktop → Run workflow, on any branch): the repo is
-# private and the free plan's minutes are kept for desktop-release.yml. Nothing
-# runs by itself on a pull request, so run these checks before merging.
+# only. They run on every pull request, and by hand on any branch (Actions →
+# desktop → Run workflow). No path filter: a required check that never starts
+# would block the merge. Windows and macOS are built by desktop-release.yml.
 #
 #   go       go vet on the whole backend, the Desk tests (daemon, contract,
 #            mock, probe) and agentctl cross-compiled for macOS and Windows
@@ -11,6 +11,7 @@
 name: desktop
 
 on:
+  pull_request:
   workflow_dispatch:
 
 permissions:
