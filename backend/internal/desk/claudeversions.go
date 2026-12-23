@@ -20,7 +20,7 @@ import (
 )
 
 // testedClaude is the list, oldest first.
-var testedClaude = []string{"2.1.346", "2.1.352", "2.1.353"}
+var testedClaude = []string{"2.1.346", "2.1.352", "2.1.353", "2.1.357"}
 
 // Values of VersionTested.
 const (

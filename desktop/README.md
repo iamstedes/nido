@@ -1061,6 +1061,25 @@ private directory adapting the path of the WebKit processes. The test uses Xvfb 
 - Screenshots with Playwright of the UI served by Vite and connected to the mock over HTTP
   (`npm run screenshots`), in `docs/screenshots/` (not committed).
 
+#### Linux: first run with a real Claude Code (23 December 2026)
+
+Ubuntu 24.04 container, debug build of the native app under Xvfb with Xfwm4, `agentctl` built with Go 1.27.5, Claude Code
+2.1.357 in a terminal, model Haiku, an empty profile and a throwaway folder. Clicks and keys came from `xdotool`: no
+real screen and no person. `npm run test:linux` passes on the same build.
+
+| What | Result |
+|---|---|
+| First start | the demo, with the card in the full view |
+| “Use my agents”, then “Show what changes” | the real service starts; nothing is written yet |
+| “Install the Claude Code hooks” | written, and `agentctl hooks status` says installed |
+| `agentctl run claude` in a new folder | “Claude has not answered yet: look at the terminal” while Claude asks for theme and trust |
+| Permission for `touch approved.txt`, **Approve** in the pill | Claude goes on and the file is there; the pill closes again |
+| Permission for `touch denied.txt`, **Deny** | Claude says it was denied; no file |
+| Two sessions open, message sent to one | arrives once at that one, nothing at the other |
+| `kill -9` of an idle Claude, and of one that was working | both shown as closed when looked at, 3 to 11 seconds later |
+
+Not tried here: questions, the + button, dictation, Codex, Wayland.
+
 #### Events that notify (22 December 2026)
 
 Ubuntu 24.04 container, debug build of the native app under Xvfb with Xfwm4 and a private D-Bus session. The

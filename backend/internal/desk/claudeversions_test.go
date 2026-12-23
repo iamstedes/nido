@@ -42,7 +42,7 @@ func TestSemanticComparisonIsNotTextual(t *testing.T) {
 }
 
 func TestClaudeTestedIsShownAsTheList(t *testing.T) {
-	if got := ClaudeTested(); got != "2.1.346, 2.1.352, 2.1.353" {
+	if got := ClaudeTested(); got != "2.1.346–2.1.357" {
 		t.Fatalf("ClaudeTested() = %q", got)
 	}
 	old := testedClaude
@@ -143,7 +143,7 @@ func TestInstalledVersionIsAskedOnceAndShown(t *testing.T) {
 	if x := tr.Agents[1]; x.Version != "" || x.VersionTested != "" {
 		t.Fatalf("codex: %+v", x)
 	}
-	if tr.ClaudeTested != "2.1.346, 2.1.352, 2.1.353" {
+	if tr.ClaudeTested != "2.1.346–2.1.357" {
 		t.Fatalf("claudeTested %q", tr.ClaudeTested)
 	}
 	d.mu.Lock()
