@@ -8,6 +8,7 @@
     "collapseHint": "Collapse to pill (Esc)",
     "openPill": "Show sessions",
     "noActive": "No active session",
+    "notShown": "+{n} not shown here",
     "settings": "Settings",
     "hide": "Hide",
     "close": "Close",

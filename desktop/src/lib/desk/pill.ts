@@ -39,11 +39,17 @@ export function pillBirds(sessions: SessionTree[], speaking: Record<string, unkn
   return { shown: birds.filter(b => chosen.has(b)), extra: birds.length - chosen.size };
 }
 
-export function birdLabel(session: SessionTree, node: Node) {
+/** A bird's name in two parts: its session and, for a subagent, its own name ('' for the parent). */
+export function birdName(session: SessionTree, node: Node): { session: string; own: string } {
   const name = session.title.trim() ||
     (session.surface === 'cloud' ? [session.folder, t('session.cloudUntitled')].filter(Boolean).join(' · ') : '') ||
     folderLabel(session) || session.harness;
-  return node.parentId ? `${name} · ${nodeName(session, node)}` : name;
+  return { session: name, own: node.parentId ? nodeName(session, node) : '' };
+}
+
+export function birdLabel(session: SessionTree, node: Node) {
+  const name = birdName(session, node);
+  return name.own ? `${name.session} · ${name.own}` : name.session;
 }
 
 /**
