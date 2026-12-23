@@ -6,7 +6,7 @@ import { isTauri, type DeskTransport } from '$lib/desk/transport';
 import { BrowserTransport } from '$lib/desk/browser-transport';
 import { FakeVoice } from '$lib/voice/fake-voice';
 import type { VoiceApi } from '$lib/voice/voice';
-import { t } from '$lib/i18n';
+import { setSystemLanguage, t } from '$lib/i18n';
 import { applyTheme } from '$lib/theme.svelte';
 
 async function boot() {
@@ -14,6 +14,13 @@ async function boot() {
   const transport: DeskTransport = isTauri()
     ? new (await import('$lib/desk/tauri-transport')).TauriTransport()
     : new BrowserTransport();
+  // Before the first paint and before the core is told the language.
+  try {
+    const lang = await transport.systemLanguage?.();
+    if (lang) setSystemLanguage(lang);
+  } catch (e) {
+    console.warn('system language', e);
+  }
   // The core's voice when it has one; otherwise a voice without engines
   // that still keeps and sends the draft (docs/desk-voice-app.md).
   let store!: DeskStore;

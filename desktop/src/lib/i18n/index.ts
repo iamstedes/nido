@@ -2,7 +2,7 @@ import en from './en.json';
 import { it, type Dict } from './it';
 import { localePref, type Locale } from './locale.svelte';
 
-export { asChoice, localePref, numberLocale, setLanguage, systemLocale, LOCALES, type Locale, type LanguageChoice } from './locale.svelte';
+export { asChoice, localePref, numberLocale, setLanguage, setSystemLanguage, systemLocale, LOCALES, type Locale, type LanguageChoice } from './locale.svelte';
 
 // Dotted keys of the dictionary: "inspector.focus", "permission.closed.denied"…
 type Leaves<T, P extends string = ''> = {

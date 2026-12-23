@@ -149,6 +149,10 @@ export class TauriTransport implements DeskTransport {
     return call('save_settings', { settings: s });
   }
 
+  systemLanguage(): Promise<string> {
+    return call('system_language');
+  }
+
   setLanguage(lang: string): Promise<void> {
     return call<void>('set_language', { lang });
   }

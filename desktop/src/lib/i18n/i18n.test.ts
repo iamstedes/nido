@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { asChoice, DICTS, setLanguage, systemLocale, t } from './index';
+import { asChoice, DICTS, setLanguage, setSystemLanguage, systemLocale, t } from './index';
 
 const flat = (d: object, prefix = ''): [string, string][] =>
   Object.entries(d).flatMap(([k, v]) => (typeof v === 'string' ? [[prefix + k, v]] : flat(v, `${prefix}${k}.`)));
@@ -23,6 +23,18 @@ describe('two languages', () => {
   it('follows the system: Italian, else English', () => {
     expect([systemLocale('it-IT'), systemLocale('en-GB'), systemLocale('fr-FR'), systemLocale(undefined)]).toEqual(['it', 'en', 'en', 'en']);
     expect(asChoice('de')).toBe('system');
+  });
+  it("takes the system's language from the core, unless the person chose one", () => {
+    setLanguage('system');
+    setSystemLanguage('it');
+    expect(t('tray.quit')).toBe('Esci');
+    setSystemLanguage('en');
+    expect(t('tray.quit')).toBe('Quit');
+    setLanguage('it');
+    setSystemLanguage('en');
+    expect(t('tray.quit')).toBe('Esci');
+    setLanguage('system');
+    expect(t('tray.quit')).toBe('Quit');
   });
 });
 

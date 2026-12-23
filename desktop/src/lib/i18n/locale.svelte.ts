@@ -12,11 +12,21 @@ export const asChoice = (v: string | null | undefined): LanguageChoice => LOCALE
 export const systemLocale = (tag: string | undefined = globalThis.navigator?.language): Locale =>
   tag?.toLowerCase().split(/[-_]/)[0] === 'it' ? 'it' : 'en';
 
-const resolve = (choice: LanguageChoice): Locale => (choice === 'system' ? systemLocale() : choice);
+// What the core says the system's language is; without it, the webview's word.
+let system: Locale | undefined;
+
+const resolve = (choice: LanguageChoice): Locale => (choice === 'system' ? (system ?? systemLocale()) : choice);
 
 const stored = asChoice(globalThis.localStorage?.getItem(KEY));
 
 export const localePref = $state({ choice: stored, current: resolve(stored) });
+
+/** The core knows the system's language better than the webview: on macOS
+ * navigator.language can follow the languages the app's bundle declares. */
+export function setSystemLanguage(tag: string): void {
+  system = systemLocale(tag);
+  localePref.current = resolve(localePref.choice);
+}
 
 export function setLanguage(choice: LanguageChoice): void {
   localePref.choice = choice;

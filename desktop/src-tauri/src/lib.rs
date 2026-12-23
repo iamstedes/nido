@@ -204,6 +204,7 @@ pub fn run() {
             commands::save_settings,
             commands::hide_window,
             commands::show_touch_bar,
+            commands::system_language,
             commands::set_language,
             voice::commands::voice_snapshot,
             voice::commands::voice_settings,

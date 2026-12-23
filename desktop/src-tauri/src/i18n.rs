@@ -1,7 +1,6 @@
 //! The UI strings, from the same files the webview uses (src/lib/i18n), for
 //! what the core shows itself: the tray and the notes of the voice. The webview
-//! says which language it is in (`set_language`); until then the system's
-//! locale does.
+//! says which language it is in (`set_language`); until then the system does.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -27,22 +26,26 @@ pub fn of(tag: &str) -> &'static str {
     }
 }
 
-/// The language from the settings, else from the environment, else the system's.
-/// Windows and apps opened from the Finder have no locale variables, and the
-/// daemon starts before the webview has said which language it is in.
-pub fn init(saved: &str) {
-    let env = ["LC_ALL", "LC_MESSAGES", "LANG"]
-        .iter()
-        .find_map(|k| std::env::var(k).ok().filter(|v| !v.is_empty()));
-    set(resolve(saved, env, sys_locale::get_locale));
+/// The system's language: the first preferred one on macOS and Windows, the
+/// locale variables on Linux. The webview asks for it too (`system_language`),
+/// because on macOS `navigator.language` can follow the languages the app's
+/// bundle declares instead of the system's.
+pub fn system() -> &'static str {
+    of(&sys_locale::get_locale().unwrap_or_default())
 }
 
-/// The first of the three that says something (none: English).
-fn resolve(saved: &str, env: Option<String>, system: impl FnOnce() -> Option<String>) -> &'static str {
-    if !saved.is_empty() {
-        return of(saved);
+/// The language from the settings, else the system's: the daemon starts before
+/// the webview has said which language it is in.
+pub fn init(saved: &str) {
+    set(resolve(saved, system));
+}
+
+fn resolve(saved: &str, system: impl FnOnce() -> &'static str) -> &'static str {
+    if saved.is_empty() {
+        system()
+    } else {
+        of(saved)
     }
-    of(&env.or_else(system).unwrap_or_default())
 }
 
 pub fn set(lang: &str) {
@@ -98,12 +101,9 @@ mod tests {
     }
 
     #[test]
-    fn settings_then_environment_then_system() {
-        let it = || Some("it-IT".to_string());
-        // Windows and Finder: no variables, the system's locale decides.
-        assert_eq!(resolve("", None, it), "it");
-        assert_eq!(resolve("", Some("en_US.UTF-8".into()), it), "en");
-        assert_eq!(resolve("en", None, it), "en");
-        assert_eq!(resolve("", None, || None), "en");
+    fn settings_then_system() {
+        assert_eq!(resolve("", || "it"), "it");
+        assert_eq!(resolve("en", || "it"), "en");
+        assert_eq!(resolve("it", || "en"), "it");
     }
 }

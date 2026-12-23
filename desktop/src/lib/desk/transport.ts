@@ -141,6 +141,8 @@ export interface DeskTransport {
   fit(height: number, width?: number, centered?: boolean): Promise<void>;
   getSettings(): Promise<Settings | null>;
   saveSettings(s: Settings): Promise<void>;
+  /** The system's language, from the core: "it" or "en". Only in the app. */
+  systemLanguage?(): Promise<string>;
   /** Tells the core the language of the interface (tray, dictation, daemon). Only in the app. */
   setLanguage?(lang: string): Promise<void>;
   hide(): Promise<void>;
