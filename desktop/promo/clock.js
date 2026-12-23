@@ -24,6 +24,10 @@
     now = to;
     const q = rafs; rafs = new Map(); for (const f of q.values()) f(now);
   };
+  // An animation made by a script stands still from birth: until the next __anim it would run in real
+  // time, and Svelte reads it (one frame of a closed panel at every click).
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (...a) { const x = animate.apply(this, a); seen.set(x, now); x.playbackRate = 0; x.currentTime = 0; return x; };
   window.__anim = () => {
     for (const a of document.getAnimations()) {
       if (a.playState === 'finished') continue;
