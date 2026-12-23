@@ -25,6 +25,7 @@
   let keyboard = $state(false);
   let opened = $state(false);
   let wide = $state(false);
+  const FINISH_MS = 2000;
   const restHeight = 52;
   let frameHeight = $state(restHeight);
   let strip = $state<HTMLSpanElement>();
@@ -141,6 +142,20 @@
         open(null, true);
       }
     });
+  });
+  // A final answer lights the whole edge for a moment. A timer, not the end of the animation:
+  // with reduced motion there is none, and the edge is lit all the same.
+  let finishing = $state(false);
+  $effect(() => {
+    if (!store.finishes) return;
+    finishing = true;
+    const timer = setTimeout(() => { finishing = false; }, FINISH_MS);
+    return () => clearTimeout(timer);
+  });
+  // Opened: its details are in front, also when it finishes while the person is there.
+  const inFront = $derived(full ? store.selected : null);
+  $effect(() => {
+    if (inFront && store.unopened.length) store.opened(inFront);
   });
   let details = $state<HTMLElement>();
   let preview = $state<HTMLElement>();
@@ -292,6 +307,9 @@
         </div>
       </div>
     {/if}
+    {#if finishing}
+      {#key store.finishes}<div class="finish" style:--finish-ms="{FINISH_MS}ms" aria-hidden="true"></div>{/key}
+    {/if}
     {#if !full && expiry !== null}
       <div class="expiry" aria-hidden="true"><i style:width="{expiry * 100}%"></i></div>
     {/if}
@@ -350,6 +368,13 @@
     box-shadow: inset 0 0 0 2px var(--orange), inset 0 0 14px color-mix(in srgb, var(--orange) 25%, transparent);
     animation: breathe 1.8s ease-in-out infinite alternate;
   }
+  /* A session has just given its final answer: the edge lights up once, over the breathing one. */
+  .finish {
+    position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    box-shadow: inset 0 0 0 2px var(--finish), inset 0 0 14px color-mix(in srgb, var(--finish) 45%, transparent);
+    animation: finish var(--finish-ms) ease-in-out both;
+  }
+  @keyframes finish { 0%, 100% { opacity: 0; } 15%, 60% { opacity: 1; } }
   /* The countdown lies on the bottom edge and follows the island's curve (overflow: hidden).
      It sits over the breathing ring and replaces its bottom 3px, so the two never fight. */
   .expiry { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 1; pointer-events: none; background: var(--hair); }

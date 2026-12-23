@@ -3,6 +3,7 @@
    colour of its own. theme.test.ts checks that, and that the texts can be read.
 
    --orange  someone waits for you      --ok    at work      --done  finished
+   --finish  a final answer just given, or not opened yet
    --muted   at rest, small labels      --err   errors
    --main    the filled button          --tag   the «N ti aspetta» label
    --island* the pill itself            --hair  lines on it  --wash  under the pointer */
@@ -25,6 +26,7 @@
   --ok: #ffffff;
   --err: #ff8a8a;
   --done: #8f8f8f;
+  --finish: #4ade80;
   --main: #ffffff;
   --main-hover: #dedede;
   --on-main: #000000;
@@ -68,6 +70,7 @@
   --ok: #15803d;
   --err: #b91c1c;
   --done: #443a2c;
+  --finish: #7c3aed;
   --main: #241c12;
   --main-hover: #43382a;
   --on-main: #fffdf8;
@@ -111,6 +114,7 @@
   --ok: #6ff0c0;
   --err: #ffc0ca;
   --done: #ffffff;
+  --finish: #ffffff;
   --main: #ffc53d;
   --main-hover: #ffd673;
   --on-main: #241546;
