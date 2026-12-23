@@ -10,6 +10,7 @@ pub mod focus;
 mod i18n;
 pub mod settings;
 mod sidecar;
+mod touch_bar;
 mod tray;
 pub mod voice;
 mod window;
@@ -202,6 +203,7 @@ pub fn run() {
             commands::get_settings,
             commands::save_settings,
             commands::hide_window,
+            commands::show_touch_bar,
             commands::set_language,
             voice::commands::voice_snapshot,
             voice::commands::voice_settings,

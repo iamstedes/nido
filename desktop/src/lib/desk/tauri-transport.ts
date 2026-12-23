@@ -8,6 +8,7 @@ import {
   DeskError, type ConnectionStatus, type DeskTransport, type FocusResult, type Handlers, type HistoryFilter, type HooksChange, type Settings,
   type SidecarStatus, type SystemNotice, type ViewMode,
 } from './transport';
+import type { TouchBarAnswer, TouchBarView } from './touch-bar';
 
 interface CommandError {
   status: number;
@@ -28,6 +29,7 @@ export class TauriTransport implements DeskTransport {
   readonly kind = 'tauri' as const;
   /** From the core's snapshot: true on Windows and macOS. */
   nativeFocus = false;
+  touchBar = false;
 
   private freePill?: { width: number; height: number };
   private lastFit?: [height: number, width?: number, centered?: boolean];
@@ -77,8 +79,9 @@ export class TauriTransport implements DeskTransport {
         }, 450);
       });
     }
-    const snap = await call<{ tree: Tree | null; connection: ConnectionStatus; sidecar: SidecarStatus; nativeFocus?: boolean }>('desk_snapshot');
+    const snap = await call<{ tree: Tree | null; connection: ConnectionStatus; sidecar: SidecarStatus; nativeFocus?: boolean; touchBar?: boolean }>('desk_snapshot');
     this.nativeFocus = !!snap.nativeFocus;
+    this.touchBar = !!snap.touchBar;
     h.connection(snap.connection);
     h.sidecar(snap.sidecar);
     if (snap.tree) h.tree(snap.tree);
@@ -152,6 +155,14 @@ export class TauriTransport implements DeskTransport {
 
   hide(): Promise<void> {
     return call('hide_window');
+  }
+
+  showTouchBar(view: TouchBarView | null): Promise<void> {
+    return call('show_touch_bar', { view });
+  }
+
+  onTouchBar(touched: (a: TouchBarAnswer) => void): Promise<() => void> {
+    return listen<TouchBarAnswer>('desk://touch-bar', (e) => touched(e.payload));
   }
 
   async notify(n: SystemNotice): Promise<boolean> {

@@ -81,6 +81,9 @@ pub struct Settings {
     pub notify_errors: bool,
     #[serde(deserialize_with = "on_unless_false")]
     pub notify_completions: bool,
+    /// The Mac's Touch Bar (touch_bar/), where there is one. On unless the person said no.
+    #[serde(deserialize_with = "on_unless_false")]
+    pub touch_bar: bool,
     /// "it" or "en": the language the UI is in, so the core starts in it.
     /// Set with `set_language` only; `save_settings` keeps the current one.
     pub language: String,
@@ -114,6 +117,7 @@ impl Default for Settings {
             notify_permissions: true,
             notify_errors: true,
             notify_completions: true,
+            touch_bar: true,
             language: String::new(),
         }
     }
@@ -166,7 +170,7 @@ impl Settings {
     }
 
     /// Whether saving these over `current` restarts the sidecar and the
-    /// connection. Not for the notifications or the engine files alone; a save
+    /// connection. Not for the notifications, the Touch Bar or the engine files alone; a save
     /// that changes nothing does: «Salva e ricollega» pressed to try again.
     pub fn reconnects_after(&self, current: &Settings) -> bool {
         let link = |s: &Settings| {
@@ -184,6 +188,7 @@ impl Settings {
                 s.notify_permissions,
                 s.notify_errors,
                 s.notify_completions,
+                s.touch_bar,
             )
         };
         let elsewhere =
@@ -377,6 +382,11 @@ mod tests {
             notify_errors: false,
             ..current.clone()
         };
+        let touch_bar = Settings {
+            touch_bar: false,
+            ..current.clone()
+        };
+        assert!(!touch_bar.reconnects_after(&current));
         assert!(!notifications.reconnects_after(&current));
         assert!(!one_kind.reconnects_after(&current));
         assert!(!files.reconnects_after(&current));

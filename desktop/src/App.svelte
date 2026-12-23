@@ -16,6 +16,7 @@
   import { StillPointer } from '$lib/desk/still-pointer';
   import { IGNORED_SIGN_MS } from '$lib/desk/open-guard';
   import Trial from './components/Trial.svelte';
+  import TouchBar from './components/TouchBar.svelte';
 
   let { store, select = '' }: { store: DeskStore; select?: string } = $props();
 
@@ -121,6 +122,7 @@
 </script>
 
 <svelte:window onkeydown={(e) => { pressOnce(e); cycleView(e); }} onclickcapture={onlyPointed} onpointermovecapture={watch} onpointerovercapture={watch} />
+{#if store.touchBar && store.settings && store.settings.touchBar !== false}<TouchBar {store} />{/if}
 {#if pill}
   <Pill {store} dictationError={store.listening?.state === 'error' ? voiceLine?.text ?? '' : ''}>{@render content()}</Pill>
 {:else}

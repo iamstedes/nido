@@ -10,7 +10,7 @@ use crate::connection::Connection;
 use crate::focus::{FocusOutcome, Hints};
 use crate::settings::{DaemonMode, Settings, ViewMode};
 use crate::sidecar::SidecarStatus;
-use crate::{restart, window, AppState};
+use crate::{restart, touch_bar, window, AppState};
 use desk_client::events::Status;
 
 /// What a failed command returns: `{ status, message }` (DeskError in the UI).
@@ -68,6 +68,8 @@ pub struct Snapshot {
     sidecar: SidecarStatus,
     /// Whether this platform brings windows forward itself (focus/).
     native_focus: bool,
+    /// Whether this Mac has a Touch Bar (touch_bar/).
+    touch_bar: bool,
 }
 
 /// The last tree and the connection, for a webview that just loaded.
@@ -79,6 +81,7 @@ pub fn desk_snapshot(state: State<'_, AppState>) -> Snapshot {
         connection,
         sidecar: state.sidecar.status(),
         native_focus: state.focuser.native(),
+        touch_bar: touch_bar::present(),
     }
 }
 
@@ -355,6 +358,12 @@ pub fn set_language(app: AppHandle, state: State<'_, AppState>, lang: String) ->
         restart(&app);
     }
     Ok(())
+}
+
+/// Draws the view on the Touch Bar, or takes Nidō's away (None). Does nothing without one.
+#[tauri::command]
+pub fn show_touch_bar(app: AppHandle, view: Option<touch_bar::View>) {
+    touch_bar::show(&app, view);
 }
 
 #[tauri::command]
