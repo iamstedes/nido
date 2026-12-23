@@ -1,19 +1,22 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { DeskStore } from '$lib/desk/store.svelte';
-  import { birdLabel, pillBirds } from '$lib/desk/pill';
+  import { birdLabel, birdName, pillBirds } from '$lib/desk/pill';
   import { pulseChanges } from '$lib/desk/pulse';
   import type { State } from '$contract/desk-api';
   import { handoffDrag } from '$lib/desk/handoff-drag';
   import { t } from '$lib/i18n';
   import Avatar from './Avatar.svelte';
 
-  let { store, open, close, expanded, hint = $bindable('') }: {
+  let { store, open, close, expanded, ignoreHover = false, hint = $bindable(null) }: {
     store: DeskStore;
     open: (id: string | null, keyboard: boolean) => void;
     close: () => void;
     expanded: boolean;
-    hint?: string;
+    /** The pill has just closed under the pointer: no name for it, until the pointer leaves. */
+    ignoreHover?: boolean;
+    /** The name to show under the pill, in two parts: a long session name gives way to the subagent's. */
+    hint?: { session: string; own: string } | null;
   } = $props();
   const drag = $derived(store.handoffs.drag);
   const dragging = $derived(!!drag);
@@ -27,7 +30,7 @@
   const listening = $derived(store.listening?.state === 'start');
   let hovered = $state('');
   let focused = $state('');
-  const active = $derived(birds.shown.find(b => b.node.id === (drag ? drag.target?.nodeId ?? drag.from : hovered || focused)));
+  const active = $derived(birds.shown.find(b => b.node.id === (drag ? drag.target?.nodeId ?? drag.from : (ignoreHover ? '' : hovered) || focused || hovered)));
 
   // A finished node pulses twice, then stops. It is an event: nothing opens, and
   // what a node looked like the first time we saw it never counts as a change.
@@ -47,8 +50,15 @@
   const pulseClass = (id: string) => pulse[id] ? (pulse[id] % 2 ? 'pulse-a' : 'pulse-b') : '';
   const pulseDone = (id: string) => { const { [id]: _, ...rest } = pulse; pulse = rest; };
 
+  // What the button shows is part of its name too: how many birds don't fit, or that there are none.
+  const shows = $derived(!birds.shown.length ? t('app.noActive') : birds.extra ? t('app.notShown', { n: birds.extra }) : '');
+  const named = (action: string) => shows ? `${shows} · ${action}` : action;
+
   $effect(() => {
-    hint = drag?.target ? t('handoff.dropOn', { target: birdLabel(drag.target.session, drag.target.node) }) : active ? birdLabel(active.session, active.node) : '';
+    if (drag?.target) {
+      const to = birdName(drag.target.session, drag.target.node);
+      hint = { session: t('handoff.dropOn', { target: to.session }), own: to.own };
+    } else hint = active && (drag || focused || !ignoreHover) ? birdName(active.session, active.node) : null;
   });
 </script>
 
@@ -94,8 +104,8 @@
   {/if}
   <button class="all" class:up={expanded} aria-expanded={expanded}
     onpointerenter={() => { hovered = ''; }}
-    aria-label={expanded ? t('app.collapse') : t('app.openPill')}
-    title={expanded ? t('app.collapseHint') : t('app.openPill')}
+    aria-label={named(expanded ? t('app.collapse') : t('app.openPill'))}
+    title={named(expanded ? t('app.collapseHint') : t('app.openPill'))}
     onclick={(e)=>{ if (expanded) close(); else open(null,e.detail === 0); }}>
     {#if !birds.shown.length}{t('app.noActive')}{:else if birds.extra}+{birds.extra}{/if}
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
@@ -110,7 +120,7 @@
   .critter { display:grid; justify-items:center; align-content:center; gap:3px; width:34px; }
   .divider { margin-left:6px; position:relative; }
   .divider::before { content:''; position:absolute; left:-5px; top:9px; height:22px; width:1px; background:var(--hair); }
-  .all { display:flex; gap:5px; padding:0 3px; align-items:center; font:550 12px var(--f-ui); color:var(--muted); }
+  .all { display:flex; gap:5px; min-width:24px; box-sizing:border-box; padding:0 3px; align-items:center; justify-content:center; font:550 12px var(--f-ui); color:var(--muted); }
   .critter :global(.avatar) {
     pointer-events:none;
     transition:transform 180ms ease-out;

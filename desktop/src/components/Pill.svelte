@@ -32,7 +32,7 @@
   let natural = $state(120);
   let reduce = $state(false);
   let progress = $state(0);
-  let hint = $state('');
+  let hint = $state<{ session: string; own: string } | null>(null);
 
   // The bidirectional transition reverses in place, even on a quick re-entry.
   // Reveal one surface from the top center without stretching the avatars.
@@ -55,7 +55,10 @@
     dismissed = false;
     opened = true;
   }
+  // The bird that opened the panel (null: the arrow, or it opened by itself): the focus goes back there.
+  let opener: string | null = null;
   function open(id: string | null, byKeyboard: boolean) {
+    opener = id;
     rounding = false;
     store.show(id);
     dismissed = false;
@@ -77,7 +80,7 @@
   const notice = $derived(store.pillNoticeUntil > store.localNow);
   const full = $derived(!dismissed && !rounding && (opened || pinned || notice || (!!request && !pending)));
   const visible = $derived(!dismissed && (rounding || full || !!pending || !!asking || !!dictationError));
-  const showHint = $derived(!!hint && !wide && !visible && (!ignoreHover || !!store.handoffs.drag));
+  const showHint = $derived(!!hint && !wide && !visible);
   // Once a name has shown, keep its room until the pointer leaves, so the
   // window does not change height on every gap between two birds.
   let roomy = $state(false);
@@ -128,6 +131,7 @@
       }
     });
   });
+  let details = $state<HTMLElement>();
   let preview = $state<HTMLElement>();
   let previewHeight = $state(240);
 
@@ -195,8 +199,13 @@
 
   function close() {
     dismissed = true;
-    // The round's controls go away: the focus goes back to the pill, not to nowhere.
-    if (rounding && preview?.contains(document.activeElement)) strip?.querySelector<HTMLElement>('.all')?.focus();
+    // The panel's controls go away: the focus goes back to the pill, not to nowhere.
+    if (details?.contains(document.activeElement)) {
+      const birds = [...strip?.querySelectorAll<HTMLElement>('[data-handoff]') ?? []];
+      const back = !rounding && birds.find((b) => b.dataset.handoff === opener);
+      (back || strip?.querySelector<HTMLElement>('.all'))?.focus();
+    }
+    opener = null;
     rounding = false;
     ignoreHover = true;
     if (reduce) wide = false;
@@ -231,10 +240,10 @@
 >
   <div class="island" style:--progress={wide && !reduce ? progress : Number(visible)}>
     <div class="rail" class:fixed={centered} data-tauri-drag-region={centered ? undefined : true}>
-      <span bind:this={strip}><PillStrip bind:hint {store} {open} {close} expanded={full || (rounding && visible)} /></span>
+      <span bind:this={strip}><PillStrip bind:hint {ignoreHover} {store} {open} {close} expanded={full || (rounding && visible)} /></span>
     </div>
     {#if visible}
-      <div class="details" transition:reveal
+      <div class="details" bind:this={details} transition:reveal
         onoutroend={() => { if (!visible) wide = false; }}>
         <div class="panel" class:quick={!full}>
           {#if !full}
@@ -278,8 +287,8 @@
       <button type="button" class="start" onclick={() => { rounding = true; store.settingsOpen = false; }}>{t('round.start', { n: askers })}</button>
     {/if}
   {/snippet}
-  {#if showHint}
-    <span class="hint" aria-hidden="true">{hint}</span>
+  {#if showHint && hint}
+    <span class="hint" aria-hidden="true"><span>{hint.session}</span>{#if hint.own}<span class="own">{` · ${hint.own}`}</span>{/if}</span>
   {/if}
 </div>
 
@@ -311,12 +320,14 @@
     width:calc(var(--frame) - 10px); height:calc(var(--height) - 50px);
   }
   .hint {
-    position:absolute; top:54px; max-width:calc(100% - 12px);
+    display:flex; position:absolute; top:54px; max-width:calc(100% - 12px);
     box-sizing:border-box; padding:4px 10px; border-radius:12px;
     background:var(--island-solid); color:var(--ink); border:1px solid var(--hair);
-    font:500 12px/16px var(--f-ui); white-space:nowrap; overflow:hidden;
-    text-overflow:ellipsis; pointer-events:none; animation:appear 110ms ease-out;
+    font:500 12px/16px var(--f-ui); white-space:pre; pointer-events:none; animation:appear 110ms ease-out;
   }
+  /* No room for both: the session's name gives way first, or its subagents all read the same. */
+  .hint span { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  .hint .own { flex-shrink:0; max-width:calc(100% - 3em); }
   @keyframes appear { from { opacity:0; transform:translateY(-3px); } }
   .waiting .island { border-color: var(--orange); }
   .waiting .island::after {
