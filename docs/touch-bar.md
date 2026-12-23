@@ -55,7 +55,11 @@ views and widths over a `WKWebView`, not with Nidō:
 
 The same day, on the same Mac, with **Nidō itself** (debug build of `1445777`) on the fake daemon (`desk-mock`), 36 captures of the
 bar over three and a half minutes: working, permission with both buttons whole, question, done and paused, for the session and its
-subagents. The bar follows the agent open in the pill. Three permissions were approved 2 to 3 seconds after they arrived; the
-daemon's history doesn't say whether from the bar or from the pill, so the touch is not proved by this.
+subagents. The bar follows the agent open in the pill. Three permissions were approved 2 to 3 seconds after they arrived: the
+history has them as `allowed`, and the maintainer reports having touched the bar (the history doesn't say from where).
 
-Not tested: a touch told apart from a click, Deny, an error, the switch in the settings, a real Claude Code session, the other models.
+![Working](../desktop/docs/screenshots/touch-bar/working.png)
+![Permission](../desktop/docs/screenshots/touch-bar/permission.png)
+![Done](../desktop/docs/screenshots/touch-bar/done.png)
+
+Not tested: Deny, an error, the switch in the settings, a real Claude Code session, the other models.
