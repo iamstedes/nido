@@ -9,6 +9,7 @@
   import { setTheme, THEMES, themePref } from '$lib/theme.svelte';
   import { STEPS } from '$lib/desk/trial';
   import AgentsPanel from './AgentsPanel.svelte';
+  import NoticeKinds from './NoticeKinds.svelte';
   import Section from './Section.svelte';
   import Diagnosis from './Diagnosis.svelte';
   import TrialStart from './TrialStart.svelte';
@@ -107,6 +108,7 @@
       <label class="toggle" title={t('settings.notificationsHint')}><span>{t('settings.notifications')}<small>{t('settings.notificationsShort')}</small></span><input type="checkbox" checked={!!store.settings.notifications}
         onchange={(e) => saveNotifications(e.currentTarget)} /></label>
       {#if notes.notifications}<p class="note err" role="alert">{notes.notifications}</p>{/if}
+      <NoticeKinds {store} settings={store.settings} />
     {/if}
   </div>
   <div class="sections">

@@ -52,6 +52,10 @@ export interface Settings {
   announcements: boolean;
   /** System notifications for needs_you and task_done: off by default. */
   notifications?: boolean;
+  /** Which events notify when `notifications` is on: each one unless it is false (notices.ts). */
+  notifyPermissions?: boolean;
+  notifyErrors?: boolean;
+  notifyCompletions?: boolean;
   /** Voice engines (docs/desk-voice-app.md): "" for none / look in the PATH. Saving restarts the voice. */
   piperModel?: string;
   piperProgram?: string;

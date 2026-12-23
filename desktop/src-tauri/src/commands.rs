@@ -294,9 +294,9 @@ pub fn fit_window(
     centered: Option<bool>,
 ) {
     let mode = state.settings.lock().unwrap().view;
-    match (mode, width) {
-        (ViewMode::Pill, Some(width)) => window::fit_pill(&app, width, height, centered.unwrap_or(true)),
-        _ => {} // A late measurement from the previous view.
+    // Anything else is a late measurement from the previous view.
+    if let (ViewMode::Pill, Some(width)) = (mode, width) {
+        window::fit_pill(&app, width, height, centered.unwrap_or(true));
     }
 }
 

@@ -72,9 +72,22 @@ pub struct Settings {
     /// System notifications for "ti aspetta" and "finito" (off at first,
     /// like the announcements). The UI sends them.
     pub notifications: bool,
+    /// Which events notify, when `notifications` is on. All of them unless the
+    /// person said no: settings saved before this choice keep every notification,
+    /// and a value that can't be read doesn't cost the other settings.
+    #[serde(deserialize_with = "on_unless_false")]
+    pub notify_permissions: bool,
+    #[serde(deserialize_with = "on_unless_false")]
+    pub notify_errors: bool,
+    #[serde(deserialize_with = "on_unless_false")]
+    pub notify_completions: bool,
     /// "it" or "en": the language the UI is in, so the core starts in it.
     /// Set with `set_language` only; `save_settings` keeps the current one.
     pub language: String,
+}
+
+fn on_unless_false<'de, D: serde::Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+    Ok(serde_json::Value::deserialize(d)?.as_bool().unwrap_or(true))
 }
 
 pub const MOCK_HTTP: &str = "http://127.0.0.1:7351";
@@ -98,6 +111,9 @@ impl Default for Settings {
             whisper_size: String::new(),
             whisper_sha256: String::new(),
             notifications: false,
+            notify_permissions: true,
+            notify_errors: true,
+            notify_completions: true,
             language: String::new(),
         }
     }
@@ -162,8 +178,16 @@ impl Settings {
                 s.serve_args.clone(),
             )
         };
-        let elsewhere = self.notifications != current.notifications
-            || self.engine_config() != current.engine_config();
+        let notices = |s: &Settings| {
+            (
+                s.notifications,
+                s.notify_permissions,
+                s.notify_errors,
+                s.notify_completions,
+            )
+        };
+        let elsewhere =
+            notices(self) != notices(current) || self.engine_config() != current.engine_config();
         link(self) != link(current) || !elsewhere
     }
 
@@ -349,7 +373,12 @@ mod tests {
             whisper_model: "/models/a.bin".into(),
             ..current.clone()
         };
+        let one_kind = Settings {
+            notify_errors: false,
+            ..current.clone()
+        };
         assert!(!notifications.reconnects_after(&current));
+        assert!(!one_kind.reconnects_after(&current));
         assert!(!files.reconnects_after(&current));
         // The link changed, alone or with the rest; or nothing did: try again.
         let link = Settings {
@@ -400,5 +429,42 @@ mod tests {
         assert_eq!(l.ptt, crate::voice::DEFAULT_PTT);
         std::fs::write(&p, "not json").unwrap();
         assert_eq!(Settings::load(&p), Settings::default());
+    }
+
+    #[test]
+    fn the_choice_of_what_notifies_survives_a_restart_and_bad_values() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("settings.json");
+        let kinds = |s: &Settings| (s.notify_permissions, s.notify_errors, s.notify_completions);
+
+        let d = Settings::default();
+        assert_eq!((d.notifications, kinds(&d)), (false, (true, true, true)));
+
+        let s = Settings {
+            notifications: true,
+            notify_errors: false,
+            notify_completions: false,
+            ..Settings::default()
+        };
+        s.save(&p).unwrap();
+        assert_eq!(Settings::load(&p), s);
+
+        // Saved before the choice existed, with the notifications on: all of them, as before.
+        std::fs::write(&p, r#"{"daemonMode":"serve","notifications":true}"#).unwrap();
+        let old = Settings::load(&p);
+        assert_eq!((old.notifications, kinds(&old)), (true, (true, true, true)));
+
+        // Unreadable values: the default for them, and everything else stays.
+        std::fs::write(
+            &p,
+            r#"{"daemonMode":"serve","notifications":true,"notifyPermissions":"no","notifyErrors":null,"notifyCompletions":false}"#,
+        )
+        .unwrap();
+        let bad = Settings::load(&p);
+        assert_eq!(
+            (bad.notifications, kinds(&bad)),
+            (true, (true, true, false))
+        );
+        assert_eq!(bad.daemon_mode, DaemonMode::Serve);
     }
 }

@@ -87,6 +87,7 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Simplified panel (one thing at a time, "…", "Details") | Fake (vitest, Chromium with the mock) | — | — |
 | Simplified list (one row per session, subagents behind a click) | Fake (vitest, Chromium with the mock) | — | — |
 | Simplified Settings and "Today" (closed rows, main events) | Fake (vitest, `cargo test`, Chromium with the mock) | — | — |
+| Choice of the events that notify (22 December) | Native window under Xvfb, real `agentctl serve`, invented hook events, notifications read on D-Bus by a test listener; never with a real Claude nor on a real desktop ([test](../desktop/README.md)) | — | — |
 | Guided test (five tests, report to copy) | Fake (vitest, Chromium with the mock); never used with a real Claude nor in the native window | — | — |
 | Bring to front | No | Not confirmed (synthetic click refused) | Real (VM): if unsure of the window it doesn't move it and says so |
 | Dictation | — | Real (real microphone) | — |
@@ -157,6 +158,8 @@ terminal command or manual socket configuration.
 
 **Concentration.** Choose which events interrupt work among permissions, errors
 and blocks, completions, all or none. When silent, requests can still be looked at.
+Built for the system notifications (Settings → "Events that notify"): off at the start, and all three kinds
+once turned on. The pill opening by itself is a separate decision and doesn't follow this choice.
 Automatic voice announcements are off at the start.
 
 **Linux trial of `7560a9b`.** In Chrome with `desk-mock`, Enter and Esc open and
