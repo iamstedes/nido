@@ -290,7 +290,9 @@ func TestRevoked(t *testing.T) {
 	if _, err := far.Revoke(OwnName()); err != nil {
 		t.Fatal(err)
 	}
-	until(t, "the open stream ends and it can't come back", func() bool { return near.Check(context.Background(), near.Watched()[0]) != nil })
+	until(t, "no new request", func() bool { return near.Check(context.Background(), near.Watched()[0]) != nil })
+	// New requests are refused at once, but the open stream lives until guard looks again.
+	until(t, "the open stream ends and it can't come back", func() bool { return near.session("claude:s1") == nil })
 	far.prompt("s2")
 	time.Sleep(6 * lookEvery)
 	if near.session("claude:s2") != nil {
