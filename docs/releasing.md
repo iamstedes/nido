@@ -13,6 +13,7 @@ This is the current app (`desktop/`). Its releases have their own tags, `desktop
    npm version 0.2.0 --no-git-tag-version   # package.json and package-lock.json
    # by hand: "version" in src-tauri/tauri.conf.json, version in src-tauri/Cargo.toml, then:
    (cd src-tauri && cargo update -p nido)   # Cargo.lock
+   npm run licenses                         # the libraries' licences, if any changed
    python3 ../.github/scripts/desktop_release.py check
    ```
 

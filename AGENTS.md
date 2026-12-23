@@ -38,6 +38,7 @@ Pull request numbers up to #112 in the documents belong to the earlier private r
   `desktop/contract/` and `docs/desk-protocol.md` together.
 - New pixel poses go through `desktop/src/lib/pixel/` and `Avatar.svelte`. Check 40 px, 60 px and reduced motion.
 - Don't bring in code without a clear licence. List what comes from others in `THIRD-PARTY-LICENSES.md`.
+  After a change to `Cargo.lock` or `package-lock.json`, run `npm run licenses` from `desktop/`.
 - No secrets, personal paths, host names, real transcripts or work data. Examples use `192.0.2.x` and made-up names.
 
 ## Before a pull request

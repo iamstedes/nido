@@ -107,13 +107,13 @@ did not run Decepticon nor repeat Nidō's tests.
   turns off `focus`, `send` and `choose` among the reported capabilities. The diff read leaves the
   corresponding endpoints without an explicit refusal for that surface.
   [Capabilities](../../backend/internal/desk/answer.go) ·
-  [Endpoint](../../backend/internal/desk/http.go) · [Diff #63](https://github.com/iamstedes/nido-archivio/pull/63/files)
+  [Endpoint](../../backend/internal/desk/http.go) · Diff #63
 
-The remote `main` read includes [#61](https://github.com/iamstedes/nido-archivio/pull/61), which
+The remote `main` read includes #61, which
 hides reading aloud, leaving dictation. The other open PRs read were
-[#62](https://github.com/iamstedes/nido-archivio/pull/62) for the Windows tests,
-[#64](https://github.com/iamstedes/nido-archivio/pull/64) for Whisper loading and transcript
-reading, and [#65](https://github.com/iamstedes/nido-archivio/pull/65) for the opt-in of the device
+PR #62 for the Windows tests,
+PR #64 for Whisper loading and transcript
+reading, and #65 for the opt-in of the device
 listener in the daemon started by the app.
 
 ## Proposed priorities and verification criteria

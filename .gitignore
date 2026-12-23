@@ -3,6 +3,9 @@
 /backend/agentctl.exe
 *.test
 
+# Written by npm run screenshots; the README images are in readme/
+/desktop/docs/screenshots/*.png
+
 # Editors and systems
 .DS_Store
 .idea/

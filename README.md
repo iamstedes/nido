@@ -143,6 +143,7 @@ history of the day stays in memory and is gone when the daemon stops.
 - [The protocol between daemon and app](docs/desk-protocol.md)
 - [How the daemon works](docs/desk-backend.md)
 - [Finishing rules for the interface](docs/DESIGN-RULES.md)
+- [Reporting a security problem](SECURITY.md)
 - [Notes for coding agents](AGENTS.md)
 
 To work on the interface, start the demo daemon and open it in a browser:

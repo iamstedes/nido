@@ -102,6 +102,9 @@ jobs:
           npm run sidecar
           cd src-tauri
           AGENTCTL="$PWD/binaries/agentctl-x86_64-unknown-linux-gnu" cargo test --locked --workspace
+      - name: the list of the libraries' licences is up to date
+        working-directory: desktop
+        run: npm run licenses -- --check
 
   windows:
     needs: prove
@@ -163,6 +166,7 @@ jobs:
           if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "the installer did not finish in 5 minutes" }
           if ($p.ExitCode -ne 0) { throw "the installer exited with $($p.ExitCode)" }
           if (-not (Test-Path "$dir\nido.exe")) { throw "nido.exe is not installed" }
+          if (-not (Test-Path "$dir\licenses\DEPENDENCY-LICENSES.txt")) { throw "the licences are not installed" }
           & "$dir\agentctl.exe" version
           if ($LASTEXITCODE -ne 0) { throw "the installed agentctl doesn't run" }
           $built = go version -m "$dir\agentctl.exe" | Select-String "vcs.revision=$env:COMMIT"
