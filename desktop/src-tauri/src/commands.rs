@@ -332,6 +332,12 @@ pub fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Setti
     Ok(())
 }
 
+/// "it" or "en", from the system's preferred language.
+#[tauri::command]
+pub fn system_language() -> &'static str {
+    crate::i18n::system()
+}
+
 /// The UI's language: the tray, dictation and the daemon the app starts follow it.
 #[tauri::command]
 pub fn set_language(app: AppHandle, state: State<'_, AppState>, lang: String) -> Result<()> {
