@@ -73,7 +73,7 @@ to copy the text.
 
 ## Try it
 
-You need [Go](https://go.dev/dl/), Node 22 and stable [Rust](https://rustup.rs/), plus the
+You need [Go](https://go.dev/dl/) 1.27.5 or later, Node 22 and stable [Rust](https://rustup.rs/), plus the
 [Tauri system packages](https://v2.tauri.app/start/prerequisites/) for your system.
 
 ```sh

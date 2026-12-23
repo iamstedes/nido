@@ -13,7 +13,7 @@ The state of the checks is in [report.md](report.md).
 ### Windows 11 (PowerShell)
 
 ```powershell
-winget install --id GoLang.Go -e          # Go 1.24 or newer; then reopen PowerShell
+winget install --id GoLang.Go -e          # Go 1.27.5 or newer; then reopen PowerShell
 git clone https://github.com/iamstedes/nido
 cd nido\backend
 go build -o "$HOME\nido-probe\agentctl.exe" .\cmd\agentctl
@@ -199,7 +199,7 @@ hooks in the settings of a new project folder.
 ```powershell
 winget install --id GoLang.Go -e            # or the .msi installer from https://go.dev/dl/; then reopen PowerShell
 winget install --id Git.Git -e              # if git is missing
-go version                                  # 1.24.1 or newer
+go version                                  # 1.27.5 or newer
 git clone https://github.com/iamstedes/nido "$HOME\nido-desk\nido"
 cd "$HOME\nido-desk\nido\backend"
 go build -o "$HOME\nido-desk\agentctl.exe" .\cmd\agentctl

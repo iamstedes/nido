@@ -46,6 +46,6 @@
       "../src/assets/fonts/OFL-ShareTechMono.txt": "licenses/OFL-ShareTechMono.txt",
       "DEPENDENCY-LICENSES.txt": "licenses/DEPENDENCY-LICENSES.txt"
     },
-    "macOS": { "entitlements": "Entitlements.plist", "minimumSystemVersion": "11.0" }
+    "macOS": { "entitlements": "Entitlements.plist", "minimumSystemVersion": "13.0" }
   }
 }

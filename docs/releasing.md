@@ -38,8 +38,8 @@ the same tests and build and leaves the installers in the run for 7 days, withou
 - **Signing** is optional, with the two secrets named in the workflow (`packaging/windows/sign.ps1`). Never run: there is no certificate.
 - **macOS.** Two disk images, each built and started on its own kind of Mac, without dictation. The app has only an
   ad-hoc signature and is not notarized, because there is no Apple certificate: at first start macOS blocks it until
-  the person allows it in System Settings → Privacy & Security. The minimum, macOS 11, is what Go 1.24 asks for: raise
-  `minimumSystemVersion` in `tauri.conf.json` when a newer Go asks for more. macOS 11 itself hasn't been tried.
+  the person allows it in System Settings → Privacy & Security. The minimum, macOS 13, is what Go 1.27 asks for: raise
+  `minimumSystemVersion` in `tauri.conf.json` when a newer Go asks for more. macOS 13 itself hasn't been tried.
 - **Minutes, estimated and not measured:** about 10–15 on Linux and 15–25 on Windows per run, about 0.20–0.35 USD
   at 0.006 and 0.010 USD a minute; dictation adds about 15–25 Windows minutes. If the Linux tests fail, Windows
   and macOS don't start. macOS isn't in the estimate: in a private repository its minutes cost much more. Standard
