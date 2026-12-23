@@ -46,7 +46,10 @@ the same tests and build and leaves the installers in the run for 7 days, withou
   runners are free in a public one.
 
 On 22 December 2026 the workflow was started on `main` for the first time and stopped before its first step: GitHub
-refused the job because of the account's billing (failed payment or spending limit). None of its steps has run yet.
+refused the job because of the account's billing (failed payment or spending limit). On 23 December 2026, with the
+repository public, a run on `main` (`8d194c5`) without a release passed: tests on Linux, the installer installed and
+removed on Windows, both Mac apps opened and started. The Apple Silicon job was cancelled once because GitHub had no
+free runner, and passed when run again. The first pre-release is `desktop-v0.1.0-hatchling`, from the same commit.
 
 ### Building the installer on Linux, without GitHub
 

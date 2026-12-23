@@ -11,14 +11,15 @@ tells you which one is waiting, and lets you answer without leaving your editor.
 
 <p align="center">
 <a href="#what-it-does">What it does</a> ·
-<a href="#try-it">Try it</a> ·
+<a href="#download">Download</a> ·
+<a href="#build-it-yourself">Build it</a> ·
 <a href="#what-works-today">What works today</a> ·
 <a href="#how-it-works">How it works</a> ·
 <a href="#docs">Docs</a>
 </p>
 
 > [!NOTE]
-> Nidō is an early personal project. You build it from source. The interface speaks English and
+> Nidō is an early personal project, and the installers are a first test version. The interface speaks English and
 > Italian: it follows your system's language, and you can change it in the settings. Voice commands
 > are understood in Italian only.
 
@@ -85,7 +86,34 @@ the session's name and what it's doing.
 macOS shows it only while Nidō is the active app. If you're in your editor when a request arrives,
 click the pill first. [More about the Touch Bar](docs/touch-bar.md).
 
-## Try it
+## Download
+
+**0.1.0 "Hatchling"**, a test version, without dictation:
+
+| Your computer | File |
+|---|---|
+| Windows 11 (x64) | [Installer](https://github.com/iamstedes/nido/releases/download/desktop-v0.1.0-hatchling/Nido_0.1.0-hatchling_x64-setup.exe) |
+| Mac with Apple Silicon (M1 or later) | [Disk image](https://github.com/iamstedes/nido/releases/download/desktop-v0.1.0-hatchling/Nido_0.1.0-hatchling_macos-apple-silicon.dmg) |
+| Mac with Intel | [Disk image](https://github.com/iamstedes/nido/releases/download/desktop-v0.1.0-hatchling/Nido_0.1.0-hatchling_macos-intel.dmg) |
+| Linux | [Build it yourself](#build-it-yourself) |
+
+The app isn't signed yet, so your system warns you the first time:
+
+- **Windows** may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+- **macOS** may block it. Drag Nidō into Applications and open it once, then go to
+  **System Settings → Privacy & Security → Open Anyway**.
+
+To check a file before opening it, compare it with `SHA256SUMS` on the
+[release page](https://github.com/iamstedes/nido/releases/tag/desktop-v0.1.0-hatchling), which also lists what hasn't been tested.
+
+Nidō starts with a demo, so you can look around without connecting anything. When you're ready,
+choose **Use my agents**. Nidō shows you the hooks it wants to add to your
+Claude Code settings, makes a backup, and installs them only if you agree.
+
+Something doesn't work? [Open an issue](https://github.com/iamstedes/nido/issues/new) with your system,
+your Claude Code version and where you run it: terminal, desktop app or VS Code.
+
+## Build it yourself
 
 You need [Go](https://go.dev/dl/) 1.27.5 or later, Node 22 and stable [Rust](https://rustup.rs/), plus the
 [Tauri system packages](https://v2.tauri.app/start/prerequisites/) for your system.
@@ -97,10 +125,6 @@ npm ci
 npm run sidecar      # builds the Go daemon
 npm run tauri dev    # opens Nidō
 ```
-
-Nidō starts with a demo, so you can look around without connecting anything. When you're ready,
-choose **Use my agents**. Nidō shows you the hooks it wants to add to your
-Claude Code settings, makes a backup, and installs them only if you agree.
 
 Step-by-step guides: [Windows 11](docs/windows-prove.md) ·
 [Debian and XFCE](desktop/README.md#linux-debian-13-and-xfce) ·
