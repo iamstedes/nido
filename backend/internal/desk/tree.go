@@ -73,6 +73,7 @@ type Desk struct {
 	prices  map[string]rates.Price // cfg.Prices
 	version string
 	now     func() time.Time
+	gone    func(pid int) bool // processGone; tests set their own
 	up      Upstream
 	hooks   func() (string, string)
 	which   func(string) bool
@@ -126,6 +127,7 @@ func New(o Options) *Desk {
 		queue: make(chan queued, 1024), sessions: map[string]*session{}, perms: map[string]*perm{},
 		subs: map[chan message]bool{}, usage: map[string]*usage{}}
 	d.runs = newRunLinks(o.Runs, d.touch)
+	d.gone = processGone
 	d.agentctl = o.Agentctl
 	d.inbox, d.inboxWait = o.Inbox, inboxWait
 	if o.Runs != nil && o.ListRuns != nil {
@@ -553,8 +555,11 @@ func (d *Desk) applyEvent(ev Event, now time.Time) *Wait {
 		case "SessionStart":
 		case "UserPromptSubmit", "PreToolUse", "PermissionRequest":
 			// Only a live session does these: it ended for another process (two
-			// windows on one conversation), or its end overtook its resume.
+			// windows on one conversation), its end overtook its resume, or the
+			// process on record looked gone and was not its own.
 			s.Ended, s.turnOver, s.root().EndedAt = false, false, nil
+			// Either way that process is not this one: name it again.
+			s.PID, s.chainTries, s.pidAsked = 0, 0, false
 			setState(s.root(), api.Working, now)
 		default:
 			return nil // a hook that was on its way when the session ended
@@ -713,15 +718,7 @@ func (d *Desk) applyEvent(ev Event, now time.Time) *Wait {
 	case "PostCompact":
 		d.endCompact(n, now)
 	case "SessionEnd":
-		d.closeSessionPerms(s, api.PermAnsweredElsewhere, "app", now)
-		for _, c := range s.nodes {
-			if c.State == api.Working || c.State == api.NeedsAttention {
-				setState(c, api.Completed, now)
-			}
-			endNode(c, now)
-		}
-		s.Ended, s.endedAt = true, now
-		d.emit(s, root, api.JournalEvent{Kind: api.JournalSessionEnded}, now)
+		d.endSession(s, now)
 	case "Interrupt": // Codex: you stopped the turn
 		d.closeSessionPerms(s, api.PermAnsweredElsewhere, "app", now)
 		s.turnOver = true
@@ -1074,6 +1071,20 @@ func (d *Desk) emit(s *session, n *node, ev api.JournalEvent, now time.Time) {
 	d.dirty = true
 }
 
+// endSession closes a session: its requests, its nodes, the journal. Call
+// with d.mu held.
+func (d *Desk) endSession(s *session, now time.Time) {
+	d.closeSessionPerms(s, api.PermAnsweredElsewhere, "app", now)
+	for _, c := range s.nodes {
+		if c.State == api.Working || c.State == api.NeedsAttention {
+			setState(c, api.Completed, now)
+		}
+		endNode(c, now)
+	}
+	s.Ended, s.endedAt = true, now
+	d.emit(s, s.root(), api.JournalEvent{Kind: api.JournalSessionEnded}, now)
+}
+
 // ---- timers ---------------------------------------------------------------
 
 // sweep runs the clock-driven changes: completed nodes nobody looked at
@@ -1090,6 +1101,15 @@ func (d *Desk) sweep(now time.Time) {
 					delete(d.usage, n.ID)
 				}
 				delete(d.sessions, key)
+				d.dirty = true
+				continue
+			}
+			// A Claude killed, or a terminal that died, runs no SessionEnd hook.
+			// A session only seen in Claude Code's list leaves with it (discover).
+			if !s.Ended && !s.seen && s.Harness == api.HarnessClaude && s.Surface != api.SurfaceCloud &&
+				s.PID > 0 && d.gone(s.PID) {
+				d.endSession(s, now)
+				d.clearAttention(s, now)
 				d.dirty = true
 				continue
 			}

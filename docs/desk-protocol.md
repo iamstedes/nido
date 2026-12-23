@@ -243,7 +243,9 @@ Rules:
   hook), so the session is there even before the first prompt, with `surface: unknown`. In the
   Claude desktop app, on Windows 11, it appears only at the first prompt (on macOS to be confirmed): the app must not
   expect to see a desktop app session before the user writes.
-- **Closed session** (`ended`): `true` after `SessionEnd` (journal `session_ended`). The session
+- **Closed session** (`ended`): `true` after `SessionEnd`, or, for a Claude session followed by its
+  hooks, once its process is gone: a killed Claude runs no `SessionEnd` (journal `session_ended` in
+  both cases, once). A later prompt, tool call or permission request reopens it. The session
   stays in the tree for `endedKeepSeconds` (daemon config, default 600 s) so the app can
   show it as closed, then disappears from the tree. Its nodes are no longer `working` nor
   `needs_attention`; `capabilities.status` and `capabilities.focus` are `false`. The app must not
@@ -464,7 +466,7 @@ hooks report it.
 | `permission_closed` | request decided, expired or answered elsewhere | `reason` = the new state, `requestId`: **drop the announcements still queued for that request** |
 | `attention_cleared` (1.2) | the node no longer needs you for the reason announced by a `needs_you` **without** `requestId` (a question or permission you answered in the tool, an input given): it arrives with the next `PostToolUse` or `PreToolUse`, `UserPromptSubmit`, `Stop`, `SubagentStop` or `SessionEnd` | `reason` = the closed reason (`question`, `permission` or `input`, never `error`): **drop the `needs_you` announcements still queued for that node with that `reason`**. Requests with `requestId` always close with `permission_closed` |
 | `task_done` | parent `Stop` **with no subagents in the background** | `durationMs`, `costUsd` (of the whole session), `costExact` |
-| `session_ended` | `SessionEnd` | — |
+| `session_ended` | `SessionEnd`, or the Claude process of the session is gone | — |
 
 An **error** (`reason: "error"`) comes only from `StopFailure`: the turn itself failed (for example
 `model_not_found`). A tool that fails (`PostToolUseFailure`: a missing file, a command

@@ -23,7 +23,7 @@ How the daemon (`agentctl serve`) serves the [`/desk/v1`](desk-protocol.md) cont
 | `Stop` | the turn is over. The task ends (`completed`, `task_done`) only if `background_tasks` is empty (F7) **and** there is no background subagent result still to be read. Otherwise the parent stays `working` |
 | `StopFailure` | parent `needs_attention` (`error`) |
 | `PreCompact` / `PostCompact`, `SessionStart` with `compact` | activity "Compact", then the previous state |
-| `SessionEnd` | requests closed, nodes `completed`, session `ended`; it leaves the tree after 10 minutes |
+| `SessionEnd`, or no hook at all and the Claude process is gone (checked on the daemon's timer) | requests closed, nodes `completed`, session `ended`; it leaves the tree after 10 minutes |
 | Codex without `background_tasks` | the task ends with the last `SubagentStop` after the parent's `Stop`; `Interrupt` sets the parent to `idle` |
 
 A `completed` node becomes `idle` after a while (subagent 5 minutes, parent 10), or when the app asks for its `focus-target`. A parent left `working` after its turn, with nothing left to wait for, closes after 90 s without events.
