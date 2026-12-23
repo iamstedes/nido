@@ -19,6 +19,7 @@ It also needs Playwright with Chromium, ffmpeg with libx264, and the Inter fonts
 - `clock.js`: virtual time, so every frame is exact however long it takes to draw. It slows animations
   down with `playbackRate = 0`; pausing them would stop Svelte's transitions.
 - `scene.ts`, `synth.py`: what the two videos share: sky, birds, captions, pointer; instruments.
+- `flash.py`: finds single-frame flashes in the finished video. Run it after every render.
 - `audio.py`: its times are written by hand and must follow `script.ts`.
 
 Captions never overlap (`cap()` refuses it), and text in terminals and in the editor doesn't scroll:

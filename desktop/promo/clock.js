@@ -36,4 +36,6 @@
       if (Number.isFinite(end) && c >= end) { a.playbackRate = 1; a.finish(); } else a.currentTime = c;
     }
   };
+  // The same for the transitions that the pointer starts (:hover): stopped before they are drawn.
+  for (const e of ['pointermove', 'pointerdown', 'pointerup', 'click']) addEventListener(e, () => window.__anim());
 })();
