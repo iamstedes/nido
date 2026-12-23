@@ -47,7 +47,12 @@ gtk = "0.19"
 # The overlay over full-screen apps (window.rs): collection behavior and
 # window level of the NSWindow. Same versions Tauri already uses.
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSWindow", "NSView", "NSResponder", "NSGraphics", "NSRunningApplication"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "libc", "NSWindow", "NSView", "NSResponder", "NSGraphics", "NSRunningApplication",
+  # The Touch Bar (touch_bar/macos.rs).
+  "NSTouchBar", "NSTouchBarItem", "NSCustomTouchBarItem", "NSButton", "NSControl", "NSTextField", "NSImage", "NSImageView", "NSColor", "NSFont", "NSFontDescriptor",
+  "NSAttributedString", "NSLayoutAnchor", "NSLayoutConstraint", "NSText", "NSParagraphStyle", "NSImageCell", "NSCell"] }
+objc2 = { version = "0.6", default-features = false, features = ["std"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSAttributedString", "NSData", "NSDictionary", "NSGeometry", "NSObject", "NSSet", "NSString"] }
 
 # Native focus on Windows (focus/win32.rs) and the pill's window (window.rs).
 # Same version Tauri already uses.

@@ -3,6 +3,7 @@
 // in a plain browser (npm run dev) the page talks HTTP to the daemon's
 // loopback listener through Vite's proxy. The UI only sees this interface.
 
+import type { TouchBarAnswer, TouchBarView } from './touch-bar';
 import type {
   Answer, ChoiceRequest, ChoiceResult, Decision, Diagnosis, FocusTarget, Harness, History, JournalEvent, PermissionRequest, TextRequest, TextResult, Tree,
 } from '$contract/desk-api';
@@ -56,6 +57,8 @@ export interface Settings {
   notifyPermissions?: boolean;
   notifyErrors?: boolean;
   notifyCompletions?: boolean;
+  /** The Mac's Touch Bar, where there is one (docs/touch-bar.md): on unless it is false. */
+  touchBar?: boolean;
   /** Voice engines (docs/desk-voice-app.md): "" for none / look in the PATH. Saving restarts the voice. */
   piperModel?: string;
   piperProgram?: string;
@@ -143,6 +146,12 @@ export interface DeskTransport {
   hide(): Promise<void>;
   /** Copies text to the clipboard: the draft that could not be sent. Rejects when it did not copy. */
   copy(text: string): Promise<void>;
+  /** This Mac has a Touch Bar. Known after start; absent everywhere else, like the two calls under it. */
+  readonly touchBar?: boolean;
+  /** Draws on the Touch Bar, or takes Nidō's away (null). */
+  showTouchBar?(view: TouchBarView | null): Promise<void>;
+  /** A touch on Approve or Deny. Resolves with the way to stop listening. */
+  onTouchBar?(touched: (a: TouchBarAnswer) => void): Promise<() => void>;
   /** Shows a system notification; resolves false when it could not (no permission, no support). */
   notify(n: SystemNotice): Promise<boolean>;
 }

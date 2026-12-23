@@ -100,6 +100,7 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Panel opened from the icon (menu bar, tray) | Fake (vitest, Chromium); in the tray only from the menu item | — | — |
 | Diagnosis and repair of the hooks (Settings → "Something wrong?", 1.15) | Real `agentctl serve` on a temporary configuration folder, interface in Chromium; in the native window (Xvfb) only the checks with the service stopped. No real session after a repair | — | — |
 | Choice of theme (Essential, Paper, Sunset) | Fake (vitest, Chromium; 22 December also in the real window, XFCE/X11 under Xvfb) | — | — |
+| Touch Bar: state, Approve and Deny while Nidō has the focus ([details](touch-bar.md)) | — | Layout only, with a test program on a real 16" 2019; the app itself not tried | — |
 | Interface in English and Italian | Fake (vitest, Chromium with the mock); native window and tray not tried | — | — |
 | Killed session shown as closed | Real (Xvfb), 23 December, idle and working ([test](../desktop/README.md#linux-first-run-with-a-real-claude-code-23-december-2026)) | Fake (Go tests) | — |
 | **Claude plugin for VS Code** | — | — | — in VS Code. In RSCode (VM): state and permissions yes, send no |

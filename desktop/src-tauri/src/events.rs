@@ -16,6 +16,9 @@ pub const VIEW: &str = "app://view";
 /// The tray's icon was clicked: open the pill's panel, or close it if it is
 /// open. The payload is true when the window was hidden: then it only opens.
 pub const PANEL: &str = "app://panel";
+/// Approve or Deny touched on the Touch Bar: { id, decision }, the request the button was drawn for.
+#[cfg(target_os = "macos")]
+pub const TOUCH_BAR: &str = "desk://touch-bar";
 /// Open the settings (from the tray).
 pub const SETTINGS: &str = "app://settings";
 // The voice's events (voice://…) are in voice/mod.rs (`voice::ev`), with

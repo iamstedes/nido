@@ -153,6 +153,8 @@ export class DeskStore {
   private shownOrder: string[] = [];
   /** The platform brings windows forward itself (from the transport, after start). */
   nativeFocus = $state(false);
+  /** This Mac has a Touch Bar (from the transport, after start). */
+  touchBar = $state(false);
   /** The node of the last system notification, opened when the window gets the focus soon after. */
   private noticeFor: { nodeId: string; at: number } | null = null;
   /** When the pointer last pressed inside Nidō. */
@@ -1115,6 +1117,7 @@ export class DeskStore {
       windowFocused: () => this.focused(),
     });
     this.nativeFocus = this.transport.nativeFocus;
+    this.touchBar = !!this.transport.touchBar;
     if (typeof window !== 'undefined' && typeof document !== 'undefined') {
       const away = () => this.leftWindow();
       const back = () => this.backInWindow();

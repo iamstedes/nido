@@ -344,6 +344,13 @@
     "tooltipWaiting": "Nidō · {n} ti aspetta",
     "tooltipWaitingPlural": "Nidō · {n} ti aspettano"
   },
+  "touchBar": {
+    "title": "Touch Bar",
+    "hint": "Stato, Approva e Nega, quando Nidō è in primo piano",
+    "sessionsOne": "1 sessione aperta",
+    "sessionsMany": "{n} sessioni aperte",
+    "ignored": "Tocco ignorato: era appena comparso. Riprova."
+  },
   "time": {
     "s": "{s} s",
     "ms": "{m} min {s} s",

@@ -22,12 +22,12 @@
   const initial = untrack(() => store.settings);
   let draft = $state<Settings | null>(initial ? { ...initial, serveArgs: [...initial.serveArgs] } : null);
   let args = $state(initial?.serveArgs.join(' ') ?? '');
-  let notes = $state({ notifications: '', files: '', daemon: '' });
+  let notes = $state({ notifications: '', touchBar: '', files: '', daemon: '' });
 
   async function save(form: keyof typeof notes, patch: Partial<Settings>, ifChanged = false): Promise<boolean> {
     try {
       await store.saveSettings(patch, ifChanged);
-      notes[form] = form === 'notifications' ? '' : t('settings.saved');
+      notes[form] = form === 'notifications' || form === 'touchBar' ? '' : t('settings.saved');
       return true;
     } catch (err) {
       notes[form] = String((err as Error).message ?? err);
@@ -39,6 +39,10 @@
     const on = box.checked;
     // Not saved: the box goes back to what is true.
     if (!(await save('notifications', { notifications: on }))) box.checked = !!store.settings?.notifications;
+  }
+
+  async function saveTouchBar(box: HTMLInputElement) {
+    if (!(await save('touchBar', { touchBar: box.checked }, true))) box.checked = store.settings?.touchBar !== false;
   }
 
   function saveFiles(e: SubmitEvent) {
@@ -109,6 +113,11 @@
         onchange={(e) => saveNotifications(e.currentTarget)} /></label>
       {#if notes.notifications}<p class="note err" role="alert">{notes.notifications}</p>{/if}
       <NoticeKinds {store} settings={store.settings} />
+      {#if store.touchBar}
+        <label class="toggle"><span>{t('touchBar.title')}<small>{t('touchBar.hint')}</small></span><input type="checkbox" checked={store.settings.touchBar !== false}
+          onchange={(e) => saveTouchBar(e.currentTarget)} /></label>
+        {#if notes.touchBar}<p class="note err" role="alert">{notes.touchBar}</p>{/if}
+      {/if}
     {/if}
   </div>
   <div class="sections">
