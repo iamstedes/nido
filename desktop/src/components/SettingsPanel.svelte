@@ -6,6 +6,7 @@
   import { features } from '$lib/voice/features';
   import { showAccelerator } from '$lib/voice/shortcut';
   import { centerPref, setCentered } from '$lib/desk/center.svelte';
+  import { flock, setPerProject } from '$lib/pixel/flock.svelte';
   import { setTheme, THEMES, themePref } from '$lib/theme.svelte';
   import { STEPS } from '$lib/desk/trial';
   import AgentsPanel from './AgentsPanel.svelte';
@@ -108,6 +109,8 @@
       </select></label>
     <label class="toggle"><span>{t('app.center')}</span><input type="checkbox" checked={centerPref.on}
       onchange={(e) => setCentered(e.currentTarget.checked)} /></label>
+    <label class="toggle"><span>{t('birds.perProject')}<small>{t(flock.perProject ? 'birds.perProjectOn' : 'birds.perProjectOff')}</small></span><input type="checkbox" checked={flock.perProject}
+      onchange={(e) => setPerProject(e.currentTarget.checked)} /></label>
     {#if store.settings}
       <label class="toggle" title={t('settings.notificationsHint')}><span>{t('settings.notifications')}<small>{t('settings.notificationsShort')}</small></span><input type="checkbox" checked={!!store.settings.notifications}
         onchange={(e) => saveNotifications(e.currentTarget)} /></label>

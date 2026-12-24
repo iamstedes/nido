@@ -2,7 +2,7 @@
   import type { Node, SessionTree } from '$contract/desk-api';
   import type { DeskStore } from '$lib/desk/store.svelte';
   import { stateLine } from '$lib/desk/panel';
-  import { folderLabel, nodeName } from '$lib/desk/pill';
+  import { nodeName, whereLabel } from '$lib/desk/pill';
   import { recipientLabel } from '$lib/voice/recipient';
   import { attentionTitle } from '$lib/desk/titles';
   import { handoffDrag } from '$lib/desk/handoff-drag';
@@ -19,7 +19,7 @@
   const ask = $derived(node.state === 'needs_attention' ? node.attention : null);
   const drafted = $derived(!!store.draft?.text.trim() && store.draft.nodeId === node.id && !store.draft.needsTarget);
   const line = $derived([
-    ...(root ? [folderLabel(session)] : []),
+    ...(root ? [whereLabel(session)] : []),
     session.ended ? t('session.ended') : stateLine(node, store.serverNow),
     ...(node.repeat ? [t('node.repeatMark')] : []),
     ...(drafted ? [t('node.draftMark')] : []),
@@ -39,7 +39,7 @@
 >
   <!-- The handle is this button; the whole row, with its request, receives (data-handoff). -->
   <button type="button" class="who" title={recipientLabel(session, node)} use:handoffDrag={{ handoffs: store.handoffs, nodeId: node.id }} onclick={() => store.select(node.id)}>
-    <Avatar {node} harness={session.harness} now={store.serverNow} size={root ? 40 : 32} speaking={!!store.speaking[node.id]} note={store.carries(node.id)} />
+    <Avatar {node} {session} now={store.serverNow} size={root ? 40 : 32} speaking={!!store.speaking[node.id]} note={store.carries(node.id)} />
     <span class="body">
       <span class="name">{name}</span>
       <span class="state"><span class="dot {session.ended ? 'idle' : node.state}" aria-hidden="true"></span><span class="line">{line}</span></span>

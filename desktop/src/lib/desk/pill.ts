@@ -1,5 +1,6 @@
 import type { Node, SessionTree } from '$contract/desk-api';
 import { t } from '$lib/i18n';
+import { flock } from '$lib/pixel/flock.svelte';
 import { timeOfDay } from './derive';
 
 /** A session, with when it started if its folder alone does not tell it apart. */
@@ -25,6 +26,12 @@ export function markTwins(sessions: (SessionTree & { twin?: string })[]) {
 /** A session's folder as it is shown. */
 export function folderLabel(session: Named): string {
   return session.twin ? t('session.since', { folder: session.folder, time: session.twin }) : session.folder;
+}
+
+/** Tool and folder. The tool is written only when the bird no longer tells it. */
+export function whereLabel(session: SessionTree): string {
+  const tool = flock.perProject ? t(`birds.tool.${session.harness}`) : '';
+  return [tool, folderLabel(session)].filter(Boolean).join(' · ');
 }
 
 // Keep the strip bounded and preserve tree order among the visible birds. `hold`: only these ids,

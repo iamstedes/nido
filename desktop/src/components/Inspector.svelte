@@ -5,14 +5,16 @@
   import { elapsedMs, formatDuration, recipientNode, sendHelp } from '$lib/desk/derive';
   import { recipientLabel } from '$lib/voice/recipient';
   import { hasOwnAnswers, shortName, stateLine } from '$lib/desk/panel';
-  import { folderLabel, nodeName } from '$lib/desk/pill';
+  import { folderLabel, nodeName, whereLabel } from '$lib/desk/pill';
   import { canQueue } from '$lib/desk/queued';
   import { features } from '$lib/voice/features';
   import { repeatLine } from '$lib/desk/repeat';
   import { attentionTitle } from '$lib/desk/titles';
   import { t } from '$lib/i18n';
+  import { flock, projectId } from '$lib/pixel/flock.svelte';
   import AnswerView from './AnswerView.svelte';
   import Avatar from './Avatar.svelte';
+  import BirdPicker from './BirdPicker.svelte';
   import HandoffMenu from './HandoffMenu.svelte';
   import HandoffOrigins from './HandoffOrigins.svelte';
   import PermissionActions from './PermissionActions.svelte';
@@ -31,6 +33,7 @@
   let detailsOpen = $state(false);
   let whyOpen = $state(false);
   let writing = $state(false);
+  let dressing = $state(false);
   let more = $state<HTMLElement>();
   let moreButton = $state<HTMLButtonElement>();
 
@@ -42,7 +45,7 @@
     focusNote = '';
     textNote = '';
     statusLine = '';
-    menuOpen = detailsOpen = whyOpen = writing = false;
+    menuOpen = detailsOpen = whyOpen = writing = dressing = false;
   });
 
   // The recipient, always visible next to the draft (docs/VOICE-PILOT.md).
@@ -92,6 +95,12 @@
   function closeMenu(refocus = false) {
     menuOpen = false;
     if (refocus) moreButton?.focus();
+  }
+  // The bird is the project's: it is changed from the session, not from a subagent.
+  const canDress = $derived(flock.perProject && !node.parentId && !!projectId(session));
+  function dressed() {
+    dressing = false;
+    moreButton?.focus();
   }
   async function askStatus() {
     closeMenu(true);
@@ -152,10 +161,10 @@
 
 <aside class="inspector" aria-label={t('inspector.panel', { name: nodeName(session, node) })}>
   <header>
-    <Avatar {node} harness={session.harness} now={store.serverNow} size={60} note={!!queued && node.id === recipient.id} speaking={!!store.speaking[node.id]} />
+    <Avatar {node} {session} now={store.serverNow} size={60} note={!!queued && node.id === recipient.id} speaking={!!store.speaking[node.id]} />
     <div class="head">
       <h2 title={node.title}>{nodeName(session, node)}</h2>
-      <p><span class="dot {node.state}"></span><span>{folderLabel(session)} · {stateLine(node, store.serverNow)}</span></p>
+      <p><span class="dot {node.state}"></span><span>{whereLabel(session)} · {stateLine(node, store.serverNow)}</span></p>
     </div>
     <!-- svelte-ignore a11y_no_static_element_interactions: Esc closes the menu, not the pill -->
     <div class="more" bind:this={more}
@@ -177,10 +186,12 @@
             </button>
           {/if}
           <button type="button" onclick={askStatus} title={features.reading && ttsOff ? t('voice.statusWritten') : undefined}>{t('inspector.statusAsk')}</button>
+          {#if canDress}<button type="button" onclick={() => { closeMenu(); dressing = true; }}>{t('birds.change')}</button>{/if}
         </div>
       {/if}
     </div>
   </header>
+  {#if dressing && canDress}<BirdPicker {session} ondone={dressed} />{/if}
 
   {#if node.state === 'needs_attention' && node.attention}
     <section class="attention" aria-label="{t('inspector.attention')} · {t(`attention.${node.attention.kind}`)}">

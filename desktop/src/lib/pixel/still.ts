@@ -1,6 +1,7 @@
 // The first frame of a bird as a PNG, for what is drawn outside the page: the Touch Bar.
 
-import { birdFrames } from './avatar';
+import { birdImage } from './avatar';
+import type { Bird } from './species';
 
 /** Rows of a frame that fit the Touch Bar: 30 points at two pixels each. */
 export const STILL_ROWS = 30;
@@ -14,11 +15,11 @@ export function firstRow(frame: { data: ArrayLike<number>; width: number; height
 
 const cache = new Map<string, string>();
 
-export function birdStill(bird: number, motion: number, note = false): string {
-  const key = `${bird} ${motion} ${note}`;
+export function birdStill(bird: Bird, motion: number, note = false): string {
+  const key = `${bird.key} ${motion} ${note}`;
   const cached = cache.get(key);
   if (cached !== undefined) return cached;
-  const frame = birdFrames(bird, motion, note)[0];
+  const frame = birdImage(bird, motion, 0, note);
   const small = document.createElement('canvas');
   small.width = frame.width;
   small.height = STILL_ROWS;

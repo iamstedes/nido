@@ -7,6 +7,7 @@ import type { ChoiceResult, Decision, Harness, History, JournalEvent, Node, Perm
 import { FakeVoice } from '$lib/voice/fake-voice';
 import { recipientLabel } from '$lib/voice/recipient';
 import { markTwins } from './pill';
+import { meet } from '$lib/pixel/flock.svelte';
 import {
   DEFAULT_PTT, type ListeningEvent, type ReadbackEvent, type SentEvent, type SpeakingEvent, type VoiceApi, type VoiceDraft, type VoiceStatus,
 } from '$lib/voice/voice';
@@ -1090,6 +1091,7 @@ export class DeskStore {
     await this.transport.start({
       tree: (t) => {
         markTwins(t.sessions);
+        meet(t.sessions, t.server.version === 'mock');
         this.clock = clockOf(t, Date.now());
         this.noteArrivals(t, !this.tree);
         this.noteFinishes(t);

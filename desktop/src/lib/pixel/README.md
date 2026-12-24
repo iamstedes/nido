@@ -7,8 +7,9 @@ list or hands a task to another agent thinks. Whoever has finished celebrates fo
 ## Nidō characters
 
 `birds.ts` draws the frames at 40 × 34 pixels with Pixelcore's timing profile.
-`avatar.ts` maps roles to birds and state to pose. The strip of 30 frames
-is produced at first use and reused for each combination of character and pose.
+`species.ts` has the eight species, the plumages and the chicks; `flock.svelte.ts` gives one to each project and
+remembers it. `avatar.ts` maps state to pose. The strip of 30 frames is produced at first use and reused for
+each combination of character and pose, up to 128 of them.
 The shared component `Avatar.svelte` uses an SVG window and a stepped CSS animation.
 With a message waiting for the end of the turn the bird holds a note in its beak (`note`).
 In the strip the width is 32 px, in the cards 40 px and in the details 60 px. With Reduce Motion
