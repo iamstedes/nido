@@ -1086,6 +1086,38 @@ demo, “Use my agents”, “Show what changes”, “See the lines”, the ins
 seconds later. The window stays 420 px wide and centred at every step. Esc closes the card, the arrow shows it in the panel.
 “No tools found” and two tools at once are tried only with vitest; macOS and Windows not at all.
 
+#### Linux: the round of answers with a real Claude Code (24 December 2026)
+
+Commit `2f2098e`, Ubuntu 24.04 container, debug build of the native app under Xvfb (1280×800) with Xfwm4, real `agentctl serve`
+(`daemonMode: external`), Claude Code 2.1.357, model Haiku, manual permission mode. Sessions opened with `agentctl run claude` in tmux,
+one throwaway folder each, with Nidō's hooks only in that folder's `.claude/settings.json`. Clicks and keys came from `xdotool`: no
+real screen and no person. Each outcome was read in the folder, in the session's log and in the service's history.
+
+| What | Result |
+|---|---|
+| Two permissions and a question from three sessions | the pill offers “Answer one at a time (3 waiting)”; the permissions come first, by deadline |
+| Double click on **Approve** | the first command runs once; the next request takes its place and ignores the second click, with the sign |
+| Another click with the pointer still | ignored |
+| Double click on option 2 of the question | that session gets “Green”, once |
+| **Next** on a permission, then “Resume from the pending ones” | the skipped request comes back with its number |
+| The request expires on screen (45 s) | the buttons go away and it says to answer in the tool; a click where Approve was does nothing |
+| A question arrives during the round | “1 of 2” becomes “1 of 3”; the request on screen doesn't change |
+| Enter held down on **Approve** for a second and a half, Tab pressed meanwhile | only the first request is approved |
+| “No” in the terminal to the request on screen | it says it was answered in the tool; the focus goes to the heading |
+| Written answer, Esc, a new round | the text is still there and nothing was sent; **Send** delivers it once |
+| **Deny** | the command doesn't run and Claude says it was denied |
+| Two subagents of one session, one permission each | **Deny** reaches the first only; the second stays open |
+
+The interface was in English and, from the question arriving during the round to **Deny**, in Italian.
+
+Found and fixed: some seconds after a request had expired, its title on screen changed from “Wants to run a command” to “Asks for
+permission: run this command?”. Seen again in the window with the fix: the title stays. With a vitest test.
+
+Seen, not changed: a “No” in the terminal runs no hook, so an expired request refused there stays “waiting” until the service reads the
+end of the turn in the session's log, about 30 seconds later.
+
+Not tried here: a real screen, a screen reader, reduced motion, a failed send, sessions not opened with `agentctl run`, Wayland, Codex.
+
 #### Events that notify (22 December 2026)
 
 Ubuntu 24.04 container, debug build of the native app under Xvfb with Xfwm4 and a private D-Bus session. The

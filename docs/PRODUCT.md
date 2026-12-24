@@ -77,8 +77,8 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Questions: read them in Nidō | Real | Real | Real (VM) |
 | Questions: pick an option (`agentctl run`) | Real | Real (with the confirmation, removed on 19 December) | Real (VM) |
 | Accidental clicks on the pill that opened by itself | Fake (vitest, Chromium) | — | Real (VM, simulated pointer) |
-| Round of answers (several requests, one at a time) | Fake (vitest, Chromium with `desk-mock`); never tried with a real Claude nor in the native window | — | — |
-| Questions: written answer (1.10) | — | Real (interface in Chrome) | — |
+| Round of answers (several requests, one at a time) | Real (Xvfb), 24 December ([test](../desktop/README.md#linux-the-round-of-answers-with-a-real-claude-code-24-december-2026)) | — | — |
+| Questions: written answer (1.10) | Real (Xvfb), 24 December, one answer, sent from the round ([test](../desktop/README.md#linux-the-round-of-answers-with-a-real-claude-code-24-december-2026)) | Real (interface in Chrome) | — |
 | Send: session opened from + | Real | Real | Real (VM) |
 | Send: `claude` typed by hand (`install-shell`) | — | Real | Real (VM) with the profile written by hand; with Windows' default policy the profile doesn't load (`agentctl run claude` does) |
 | Send: already open session, desktop app too (inbox, 1.8) | — | Real | Fake (Go tests on Linux with a socket in place of the pipe; compiled for Windows). Not tried with the real pipe: see test 19 of [windows-prove.md](windows-prove.md) |
