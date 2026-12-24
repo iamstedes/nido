@@ -15,14 +15,14 @@ following [docs/desk-protocol.md](../docs/desk-protocol.md); the TypeScript type
 | `src/` | UI: `App.svelte`, `components/` (session card, node, inspector, permission, capabilities, settings) |
 | `src/lib/desk/` | pure, tested derived state (`derive.ts`), Svelte store, Tauri or browser transport |
 | `src/lib/i18n/` | **all** the texts (`en.json`, `it.json`), read by the UI and by the tray in Rust |
-| `src/lib/pixel/` | Nidō's characters (`birds.ts`), roles and poses (`avatar.ts`) |
+| `src/lib/pixel/` | Nidō's characters (`birds.ts`), species and plumages (`species.ts`), each project's bird (`flock.svelte.ts`), poses (`avatar.ts`) |
 | `src-tauri/desk-client/` | Rust crate without Tauri: HTTP and SSE over unix socket or loopback, reconnection, watchdog |
 | `src-tauri/src/` | core: sidecar, connection, events to the webview, commands, window, tray, `focus/` |
 | `scripts/` | sidecar for every triple, icons, screenshots, README images (`readme-media.mjs`), pixel art sync |
 
 ## Running it
 
-You need Go (for `agentctl`), Node 20+, stable Rust and, on Linux, Tauri's system dependencies
+You need Go (for `agentctl`), Node 22, stable Rust and, on Linux, Tauri's system dependencies
 (`libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev`).
 
 ```sh
@@ -103,20 +103,25 @@ the command to bring the agent's window to the front are still open.
   daemon already answers on the endpoint, the app uses it instead of starting a second one.
   In `serve` mode the app adds `--network-opt-in`: the daemon opens no network ports unless
   `config.json` (`deviceAddr`) or an already approved device asks for it
-  (`docs/desk-protocol.md` §1).
+  (`docs/desk-protocol.md` §1). The service the app started ends with it, even after a forced close
+  ([details](#closed-by-force-the-service-ends-with-the-app-24-december-2026)).
 - **Window.** A pill without decorations, transparent, always on top. The plugin
   saves position and size. On macOS it uses FullScreenAuxiliary and the status level, and the first click on
   an inactive Nidō acts right away (`acceptFirstMouse`), even if it lands on Approve or Deny.
 - **Panels.** Settings, new session, “Today” and inspector cover the session list, which
   stays mounted; title and × stay in view while scrolling. The “waiting for you” counter becomes the
   button that returns to the list. If the voice recipient has to be chosen, the list stays visible.
+- **First run.** After the demo is chosen or the hooks are in, a short tour of the real window is offered. It only points;
+  Settings → “Tour” starts it again.
+- **New session.** “+” asks for tool and folder, with recent folders and the system's own folder window, then opens a
+  terminal through `agentctl open-terminal`.
 - **Tray.** Show/hide, collapse to pill, settings, quit. The icon signals waits.
 - **Avatars.** Each project has its own bird, or, if the person prefers, Claude is an orange owl and Codex a blue bird
   ([details](#a-bird-for-each-project-24-december-2026)). The subagents' chicks
   wear an explorer's hat, a programmer's helmet, the reviewer's glasses
   or the planner's beret and pencil. The generic chick has no accessories.
   The laptop means work, the tilted head thinking, the hop completion and the Zs a pause.
-  Voice reading moves the beak. Requests (?) and errors (!) always take precedence.
+  “Change the bird” in a session's menu chooses species and plumage for its project. Voice reading moves the beak. Requests (?) and errors (!) always take precedence.
   Reduce motion keeps the static pose.
 - **Permissions.** The app composes the title from the tool, in the app's language (“Wants to run a
   command”, “Wants to edit a file”…, `src/lib/desk/titles.ts`), with the detail below; the
@@ -156,7 +161,8 @@ the command to bring the agent's window to the front are still open.
   shows that request with its buttons.
 - **Send.** The button says “Send” with `capabilities.send` and “Copy to clipboard” without (the draft
   stays). A closed session (`ended`) is dimmed with “closed”, without bring to front or send; a draft
-  for it stays and the app asks for another recipient.
+  for it stays and the app asks for another recipient. If it closed after an error, the reason stays until it is read
+  ([details](#closed-after-an-error-the-reason-stays-until-it-is-read-24-december-2026)).
 - **Voice.** The app integrates `desktop/crates/deck-voice` (PRs #6 and #7): the core in
   `src-tauri/src/voice/`, the UI in `src/lib/voice/`, the interface in
   [docs/desk-voice-app.md](../docs/desk-voice-app.md). In the UI: push-to-talk (button and
