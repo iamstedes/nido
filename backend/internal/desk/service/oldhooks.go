@@ -1,6 +1,8 @@
 package service
 
 import (
+	"errors"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -35,9 +37,41 @@ func oldHooks(addr, tokenFile string, handler func(token string) http.Handler) *
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/desk/v1/hooks/claude", ownPagesOnly(handler(token), addr, "localhost:"+port))
-	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: addr, Handler: bodyInTime(mux), ReadHeaderTimeout: 10 * time.Second, IdleTimeout: time.Minute}
 	go func() { _ = srv.Serve(ln) }()
 	return srv
+}
+
+// bodyWait is how long a request's body may take to arrive (tests shorten it).
+var bodyWait = 10 * time.Second
+
+// bodyInTime ends a request whose body doesn't arrive within bodyWait. The
+// limit is lifted once the body is read: a permission request is then held for
+// as long as the person needs, which a server's ReadTimeout would cut short.
+func bodyInTime(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn := http.NewResponseController(w)
+		if err := conn.SetReadDeadline(time.Now().Add(bodyWait)); err != nil {
+			http.Error(w, "can't limit the request", http.StatusInternalServerError)
+			return
+		}
+		r.Body = &timedBody{ReadCloser: r.Body, read: func() { _ = conn.SetReadDeadline(time.Time{}) }}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// timedBody calls read when the whole body has been read.
+type timedBody struct {
+	io.ReadCloser
+	read func()
+}
+
+func (b *timedBody) Read(p []byte) (int, error) {
+	n, err := b.ReadCloser.Read(p)
+	if errors.Is(err, io.EOF) {
+		b.read()
+	}
+	return n, err
 }
 
 // ownPagesOnly refuses what a web page open in the browser could send here: a
