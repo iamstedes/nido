@@ -139,7 +139,8 @@ Changing engine means writing another implementation of the trait. `vad::Vad` tr
 before and after a recording and discards those without voice, so whisper doesn't transcribe silence.
 `stt::ModelSize::recommend(cpu, memory, gpu)` chooses `base`, `small` or `medium`.
 
-**Voices and models** are downloaded at first use (`assets::ensure`, `ensure_voice`), into a `.part` file
+**Voices and models** are downloaded when the caller asks for them (`assets::ensure`, `ensure_voice`; the app does it for the
+transcription model only after “Download the model” in its settings), into a `.part` file
 renamed only if the SHA-256 matches; next to the file stays `<file>.sha256`, checked at every start.
 With a hash pinned in the configuration the file must match; without it, the `RequirePinned` policy
 (default) refuses the download and `TrustOnFirstUse` keeps what arrives the first time. The HTTPS

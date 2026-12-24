@@ -19,7 +19,7 @@ tells you which one is waiting, and lets you answer without leaving your editor.
 </p>
 
 > [!NOTE]
-> Nidō is an early personal project, and the installers are a first test version. The interface speaks English and
+> Nidō is an early personal project, and the installers are still test versions. The interface speaks English and
 > Italian: it follows your system's language, and you can change it in the settings. Voice commands
 > are understood in Italian only.
 
@@ -32,14 +32,25 @@ waiting for a yes. Nidō keeps them all in one place.
 
 <img align="right" src="desktop/docs/screenshots/readme/sessions.webp" width="340" alt="The open panel with two sessions: a Claude session with three subagents at work, and a paused Codex session">
 
-Every project has its own pixel bird: an owl, a toucan, a penguin and five more. The chicks are the
-subagents, dressed for their role. Change a bird from the session's menu, or go back in the settings
-to an orange owl for Claude Code and a blue bird for Codex.
+Every session is a pixel bird, and the chicks are its subagents, dressed for their role.
 
 - **At rest** it's just the pill. Hover over a bird for its name.
 - **Click a bird** to see what it's doing.
-- **Open the list** for every session, its subagents, current tool and elapsed time.
+- **Open the list** for every session: Claude or Codex, its folder, its subagents and elapsed time.
 - **A question mark** appears over the bird that needs you, and the pill opens by itself.
+- **A red triangle** means a session closed after an error. The reason stays in the list until you read it.
+
+<br clear="right">
+
+### Give every project its bird
+
+<img align="right" src="desktop/docs/screenshots/readme/birds.webp" width="340" alt="Choosing the bird of the checkout-api project: eight species and seven plumages, with the toucan chosen">
+
+- **Each project gets its own**: owl, blue bird, barn owl, penguin, toucan, robin, parakeet or mallard.
+  It keeps the bird, and the chicks take its colour.
+- **Change it** from a session's menu, **Change the bird**. There are seven plumages too.
+- **Prefer one bird per tool?** In the settings, turn off **A bird for each project**: an orange owl
+  for Claude Code, a blue bird for Codex.
 - **Choose a theme** in the settings: black, light or purple.
 
 <br clear="right">
@@ -63,6 +74,8 @@ something by accident.
 
 <img align="right" src="desktop/docs/screenshots/readme/follow-up.webp" width="340" alt="A follow-up for the checkout-api session, with buttons to send it now, send it when the agent finishes, or discard it">
 
+- **Start a session** with **+**: pick the tool, choose the folder in your system's own window, and
+  Nidō opens a terminal there.
 - **Send now**, or have Nidō hold the message until the agent finishes its turn.
 - **Pass an answer along**: turn one session's last reply into a draft for another.
 - **Dictate it** if you prefer. Dictation is optional and is transcribed on your computer.
@@ -109,9 +122,14 @@ To check a file before opening it, compare it with `SHA256SUMS` on the
 
 Nidō starts with a demo, so you can look around without connecting anything. When you're ready,
 choose **Use my agents**. Nidō shows you the hooks it wants to add to your
-Claude Code settings, makes a backup, and installs them only if you agree.
+Claude Code settings, makes a backup, and installs them only if you agree. Then it offers a short tour,
+which only points: it never approves, answers or sends.
 
-Something doesn't work? [Open an issue](https://github.com/iamstedes/nido/issues/new) with your system,
+**Updating from 0.1.0?** Quit Nidō, then install the new version over it. On a Mac, drag it into
+Applications and choose **Replace**, so only one copy is left.
+
+Something doesn't work? In the settings, **Something wrong?** checks the connection and the hooks, and can
+repair the hooks. If that isn't enough, [open an issue](https://github.com/iamstedes/nido/issues/new) with your system,
 your Claude Code version and where you run it: terminal, desktop app or VS Code.
 
 ## Build it yourself
@@ -147,11 +165,17 @@ Tested with real Claude Code sessions, unless noted.
 ¹ In a virtual machine, not yet on a physical PC.<br>
 ² In sessions started from Nidō.
 
-**Tested only with the demo so far:** sending when the agent finishes, passing an answer to another
-session, answering several requests in a row, and the Touch Bar (state and **Approve**, on a 16-inch
-MacBook Pro from 2019).
+**Tried with real Claude Code on Linux only:** answering several requests in a row.
 
-**Not tested yet:** **Deny** on the Touch Bar, the Claude plugin in VS Code, Macs with Apple Silicon,
+**Tested only with the demo or made-up sessions so far:** sending when the agent finishes, passing an answer
+to another session, the tour, and the Touch Bar (state and **Approve**, on a 16-inch MacBook Pro from 2019).
+
+**New in 0.1.1:** choosing the folder in the system's window was tried on Linux and on a Mac with Intel. The
+birds were tried on Linux with made-up sessions. The reason after an error was read from a real Claude Code
+on Linux, but its look only with the demo.
+
+**Not tested yet:** 0.1.1 on Windows, beyond installing and removing it, **Deny** on the Touch Bar, the
+Claude plugin in VS Code, Macs with Apple Silicon,
 and real Codex sessions beyond detecting that Codex is installed. On Wayland the pill opens, but the
 system decides where it goes.
 
@@ -169,8 +193,8 @@ Claude Code and Codex call Nidō's hooks when something happens. A small Go daem
 events into a tree of sessions and subagents, and holds each permission request until you decide.
 The app shows that tree and sends your answers back.
 
-The daemon the app starts listens only on your computer unless you turn on network access. The
-history of the day stays in memory and is gone when the daemon stops.
+The daemon the app starts listens only on your computer unless you turn on network access, and it ends
+with the app. The history of the day stays in memory and is gone when the daemon stops.
 
 | Folder | What's inside |
 |---|---|

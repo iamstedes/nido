@@ -136,6 +136,15 @@ try {
   await page.locator('textarea').first().fill('When you are done, open the pull request');
   await still(page, 'follow-up.webp');
 
+  // The bird of a project: the toucan chosen, so the picture has more than the two usual ones.
+  page = await open(460, 580, 2, false);
+  await page.locator('.critter').first().click();
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('button', { name: 'Change the bird' }).click();
+  await page.locator('.picker label', { hasText: 'Toucan' }).click();
+  await page.locator('.picker h3').hover(); // off the choices, but still in the pill: outside it would close
+  await still(page, 'birds.webp');
+
   // A question with its options.
   await startMock('--question');
   page = await open(460, 316, 2, false);
