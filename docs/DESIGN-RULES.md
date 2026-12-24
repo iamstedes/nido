@@ -220,6 +220,10 @@ say that the person is needed or that something is happening.
   finishes, the pill's whole border lights up once in `--finish` for 2 s, **without opening the pill**, and its
   mark stays lit until the person opens that session or it works again. Subagents and intermediate steps don't
   light it. With "Reduce motion" the border is lit for the same 2 s, without fading.
+- Closed after an error (since 24 December 2026, `PillStrip.svelte`, `lib/desk/closed.ts`): a triangle with an
+  exclamation mark and the number of sessions, named in words for screen readers and in the tooltip. It is there to be
+  read, not a request: no character, no motion, and the pill doesn't open for it. A click opens the list, where the
+  reason is written out. It leaves when the errors are read.
 - Present: the name under the pill, the state mark, the listening button, the chevron
   (which opens and closes). The row "Pin to top center" + "Collapse" was removed.
 

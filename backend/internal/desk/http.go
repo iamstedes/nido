@@ -234,6 +234,9 @@ func (d *Desk) nodeAction(w http.ResponseWriter, r *http.Request) {
 		ft := d.focusTarget(sess)
 		d.Seen(id)
 		webio.JSON(w, http.StatusOK, ft)
+	case "seen":
+		d.Seen(id)
+		w.WriteHeader(http.StatusNoContent)
 	case "text":
 		var t api.TextRequest
 		if err := json.NewDecoder(io.LimitReader(r.Body, 3*4000)).Decode(&t); err != nil || t.Text == "" || len(t.Text) > 4000 {

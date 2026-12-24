@@ -107,6 +107,7 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Touch Bar: state, Approve and Deny while Nidō has the focus ([details](touch-bar.md)) | — | Real 16" 2019 with the mock: state, Approve by touch (reported by the maintainer). Deny and real sessions not tried | — |
 | Interface in English and Italian | Fake (vitest, Chromium with the mock); native window and tray not tried | — | — |
 | Killed session shown as closed | Real (Xvfb), 23 December, idle and working ([test](../desktop/README.md#linux-first-run-with-a-real-claude-code-23-december-2026)) | Fake (Go tests) | — |
+| Session closed after an error: the reason stays until it is read (1.16) | Service: real `claude -p` and `agentctl serve`, 24 December. Interface: fake (Chromium with `desk-mock --closed-error`), not in the native window ([test](../desktop/README.md#closed-after-an-error-the-reason-stays-until-it-is-read-24-december-2026)) | — | — |
 | App closed by force and reopened: new service, current data | Real (Xvfb), 24 December, demo and `agentctl serve` ([test](../desktop/README.md#closed-by-force-the-service-ends-with-the-app-24-december-2026)) | — | — |
 | **Claude plugin for VS Code** | — | — | — in VS Code. In RSCode (VM): state and permissions yes, send no |
 | Codex | Detection only | — | — |
@@ -234,9 +235,12 @@ tells these tests apart from the native checks still open.
   Codex, the untrusted folder, and the message with **two** candidate sessions. No native folder
   picker. In the demo it opens nothing
   ([details](../desktop/README.md)).
-- **Error after the session closes** (milestone 0.4). If the session closes at once (for
-  example `claude -p`), the error notice disappears with it. To be decided with the event
-  history ([plan 0.4](PLAN.md)).
+- **Error after the session closes** (done on Linux, 24 December 2026). A session that closed on an error nobody has
+  read stays in the list, closed, with the reason, until the person opens it or presses "Mark as read"; the pill shows
+  a triangle and how many. It is not a request: it isn't counted among those waiting and the pill doesn't open for it.
+  At most 5, for 24 hours; "Today" keeps the reason. No system notification for an error whose session closes within
+  2 seconds, as before. macOS, Windows 11 and the native window not tried
+  ([details](../desktop/README.md#closed-after-an-error-the-reason-stays-until-it-is-read-24-december-2026)).
 - **App closed by force** (done on Linux, 24 December 2026). The service the app starts, demo or real, now ends
   with it, so reopening Nidō shows current data. A service started by hand, or by another copy of the app, is used and never
   stopped. One left by an earlier Nidō can't be told apart from it: the settings say so and how to end it. macOS and Windows 11 not

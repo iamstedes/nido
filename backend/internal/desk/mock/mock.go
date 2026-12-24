@@ -55,7 +55,7 @@ type Mock struct {
 	// ClaudeVersion is the installed Claude Code the mock reports (""/default: a tried one).
 	ClaudeVersion string
 	answered      map[string]*api.Attention // the question each node was answered for: one answer each
-	extra         []string                  // the keys of AddQuestion's, AddEdit's and AddLoop's sessions, kept out of the scenario
+	extra         []string                  // the keys of the Add… functions' sessions, kept out of the scenario
 	loopFrom      time.Time                 // when AddLoop's session started going in circles (zero: none)
 	// HooksMissing starts with no hooks installed, so no session shows (as with the
 	// real daemon): POST /hooks/v1/install then flips the state. It writes nothing
@@ -194,6 +194,37 @@ func (m *Mock) AddEdit() {
 	m.sessions[key], m.extra, m.dirty = st, append([]string{key}, m.extra...), true
 }
 
+// AddClosedError adds a Claude session that closed on an error 12 minutes ago
+// and that nobody has read yet.
+func (m *Mock) AddClosedError() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	key, at := "claude:mock-closed-error", m.simNow.Add(-12*time.Minute)
+	why := &api.Attention{Kind: "error", Title: "the turn failed", Context: "claude · ~/dev/report-test",
+		Detail: "There's an issue with the selected model (claude-example). It may not exist or you may not have access to it."}
+	root := api.Node{ID: key, SessionKey: key, AgentType: "main", Role: api.RoleMain,
+		Title: lang.Pick("riassumi le vendite di ieri", "summarise yesterday's sales"), State: api.Completed, StateSince: at,
+		Attention: why, Model: "claude-example", CostExact: true, StartedAt: at.Add(-2 * time.Second), EndedAt: &at}
+	st := &api.SessionTree{Session: api.Session{Key: key, Harness: api.HarnessClaude, Surface: api.SurfaceCLI,
+		Cwd: "/home/user/dev/report-test", Folder: "report-test", RootID: key, StartedAt: root.StartedAt, LastActive: at, Ended: true,
+		AgentVersion: TestedVersion, VersionTested: desk.VersionTested(TestedVersion)}, Nodes: []api.Node{root}}
+	m.sessions[key], m.extra, m.dirty = st, append(m.extra, key), true
+	ev := api.JournalEvent{NodeID: key, AgentType: root.AgentType, Role: root.Role, Title: root.Title}
+	ev.Kind, ev.Reason, ev.Detail = api.JournalNeedsYou, "error", why.Detail
+	m.emit(ev, st, at)
+	ev.Kind, ev.Reason, ev.Detail = api.JournalSessionEnded, "", ""
+	m.emit(ev, st, at)
+}
+
+// Seen marks a node as looked at: a closed session's error goes (1.16).
+func (m *Mock) Seen(id string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if st := m.sessions[id]; st != nil && st.Ended && st.Nodes[0].Attention != nil {
+		st.Nodes[0].Attention, m.dirty = nil, true
+	}
+}
+
 const (
 	mockOld = `export function total(items: Item[]): number {
   let sum = 0;
@@ -262,6 +293,8 @@ func capabilitiesOf(s api.Session) api.Capabilities {
 	c := api.Capabilities{Status: !s.Ended, Answer: true, Focus: true, Copy: true, Send: s.Surface == api.SurfaceCLI,
 		Choose: s.Surface == api.SurfaceCLI, ChooseText: s.Surface == api.SurfaceCLI}
 	switch {
+	case s.Ended:
+		return api.Capabilities{Copy: true, SendBlock: api.BlockEnded}
 	case s.Surface == api.SurfaceCloud: // as the daemon: no window here, nothing to write to (1.9)
 		c.Focus, c.SendBlock = false, api.BlockCloud
 	case c.Send:

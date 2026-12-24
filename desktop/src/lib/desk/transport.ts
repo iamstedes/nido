@@ -121,6 +121,8 @@ export interface DeskTransport {
   /** Asks the daemon where the node lives and brings that window forward (the native part is the app's). */
   /** Rejects (DeskError) when the window could not be brought forward. Never types into it. */
   focus(nodeId: string): Promise<FocusResult>;
+  /** POST /desk/v1/nodes/{id}/seen (contract 1.16): the person read the error there. Rejects (DeskError) with 404 on an old daemon and for another computer's session. */
+  seen(nodeId: string): Promise<void>;
   sendText(nodeId: string, req: TextRequest): Promise<TextResult>;
   /** GET /desk/v1/nodes/{id}/answer (contract 1.1): the last final answer, whole. Rejects (DeskError) on an old daemon (404/405) or an unknown node. */
   answer(nodeId: string): Promise<Answer>;

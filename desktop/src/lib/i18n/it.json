@@ -510,6 +510,10 @@
   },
   "session": {
     "ended": "chiusa",
+    "endedError": "chiusa {time} fa",
+    "endedErrorNow": "chiusa poco fa",
+    "markRead": "Segna come letto",
+    "errorsMark": "Chiuse dopo un errore, da leggere: {n}",
     "since": "{folder} · dalle {time}",
     "cloudUntitled": "sessione cloud",
     "endedHint": "La sessione è finita: resta qui qualche minuto, senza azioni.",

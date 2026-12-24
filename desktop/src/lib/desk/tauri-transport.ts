@@ -99,6 +99,10 @@ export class TauriTransport implements DeskTransport {
     return call('focus_node', { nodeId });
   }
 
+  seen(nodeId: string): Promise<void> {
+    return call('mark_seen', { nodeId });
+  }
+
   sendText(nodeId: string, req: TextRequest): Promise<TextResult> {
     return call('send_text', { nodeId, request: req });
   }

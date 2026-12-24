@@ -95,6 +95,14 @@
   {#if store.returnedQueued.length}
     <span class="silentmark" role="status" aria-label={t('queued.returnedMark')} title={t('queued.returnedMark')}>!</span>
   {/if}
+  {#if store.closedErrors.length}
+    {@const label = t('session.errorsMark', { n: store.closedErrors.length })}
+    <button class="handed" aria-label={label} title={label} onclick={(e) => open(null, e.detail === 0)}>
+      <svg class="failed" width="13" height="13" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 1.4 11.2 10.6H.8ZM6 4.9V7.2M6 8.9v.1"/>
+      </svg>{store.closedErrors.length}
+    </button>
+  {/if}
   {#if store.handoffs.count}
     <button class="handed" aria-label={t('handoff.mark', { n: store.handoffs.count })} title={t('handoff.mark', { n: store.handoffs.count })}
       onclick={(e) => open(null, e.detail === 0)}>
@@ -133,6 +141,7 @@
   .lifted :global(.avatar) { opacity:.35; }
   .receives { outline:2px dashed var(--ink); outline-offset:-3px; }
   .handed { display:flex; gap:3px; align-items:center; padding:0 5px; font:600 12px var(--f-ui); color:var(--ink); }
+  .failed { color:var(--err); }
   .handed:hover { background:var(--wash); }
   .all svg { transition:transform 150ms ease-out; }
   .all.up svg { transform:rotate(180deg); }

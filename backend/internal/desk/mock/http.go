@@ -57,6 +57,9 @@ func (m *Mock) Handler() http.Handler {
 		switch action {
 		case "focus-target":
 			webio.JSON(w, http.StatusOK, m.focusTarget(st))
+		case "seen":
+			m.Seen(id)
+			w.WriteHeader(http.StatusNoContent)
 		case "text":
 			var t api.TextRequest
 			if err := json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&t); err != nil || t.Text == "" || len(t.Text) > 4000 {
@@ -66,7 +69,7 @@ func (m *Mock) Handler() http.Handler {
 			// The desktop session stands for one reached through its inbox: its
 			// main agent takes text, but no slash command.
 			inbox := st.Harness == api.HarnessClaude && st.Surface != api.SurfaceEditor && id == st.Key && !strings.HasPrefix(t.Text, "/")
-			if st.Surface == api.SurfaceCLI || inbox {
+			if !st.Ended && (st.Surface == api.SurfaceCLI || inbox) {
 				webio.JSON(w, http.StatusOK, api.TextResult{Status: "sent"})
 				return
 			}

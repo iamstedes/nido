@@ -128,6 +128,13 @@ pub async fn focus_node(state: State<'_, AppState>, node_id: String) -> Result<F
     Ok(FocusResult { target, outcome })
 }
 
+/// POST /desk/v1/nodes/{nodeId}/seen: the person read the error of that session.
+#[tauri::command]
+pub async fn mark_seen(state: State<'_, AppState>, node_id: String) -> Result<()> {
+    client(&state.conn)?.seen(&node_id).await?;
+    Ok(())
+}
+
 /// POST /desk/v1/nodes/{nodeId}/text with a TextRequest.
 #[tauri::command]
 pub async fn send_text(
