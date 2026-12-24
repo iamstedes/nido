@@ -17,6 +17,8 @@ This is the current app (`desktop/`). Its releases have their own tags, `desktop
    python3 ../.github/scripts/desktop_release.py check
    ```
 
+   Write what changes for the person in `docs/releases/X.Y.Z.md`: it opens the release's notes.
+
 2. Tag the commit on `main` and push the tag:
    `git tag desktop-v0.2.0-prova.1 && git push origin desktop-v0.2.0-prova.1`.
 3. When the run is done, download `Nido_<v>_x64-setup.exe` from the release and go through
@@ -25,6 +27,7 @@ This is the current app (`desktop/`). Its releases have their own tags, `desktop
    tried.
 4. Every release starts as a pre-release. Once it has been tried, take the mark off:
    `gh release edit desktop-v0.2.0 --prerelease=false --latest=false`.
+5. Point the README's download links at the new files.
 
 If the versions disagree, a test fails, the installer doesn't install on the runner or the Mac app doesn't stay
 open, nothing is published. A

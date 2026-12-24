@@ -73,9 +73,13 @@ def notes(root, tag, commit, repo, directory):
     for name in (recommended, intel, silicon):
         if not (Path(directory) / name).is_file():
             raise ValueError(f"{name} is missing from {directory}")
+    # What changed for the person, by hand: docs/releases/X.Y.Z.md. Without it the notes say only what the files are.
+    written = root / "docs" / "releases" / f"{TAG.fullmatch(tag)['base']}.md"
+    whats_new = [written.read_text("utf-8").strip(), "", "## Files", ""] if written.is_file() else []
     lines = [
         "Test build of Nidō for Windows 11 (x64) and macOS.",
         "",
+        *whats_new,
         f"- **Windows: `{recommended}`**, the recommended installer, without dictation.",
     ]
     if (Path(directory) / dictation).is_file():

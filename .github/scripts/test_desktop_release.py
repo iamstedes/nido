@@ -76,6 +76,13 @@ class DesktopRelease(unittest.TestCase):
             self.assertIn(name, text)
         self.assertIn("Not tested", text)
         self.assertNotIn("dettatura-setup", text)
+        self.assertNotIn("## Files", text)
+        (self.root / "docs" / "releases").mkdir(parents=True)
+        # The tag's suffix doesn't count: two trials of a version have the same news.
+        (self.root / "docs" / "releases" / "1.2.3.md").write_text("## What's new\n\n- One thing.\n", "utf-8")
+        text = dr.notes(self.root, tag, commit, "example/nido", self.root)
+        self.assertLess(text.index("- One thing."), text.index("## Files"))
+        self.assertLess(text.index("## Files"), text.index(names[0]))
         (self.root / "Nido_1.2.3-prova.1_x64-dettatura-setup.exe").touch()
         self.assertIn("dettatura-setup", dr.notes(self.root, tag, commit, "example/nido", self.root))
 

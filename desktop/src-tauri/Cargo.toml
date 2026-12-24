@@ -1,6 +1,6 @@
 [package]
 name = "nido"
-version = "0.1.0"
+version = "0.1.1"
 description = "Nidō: an always-on-top deck of your coding agents and their subagents"
 edition = "2021"
 publish = false
