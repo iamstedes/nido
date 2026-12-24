@@ -80,8 +80,9 @@ func serviceClient(sock string, limit time.Duration) *http.Client {
 	if sock == "" {
 		sock = Socket()
 	}
-	dialer := net.Dialer{Timeout: min(limit, 2*time.Second)}
-	connect := func(ctx context.Context, _, _ string) (net.Conn, error) { return dialer.DialContext(ctx, "unix", sock) }
+	connect := func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return home.Dial(ctx, sock, min(limit, 2*time.Second))
+	}
 	return &http.Client{Timeout: limit, Transport: &http.Transport{DialContext: connect, DisableKeepAlives: true}}
 }
 

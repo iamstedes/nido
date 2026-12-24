@@ -116,7 +116,7 @@ func Serve(ctx context.Context, version, self string) error {
 // listen opens the service's socket, for this user only. A socket file nobody
 // answers on is what a killed service leaves: it is replaced.
 func listen(path string) (net.Listener, error) {
-	if c, err := net.DialTimeout("unix", path, time.Second); err == nil {
+	if c, err := home.Dial(context.Background(), path, time.Second); err == nil {
 		c.Close()
 		return nil, ErrRunning
 	}
@@ -156,8 +156,7 @@ func socketClient(limit time.Duration) *http.Client {
 	return &http.Client{Timeout: limit, Transport: &http.Transport{
 		IdleConnTimeout: time.Minute,
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			d := net.Dialer{Timeout: 3 * time.Second}
-			return d.DialContext(ctx, "unix", socket)
+			return home.Dial(ctx, socket, 3*time.Second)
 		},
 	}}
 }
