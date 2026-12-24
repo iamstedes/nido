@@ -94,7 +94,25 @@ impl fmt::Display for Endpoint {
 
 #[cfg(unix)]
 async fn connect_unix(path: PathBuf) -> io::Result<Conn> {
-    Ok(Box::pin(tokio::net::UnixStream::connect(path).await?))
+    use tokio::net::UnixStream;
+    let stream = UnixStream::connect(path).await?;
+    // Our own uid, without unsafe code: that of a socket pair we just made.
+    let own = UnixStream::pair()?.0.peer_cred()?.uid();
+    check_owner(stream.peer_cred()?.uid(), own)?;
+    Ok(Box::pin(stream))
+}
+
+/// Only a daemon of this user: a socket in the temp folder sits where other
+/// users can write too, and what answers there gets the person's messages.
+#[cfg(unix)]
+fn check_owner(peer: u32, own: u32) -> io::Result<()> {
+    if peer == own {
+        return Ok(());
+    }
+    Err(io::Error::new(
+        io::ErrorKind::PermissionDenied,
+        "the socket belongs to another user",
+    ))
 }
 
 /// Windows: AF_UNIX through uds_windows (blocking connect, then non-blocking
@@ -152,6 +170,14 @@ async fn connect_unix(_path: PathBuf) -> io::Result<Conn> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn only_this_users_daemon() {
+        assert!(check_owner(1000, 1000).is_ok());
+        let refused = check_owner(1001, 1000).unwrap_err();
+        assert_eq!(refused.kind(), io::ErrorKind::PermissionDenied);
+    }
 
     #[test]
     fn parses_endpoints() {

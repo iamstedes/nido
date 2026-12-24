@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"github.com/iamstedes/nido/backend/internal/desk/home"
 	"github.com/iamstedes/nido/backend/internal/desk/lang"
 	"io"
 	"net"
@@ -401,7 +402,7 @@ func diagHooksInfo(o diagOpts, sc scrubber) diagHooks {
 func diagClient(sock string) *http.Client {
 	return &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{Timeout: 2 * time.Second}).DialContext(ctx, "unix", sock)
+			return home.Dial(ctx, sock, 2*time.Second)
 		},
 	}}
 }
