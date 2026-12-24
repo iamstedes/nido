@@ -300,6 +300,8 @@
     "pttRecording": "Press the combination…",
     "pttHint": "Works with the app in the background too. Use at least one of Ctrl, Alt, Shift or Cmd.",
     "pttInvalid": "You need at least one of Ctrl, Alt, Shift or Cmd plus another key.",
+    "modelDownload": "Download the model",
+    "modelDownloadHint": "The model that turns speech into text is not on this computer yet. It is downloaded once from Hugging Face, usually less than 200 MB. Your audio never leaves this computer.",
     "voiceSave": "Save voice",
     "voiceSaved": "Voice settings saved",
     "voiceUnavailable": "The voice settings are not saved: the voice is not connected to the app yet.",
@@ -333,6 +335,40 @@
     "filesSave": "Save models",
     "trialAt": "at test {i} of {n}",
     "trialDone": "finished, the report is ready"
+  },
+  "birds": {
+    "tool": {
+      "claude": "Claude",
+      "codex": "Codex"
+    },
+    "perProject": "A bird for each project",
+    "perProjectOn": "To change one, open a session and choose “Change the bird” from its menu",
+    "perProjectOff": "The owl is Claude, the blue bird is Codex",
+    "change": "Change the bird",
+    "title": "The bird of {project}",
+    "kinds": "Bird",
+    "tones": "Plumage",
+    "all": "Every session of this project has it, and its subagents take its colour.",
+    "done": "Done",
+    "kind": {
+      "owl": "Owl",
+      "bluebird": "Blue bird",
+      "barnowl": "Barn owl",
+      "penguin": "Penguin",
+      "toucan": "Toucan",
+      "robin": "Robin",
+      "parakeet": "Parakeet",
+      "mallard": "Mallard"
+    },
+    "tone": {
+      "natural": "Natural",
+      "forest": "Forest",
+      "lagoon": "Lagoon",
+      "wisteria": "Wisteria",
+      "cherry": "Cherry",
+      "lemon": "Lemon",
+      "frost": "Frost"
+    }
   },
   "tray": {
     "panel": "Open the panel",
@@ -474,6 +510,10 @@
   },
   "session": {
     "ended": "closed",
+    "endedError": "closed {time} ago",
+    "endedErrorNow": "closed just now",
+    "markRead": "Mark as read",
+    "errorsMark": "Closed after an error, still to read: {n}",
     "since": "{folder} · since {time}",
     "cloudUntitled": "cloud session",
     "endedHint": "The session is over: it stays here for a few minutes, with no actions.",
@@ -683,6 +723,47 @@
       "partial": "[Incomplete answer: Nidō only has the first part.]",
       "cut": "[Answer cut by Nidō at the length limit: here are the first {shown} characters of {total}.]",
       "over": "more than {n}"
+    }
+  },
+  "tour": {
+    "title": "Tour",
+    "offerTitle": "A short tour?",
+    "offerBody": "A few steps on the real window: who is waiting for you, permissions, messages, Today and Settings. It only points: it doesn't approve, answer or send.",
+    "start": "Start the tour",
+    "refuse": "No, thanks",
+    "exit": "Skip the tour",
+    "position": "{i} of {n}",
+    "next": "Next",
+    "back": "Back",
+    "finish": "Done",
+    "notNow": "Not now",
+    "setUp": "Set it up now",
+    "voiceSettings": "Dictation settings",
+    "paused": "An agent is waiting for you: answer first, then the tour goes on.",
+    "demo": "You are in the demo: these sessions and their requests are made up.",
+    "dictationReady": "It is ready: hold {ptt}, or the microphone button at the top.",
+    "dictationMissing": "“Set it up now” opens its settings. Nothing is downloaded and the microphone stays off until you ask there.",
+    "step": {
+      "waiting": {
+        "title": "Who is waiting for you",
+        "body": "Each character is an agent. When the mark under one gets wide and the pill's border lights up, it is waiting for you: the list says what it asks."
+      },
+      "permission": {
+        "title": "Answer a permission",
+        "body": "When an agent asks for permission, you see what it wants to do and in which folder, with “Approve” and “Deny”. Nothing is approved without you."
+      },
+      "send": {
+        "title": "Write to a session",
+        "body": "Choose a session: the field to write is in its panel. The message goes only to that session, when you press “Send”. Where Nidō can't send, the button copies the text."
+      },
+      "places": {
+        "title": "Today and Settings",
+        "body": "◷ is “Today”: what happened and who still needs you. ⚙ is Settings: theme, notifications, your agents. You can start this tour again from there."
+      },
+      "dictation": {
+        "title": "Dictation, if you like",
+        "body": "It is optional. You speak, Nidō writes a draft, and it goes only when you press “Send”. Audio and transcription stay on this computer."
+      }
     }
   },
   "trial": {
@@ -960,7 +1041,9 @@
     "already": "There was nothing left to repair."
   },
   "core": {
-    "sttPreparing": "preparing the transcription model (downloaded on first use): try again shortly",
+    "sttPreparing": "preparing the transcription model: try again shortly",
+    "sttDownloading": "downloading the transcription model: it can take a few minutes",
+    "modelToDownload": "the transcription model is not on this computer: download it from Settings → Dictation",
     "noCapture": "this build has no microphone support (feature voice-capture)",
     "noMic": "microphone not available",
     "noStt": "transcription not available: the whisper model is missing",

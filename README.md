@@ -32,8 +32,9 @@ waiting for a yes. Nidō keeps them all in one place.
 
 <img align="right" src="desktop/docs/screenshots/readme/sessions.webp" width="340" alt="The open panel with two sessions: a Claude session with three subagents at work, and a paused Codex session">
 
-Every agent is a pixel bird. The orange owl is Claude Code, the blue bird is Codex, and the
-chicks are their subagents, dressed for their role.
+Every project has its own pixel bird: an owl, a toucan, a penguin and five more. The chicks are the
+subagents, dressed for their role. Change a bird from the session's menu, or go back in the settings
+to an orange owl for Claude Code and a blue bird for Codex, as in these pictures.
 
 - **At rest** it's just the pill. Hover over a bird for its name.
 - **Click a bird** to see what it's doing.

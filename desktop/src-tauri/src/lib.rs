@@ -54,16 +54,17 @@ pub(crate) fn restart(app: &AppHandle) {
 }
 
 /// (Re)builds the voice engines from the settings (model and program paths).
-pub(crate) fn voice_engines(app: &AppHandle, s: &Settings) {
+/// `download`: the person asked for the transcription model (`voice_download_model`).
+pub(crate) fn voice_engines(app: &AppHandle, s: &Settings, download: bool) {
     let mut cfg = s.engine_config();
     // Downloaded models live in the app's data folder.
     cfg.models_dir = app.path().app_data_dir().ok().map(|d| d.join("models"));
     let app = app.clone();
     app.state::<Arc<voice::Voice>>()
-        .set_stt_note(&i18n::t("core.sttPreparing", &[]));
+        .set_stt_note(&i18n::t(if download { "core.sttDownloading" } else { "core.sttPreparing" }, &[]));
     // Opening the microphone and checking the files can take a moment.
     std::thread::spawn(move || {
-        let engines = voice::engines::Engines::build(&cfg);
+        let engines = voice::engines::Engines::build(&cfg, download);
         app.state::<Arc<voice::Voice>>().set_engines(engines);
     });
 }
@@ -104,7 +105,7 @@ fn start_voice(app: &AppHandle, s: &Settings) {
     if let Err(e) = voice::shortcut::register(app, &s.ptt) {
         log::warn!("ptt shortcut: {e}");
     }
-    voice_engines(app, s);
+    voice_engines(app, s, false);
 }
 
 /// Asks the bundled agentctl where `serve` listens (`agentctl desk-socket`),
@@ -200,6 +201,7 @@ pub fn run() {
             commands::desk_history,
             commands::desk_answer,
             commands::choose_option,
+            commands::mark_seen,
             commands::open_session,
             folder::choose_folder,
             commands::set_view_mode,
@@ -212,6 +214,7 @@ pub fn run() {
             commands::set_language,
             voice::commands::voice_snapshot,
             voice::commands::voice_settings,
+            voice::commands::voice_download_model,
             voice::commands::voice_select,
             voice::commands::voice_ptt,
             voice::commands::voice_edit_draft,

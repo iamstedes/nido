@@ -60,7 +60,7 @@ async fn talks_to_desk_mock() {
     ] {
         let c = DeskClient::new(ep);
         let tree = wait_tree(&c).await;
-        assert_eq!(tree["server"]["apiVersion"], "1.15");
+        assert_eq!(tree["server"]["apiVersion"], "1.16");
         let root = tree["sessions"][0]["nodes"][0]["id"]
             .as_str()
             .unwrap()
@@ -83,6 +83,8 @@ async fn talks_to_desk_mock() {
         assert_eq!(e.status(), 404);
         let e = c.focus_target("claude:nope/x").await.unwrap_err();
         assert_eq!(e.status(), 404);
+        c.seen(&root).await.unwrap();
+        assert_eq!(c.seen("claude:nope/x").await.unwrap_err().status(), 404);
         let a = c.answer(&root).await.unwrap();
         assert_eq!(a["nodeId"], root.as_str());
         assert!(["hook", "transcript", "preview", "none"].contains(&a["source"].as_str().unwrap()));

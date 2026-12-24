@@ -106,6 +106,9 @@ pub struct VoiceStatus {
     /// or what it is doing (downloading the model).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stt_error: Option<String>,
+    /// The model is missing and `voice_download_model` would fetch it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stt_download: bool,
 }
 
 #[derive(Default)]
@@ -255,6 +258,7 @@ impl Voice {
                 ptt: String::new(),
                 ptt_error: None,
                 stt_error: None,
+                stt_download: engines.stt_download,
             }),
             listening: AtomicBool::new(false),
             transcribing: tokio::sync::Mutex::new(()),
@@ -290,6 +294,7 @@ impl Voice {
             s.tts = engines.tts_state;
             s.stt = engines.stt_state;
             s.stt_error = engines.stt_error.clone();
+            s.stt_download = engines.stt_download;
         }
         self.emit_status();
     }
@@ -371,7 +376,11 @@ impl Voice {
 
     /// What the speech recognition is doing while it is not ready yet.
     pub fn set_stt_note(&self, note: &str) {
-        self.status.lock().unwrap().stt_error = Some(note.to_string());
+        {
+            let mut s = self.status.lock().unwrap();
+            s.stt_error = Some(note.to_string());
+            s.stt_download = false;
+        }
         self.emit_status();
     }
 

@@ -49,6 +49,10 @@ export class TauriVoice implements VoiceApi {
     return call('voice_settings', { settings });
   }
 
+  downloadModel(): Promise<void> {
+    return call('voice_download_model');
+  }
+
   select(nodeId: string | null): Promise<void> {
     return call('voice_select', { nodeId });
   }

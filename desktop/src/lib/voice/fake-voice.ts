@@ -54,6 +54,10 @@ export class FakeVoice implements VoiceApi {
     this.h?.status({ ...this.st });
   }
 
+  async downloadModel(): Promise<void> {
+    this.setEngines('ready');
+  }
+
   /** The selected node, as the core keeps it (for tests). */
   selected: string | null = null;
 
@@ -189,8 +193,8 @@ export class FakeVoice implements VoiceApi {
   }
 
   /** Development aid: engines become ready, missing or off, with the reason the core gives. */
-  setEngines(e: EngineState, sttError?: string): void {
-    this.st = { ...this.st, tts: e, stt: e, sttError };
+  setEngines(e: EngineState, sttError?: string, sttDownload = false): void {
+    this.st = { ...this.st, tts: e, stt: e, sttError, sttDownload };
     this.h?.status({ ...this.st });
   }
 }

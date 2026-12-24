@@ -46,8 +46,8 @@ indicators. It is not a website and has no marketing pages.
 ## Brand commitments
 
 - Dark glass, professional and minimal typography (Inter and Share Tech Mono).
-- Original Pixel characters: an orange owl identifies Claude, a blue bird Codex, and the chicks'
-  accessories tell the roles apart.
+- Original Pixel characters: a bird for each project, and chicks whose accessories tell the roles apart. The
+  person can go back to one bird per tool: an orange owl for Claude, a blue bird for Codex.
 - The interface text comes in English and Italian and says, from the person's side, what a thing does.
 
 ## Terminology

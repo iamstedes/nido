@@ -111,7 +111,8 @@ the command to bring the agent's window to the front are still open.
   stays mounted; title and × stay in view while scrolling. The “waiting for you” counter becomes the
   button that returns to the list. If the voice recipient has to be chosen, the list stays visible.
 - **Tray.** Show/hide, collapse to pill, settings, quit. The icon signals waits.
-- **Avatars.** Claude is an orange owl and Codex a blue bird. The subagents' chicks
+- **Avatars.** Each project has its own bird, or, if the person prefers, Claude is an orange owl and Codex a blue bird
+  ([details](#a-bird-for-each-project-24-december-2026)). The subagents' chicks
   wear an explorer's hat, a programmer's helmet, the reviewer's glasses
   or the planner's beret and pencil. The generic chick has no accessories.
   The laptop means work, the tilted head thinking, the hop completion and the Zs a pause.
@@ -782,9 +783,39 @@ Tested:
 
 Not verified: the native Tauri window (`install_hooks` command, opening the expanded view, saving
 `serve` from the button); moving from the demo to the real daemon inside the app; clean machine (step 5); macOS and
-Windows 11; Codex (hooks and trust); the microphone (only a line saying it is optional). From the browser
+Windows 11; Codex (hooks and trust). From the browser
 (`npm run dev`) with a real daemon `/hooks/v1` is only on the unix socket, not on loopback: installing doesn't work from there
 (the error it gives wasn't tried); test it with `desk-mock`.
+
+#### Short tour and dictation step (24 December 2026)
+
+`Tour.svelte` and `lib/desk/tour.svelte.ts`. The offer takes the place of the first-run card, in the pill's quick panel or
+at the top of the full one, after “Stay in the demo”, once the hooks are in, or when the real daemon needs nothing more after
+“Use my agents”. “Not now” to the hooks doesn't offer it. Steps: who is waiting, a permission, a message, “Today” and
+Settings, and dictation when `stt` isn't `off` (`off`: the build has no microphone, like the published 0.1.0).
+
+- Each step rings the real thing with a dashed outline (`data-tour` on `<html>`), when it is on screen. The tour never calls
+  the transport or the voice and never selects a session: for the message the person opens one.
+- A real open permission or question leaves one line, “An agent is waiting for you”, and the step is back after the answer.
+  The demo's requests don't count, and each step says they are made up. Behind the guided test the tour is hidden.
+- Esc or “Skip the tour” ends it from any step; the focus goes to ⚙ (to the arrow, from the quick panel). `nido.tour.done` in
+  `localStorage` keeps it away; Settings → “Tour” starts it again. Who has `nido.firstRun.done` already isn't offered it.
+- “Set it up now” only opens Settings → Dictation. There “Download the model” is the only way the model is fetched: before,
+  a build with `voice-download` fetched it by itself at start. Until then the core doesn't look for the microphone either. A
+  model already in the `models/` folder is used as before.
+
+Tested:
+- vitest: offer, refusal, skip at every step, finish, no return, restart, earlier users, real request and question, build
+  without dictation, no microphone and no download before the click;
+- Chromium with `agentctl desk-mock` and a page that passes itself off as the app: demo and hooks paths, English and Italian,
+  the three themes, keyboard only, Esc, reduced motion. The “real” requests there were the mock's, relabelled;
+- the debug Tauri build in its own window on Linux (Xvfb, xfwm4, new profile, demo, no dictation): offer, four steps by keyboard,
+  Esc, focus back on ⚙; `npm run test:linux` passes;
+- `cargo test --workspace`, and the app core also with `voice-audio,voice-download`: with no model the build fetches nothing and
+  doesn't look for the microphone.
+
+Not tried: the native window with a person or with the real agents, macOS, Windows 11, a real Claude Code session during the tour, a real microphone, a
+real download of the model, a screen reader.
 
 #### “Something wrong?”: diagnosis and repair (P2, 22 December 2026)
 
@@ -1358,6 +1389,55 @@ used and never stopped, as before. **Settings → Daemon and connection** now sa
 killed and this one opened: the old service was used and left running.
 
 **Not tried:** macOS and Windows 11 (only `go vet` of the backend), real sleep, a real Claude Code session across the forced close.
+
+## Closed after an error: the reason stays until it is read (24 December 2026)
+
+A session that closes on an error nobody has read stays in the list, closed, with the reason in words. Opening it or
+**Mark as read** (“Segna come letto”) dismisses it; then it leaves like any closed session, 10 minutes later. The pill
+shows a triangle and the number of such sessions. The limits are 5 sessions and 24 hours; “Today” keeps the reason. The
+rules are in [desk-protocol.md](../docs/desk-protocol.md) (§4, “Closed after an error”). In the demo:
+`agentctl desk-mock --closed-error`.
+
+Before, with a real `claude -p`, the error was never on screen at all: the session closed about 20 ms after it, before the service had
+sent the tree. Only “Today” had it, as a code (`model_not_found`).
+
+| Case | How (Linux, Ubuntu 24.04 in a container) | Outcome |
+| --- | --- | --- |
+| `claude -p` with a model that doesn't exist | Claude Code 2.1.358, real `agentctl serve`, hooks only in a test project | closed, with Claude's sentence; `seen` takes it away |
+| `claude -p` that ends well | as above | closed, no reason |
+| Claude killed while working | as above, `kill -9` | closed, no reason |
+| 8 failures in a row | as above | the last 5 in the list, all 8 in the history |
+| Text sent to the closed session | as above | refused: the session has ended |
+| Service restarted | as above | no session, nothing about the error in its folder |
+| Hook order | the same Claude Code, without the service: test hooks that only write the time, `StopFailure` slowed down | Claude Code doesn't wait for it and kills it on its way out. An end that overtakes the error is covered by a Go test; a killed hook leaves a plain closed session |
+| List, details, pill, “Today”, keyboard, reload | Chromium with the mock, English and Italian, three themes | reason shown and dismissed, never counted as waiting, the pill stays closed |
+| App before this change, new service | Chromium with the mock | closed row, no reason and no way to dismiss it |
+
+**Not tried:** the native window, macOS, Windows 11, interactive and VS Code sessions, two computers really paired (only
+Go tests and vitest), this app with an older service (only vitest).
+
+## A bird for each project (24 December 2026)
+
+A project, that is a session's folder, gets a bird the first time it is seen and keeps it. The first is the tool's usual one, then
+those not on screen and least used; after eight projects the plumage changes too. The person changes it from a session's menu →
+"Change the bird", for every session of that project. "A bird for each project" in Settings goes back to the owl for Claude and the
+blue bird for Codex. While it is on, the list and the session's panel write "Claude" or "Codex" before the folder. The pill doesn't.
+
+- **Saved** in the webview's `localStorage` (`nido.birds`), with a fingerprint of the folder and not its path. At most 200 projects:
+  the oldest goes first, never one the person changed. The demo's projects aren't saved.
+- **A paired computer** sends no path: there the folder's name counts, so two folders with the same name share a bird.
+- **Memory:** at most 128 strips of frames are kept, about 20 MB, as many as the seven birds of before could take.
+- **The usual birds are the same:** 3,780 frames of the owl, the blue bird and the five chicks (every pose, with and without the
+  note) are identical to those of `5fd347f`.
+
+Tried on Linux in Chromium, with the mock (three themes, two languages, arrows, Esc, focus back on the menu button, reduced motion)
+and with a real `agentctl serve` and invented hook events: nine projects, nine different birds; one changed, kept after a reload;
+back to one bird per tool. In the native window (Ubuntu 24.04, debug build, Xvfb and xfwm4, real `agentctl serve`, invented events):
+four projects, four birds; with one of them changed in the saved value, closed and opened again, the changed one is
+there and the others are the same. `npm run test:linux` passes.
+
+**Not tried:** a real Claude Code or Codex session, macOS, Windows 11, the Touch Bar, a paired computer, a screen reader. The
+images in the main README still show the owl and the blue bird.
 
 ## Windows 11: the white rectangle behind the pill (20 December 2026)
 

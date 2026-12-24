@@ -56,6 +56,7 @@ fn engines(heard: &str) -> Engines {
         recorder: Some(Box::new(FakeMic)),
         stt_state: EngineState::Ready,
         stt_error: None,
+        stt_download: false,
     }
 }
 

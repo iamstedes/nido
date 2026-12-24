@@ -50,8 +50,10 @@ the centre stays still and the freed areas become clickable again. No action cha
 recipient while the person is choosing it.
 
 **Chosen identity.** Dark glass, professional and minimal typography, original Pixel
-characters. An orange owl identifies Claude, a blue bird Codex, and the chicks'
-accessories tell the roles apart. Short springy motion, stable indicators, state readable
+characters. Each project has its own bird, one of eight species in seven plumages (24 December 2026): it gets one
+by itself and the person can change it. Tool and folder are written in the list and in the session's panel. The chicks'
+accessories tell the roles apart, and their colour is their family's. In Settings the person can go back to one bird
+per tool: an orange owl for Claude, a blue bird for Codex. Short springy motion, stable indicators, state readable
 even without colour or animation. Keep in the foreground who is waiting and what to do.
 Move technical capabilities into the details and show next to the action the relevant limit,
 for example "Direct send not available for this session".
@@ -93,16 +95,19 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Dictation | — | Real (real microphone) | — |
 | Reading aloud | Off | Off | Off |
 | Guided first run | Real (Xvfb), 23 December ([test](../desktop/README.md#linux-first-run-with-a-real-claude-code-23-december-2026)) | Only "Not now" seen | Real (VM) |
+| Short tour after the first run, dictation step | Fake (vitest, Chromium with the mock; the tour also in the real window under Xvfb, with the demo) | — | — |
 | "Today" and history | Real daemon, fake interface | Real | Real (VM) |
 | Cloud sessions (1.9) | — | Real (the end of the turn is missing) | — |
 | Claude Code version notice (1.11) | Fake (Go tests and vitest, mock) | — | — |
 | "Going in circles" hint (1.13) | Fake (Go tests, also with a Bash error recorded by a real Claude; mock in Chromium). A real loop never seen | — | — |
 | Panel opened from the icon (menu bar, tray) | Fake (vitest, Chromium); in the tray only from the menu item | — | — |
 | Diagnosis and repair of the hooks (Settings → "Something wrong?", 1.15) | Real `agentctl serve` on a temporary configuration folder, interface in Chromium; in the native window (Xvfb) only the checks with the service stopped. No real session after a repair | — | — |
+| A bird for each project (24 December) | Fake (vitest; Chromium with the mock, and with a real `agentctl serve` and invented hook events); the native window on XFCE/X11 under Xvfb ([test](../desktop/README.md#a-bird-for-each-project-24-december-2026)) | — | — |
 | Choice of theme (Essential, Paper, Sunset) | Fake (vitest, Chromium; 22 December also in the real window, XFCE/X11 under Xvfb) | — | — |
 | Touch Bar: state, Approve and Deny while Nidō has the focus ([details](touch-bar.md)) | — | Real 16" 2019 with the mock: state, Approve by touch (reported by the maintainer). Deny and real sessions not tried | — |
 | Interface in English and Italian | Fake (vitest, Chromium with the mock); native window and tray not tried | — | — |
 | Killed session shown as closed | Real (Xvfb), 23 December, idle and working ([test](../desktop/README.md#linux-first-run-with-a-real-claude-code-23-december-2026)) | Fake (Go tests) | — |
+| Session closed after an error: the reason stays until it is read (1.16) | Service: real `claude -p` and `agentctl serve`, 24 December. Interface: fake (Chromium with `desk-mock --closed-error`), not in the native window ([test](../desktop/README.md#closed-after-an-error-the-reason-stays-until-it-is-read-24-december-2026)) | — | — |
 | App closed by force and reopened: new service, current data | Real (Xvfb), 24 December, demo and `agentctl serve` ([test](../desktop/README.md#closed-by-force-the-service-ends-with-the-app-24-december-2026)) | — | — |
 | **Claude plugin for VS Code** | — | — | — in VS Code. In RSCode (VM): state and permissions yes, send no |
 | Codex | Detection only | — | — |
@@ -151,7 +156,7 @@ the implementation work and may proceed in parallel.
   since 22 December 2026 ([details](../desktop/README.md)). For the **connection** the app only says what is wrong and which
   step to take: it already restarts its own service by itself.
   Consider an iPhone companion to see who is waiting away from the desk.
-- **P3.** Advanced avatar customisation.
+- **P3.** Advanced avatar customisation. Species and plumage of each project's bird: done on 24 December 2026.
 
 **Desired first run.** I install the app and a character welcomes me in the pill.
 Nidō detects Claude Code and Codex, explains permissions and proposes which to connect.
@@ -212,24 +217,33 @@ tells these tests apart from the native checks still open.
   at first run it says "You are looking at a demo" and offers "Use my agents". With a real daemon that finds
   Claude Code or Codex without global hooks, it proposes installing them: first "Show what changes" (dry
   run), then "Install the hooks", with a backup made by the daemon. If it finds neither,
-  it says so and offers the demo. There is no step for the microphone yet (a line says it is optional and
-  set up later) and no guided tour inside the window. From the first test on Windows 11: with the card closed
+  it says so and offers the demo. Since 24 December 2026, after "Stay in the demo" or once the hooks are in, it offers
+  a **short tour** of four steps on the real window (who is waiting, a permission, a message to the chosen session,
+  "Today" and Settings), and a fifth on **dictation** only in the builds that have it. The tour only points: it doesn't
+  approve, answer, send or choose a session. A real request comes first, and the tour goes on after the answer; in the
+  demo every step says that the sessions are made up. Skipped or finished, it comes back only from Settings → "Tour"; who had
+  finished the first run before doesn't see it. The transcription model is downloaded only from the button in
+  Settings → Dictation, no longer by itself at start. Tried in Chromium with the mock, and the tour also in the native
+  window on Linux (Xvfb) with the demo; **not** with a real session, microphone or download, nor on macOS and Windows ([details](../desktop/README.md#short-tour-and-dictation-step-24-december-2026)). From the first test on Windows 11: with the card closed
   the panel stayed open, with no visible return to the pill. Since 23 December 2026 the card is inside
   the pill, which closes by itself about 10 seconds after the installation. Tried in the native window on Linux
   (Xvfb, new profile, real daemon); **not** tried in this form: a physical clean machine, macOS, Windows, Codex
   ([details](../desktop/README.md)).
 - **"+" button** (milestone 0.3, step 2: partly done). Expanded view: tool and folder, then
   `agentctl open-terminal`. Tried on Linux with a real Claude Code (xterm in Xvfb): the session
-  appears after 1 s and a direct send arrives. Not tried: the native Tauri window, macOS, Windows 11,
+  appears after 1 s and a direct send arrives. Not tried: a real session from the native window, macOS, Windows 11,
   Codex, the untrusted folder, and the message with **two** candidate sessions. In the demo it opens nothing
   ([details](../desktop/README.md)).
   Since 24 December 2026 "Choose folder…" opens the system's own folder window and fills the field; nothing starts
   until "Open a terminal". While it is open the pill stays as it is and takes no clicks; then the focus goes
   back to the button. Tried in the native window on Linux (X11, Xvfb with xfwm4, fake daemon); **not** on
   Windows 11, macOS or Wayland.
-- **Error after the session closes** (milestone 0.4). If the session closes at once (for
-  example `claude -p`), the error notice disappears with it. To be decided with the event
-  history ([plan 0.4](PLAN.md)).
+- **Error after the session closes** (done on Linux, 24 December 2026). A session that closed on an error nobody has
+  read stays in the list, closed, with the reason, until the person opens it or presses "Mark as read"; the pill shows
+  a triangle and how many. It is not a request: it isn't counted among those waiting and the pill doesn't open for it.
+  At most 5, for 24 hours; "Today" keeps the reason. No system notification for an error whose session closes within
+  2 seconds, as before. macOS, Windows 11 and the native window not tried
+  ([details](../desktop/README.md#closed-after-an-error-the-reason-stays-until-it-is-read-24-december-2026)).
 - **App closed by force** (done on Linux, 24 December 2026). The service the app starts, demo or real, now ends
   with it, so reopening Nidō shows current data. A service started by hand, or by another copy of the app, is used and never
   stopped. One left by an earlier Nidō can't be told apart from it: the settings say so and how to end it. macOS and Windows 11 not

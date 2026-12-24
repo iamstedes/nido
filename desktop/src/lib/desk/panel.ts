@@ -9,12 +9,20 @@ import { t } from '$lib/i18n';
 export function stateLine(node: Pick<Node, 'state' | 'stateSince'>, now: number): string {
   const state = t(`state.${node.state}`);
   if (node.state !== 'working' && node.state !== 'needs_attention') return state;
-  const since = Date.parse(node.stateSince);
-  if (!Number.isFinite(since)) return state;
-  const minutes = Math.floor(Math.max(0, now - since) / 60_000);
+  const minutes = minutesSince(node.stateSince, now);
+  if (minutes === null) return state;
   if (minutes < 1) return t('inspector.sinceJustNow', { state });
-  return t('inspector.since', { state, time: minutes < 60 ? t('inspector.minutes', { n: minutes }) : formatDuration(minutes * 60_000) });
+  return t('inspector.since', { state, time: inMinutes(minutes) });
 }
+
+/** Whole minutes from a time to now; null when it isn't one. */
+export function minutesSince(at: string, now: number): number | null {
+  const since = Date.parse(at);
+  return Number.isFinite(since) ? Math.floor(Math.max(0, now - since) / 60_000) : null;
+}
+
+/** «12 min», «3 h 05 min». */
+export const inMinutes = (n: number): string => (n < 60 ? t('inspector.minutes', { n }) : formatDuration(n * 60_000));
 
 /**
  * The session's folder, when no other open session has the same one: enough to name a recipient.

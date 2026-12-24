@@ -300,6 +300,8 @@
     "pttRecording": "Premi la combinazione…",
     "pttHint": "Funziona anche con l'app in secondo piano. Usa almeno un tasto tra Ctrl, Alt, Maiusc o Cmd.",
     "pttInvalid": "Serve almeno un tasto tra Ctrl, Alt, Maiusc o Cmd più un altro tasto.",
+    "modelDownload": "Scarica il modello",
+    "modelDownloadHint": "Il modello che trasforma la voce in testo non è ancora su questo computer. Si scarica una volta sola da Hugging Face, di solito meno di 200 MB. Il tuo audio non esce mai da questo computer.",
     "voiceSave": "Salva voce",
     "voiceSaved": "Impostazioni della voce salvate",
     "voiceUnavailable": "Le impostazioni della voce non si salvano: la voce non è ancora collegata all'app.",
@@ -333,6 +335,40 @@
     "filesSave": "Salva modelli",
     "trialAt": "alla prova {i} di {n}",
     "trialDone": "finita, il rapporto è pronto"
+  },
+  "birds": {
+    "tool": {
+      "claude": "Claude",
+      "codex": "Codex"
+    },
+    "perProject": "Un uccello per progetto",
+    "perProjectOn": "Per cambiarne uno, apri una sessione e scegli «Cambia uccello» dal suo menu",
+    "perProjectOff": "Il gufo è Claude, l'uccellino blu è Codex",
+    "change": "Cambia uccello",
+    "title": "L'uccello di {project}",
+    "kinds": "Uccello",
+    "tones": "Piumaggio",
+    "all": "Vale per tutte le sessioni di questo progetto; i subagenti ne prendono il colore.",
+    "done": "Fatto",
+    "kind": {
+      "owl": "Gufo",
+      "bluebird": "Uccellino",
+      "barnowl": "Barbagianni",
+      "penguin": "Pinguino",
+      "toucan": "Tucano",
+      "robin": "Pettirosso",
+      "parakeet": "Cocorita",
+      "mallard": "Germano"
+    },
+    "tone": {
+      "natural": "Naturale",
+      "forest": "Bosco",
+      "lagoon": "Laguna",
+      "wisteria": "Glicine",
+      "cherry": "Ciliegio",
+      "lemon": "Limone",
+      "frost": "Brina"
+    }
   },
   "tray": {
     "panel": "Apri il pannello",
@@ -474,6 +510,10 @@
   },
   "session": {
     "ended": "chiusa",
+    "endedError": "chiusa {time} fa",
+    "endedErrorNow": "chiusa poco fa",
+    "markRead": "Segna come letto",
+    "errorsMark": "Chiuse dopo un errore, da leggere: {n}",
     "since": "{folder} · dalle {time}",
     "cloudUntitled": "sessione cloud",
     "endedHint": "La sessione è finita: resta qui qualche minuto, senza azioni.",
@@ -683,6 +723,47 @@
       "partial": "[Risposta incompleta: Nidō ne ha solo la prima parte.]",
       "cut": "[Risposta tagliata da Nidō per il limite di lunghezza: qui ci sono i primi {shown} caratteri su {total}.]",
       "over": "oltre {n}"
+    }
+  },
+  "tour": {
+    "title": "Giro guidato",
+    "offerTitle": "Un giro veloce?",
+    "offerBody": "Pochi passi sulla finestra vera: chi ti aspetta, permessi, messaggi, Oggi e Impostazioni. Indica e basta: non approva, non risponde e non invia.",
+    "start": "Comincia il giro",
+    "refuse": "No, grazie",
+    "exit": "Salta il giro",
+    "position": "{i} di {n}",
+    "next": "Avanti",
+    "back": "Indietro",
+    "finish": "Fine",
+    "notNow": "Non ora",
+    "setUp": "Impostala adesso",
+    "voiceSettings": "Impostazioni della dettatura",
+    "paused": "Un agente ti aspetta: prima rispondi, poi il giro riprende.",
+    "demo": "Sei nella demo: queste sessioni e le loro richieste sono inventate.",
+    "dictationReady": "È pronta: tieni premuto {ptt}, o il pulsante del microfono in alto.",
+    "dictationMissing": "«Impostala adesso» apre le sue impostazioni. Finché non lo chiedi lì, non si scarica niente e il microfono resta spento.",
+    "step": {
+      "waiting": {
+        "title": "Chi ti aspetta",
+        "body": "Ogni personaggio è un agente. Quando il segno sotto uno si allarga e il bordo della pillola si accende, ti aspetta: l'elenco dice cosa chiede."
+      },
+      "permission": {
+        "title": "Rispondi a un permesso",
+        "body": "Quando un agente chiede un permesso, vedi cosa vuole fare e in quale cartella, con «Approva» e «Nega». Niente viene approvato senza di te."
+      },
+      "send": {
+        "title": "Scrivi a una sessione",
+        "body": "Scegli una sessione: il campo per scrivere è nel suo pannello. Il messaggio va solo a quella, quando premi «Invia». Dove Nidō non può inviare, il pulsante copia il testo."
+      },
+      "places": {
+        "title": "Oggi e Impostazioni",
+        "body": "◷ è «Oggi»: cosa è successo e chi ha ancora bisogno di te. ⚙ sono le Impostazioni: tema, notifiche, i tuoi agenti. Da lì puoi rifare questo giro."
+      },
+      "dictation": {
+        "title": "La dettatura, se ti va",
+        "body": "È facoltativa. Tu parli, Nidō scrive una bozza, e parte solo quando premi «Invia». Audio e trascrizione restano su questo computer."
+      }
     }
   },
   "trial": {
@@ -960,7 +1041,9 @@
     "already": "Non c'era più niente da riparare."
   },
   "core": {
-    "sttPreparing": "sto preparando il modello di trascrizione (al primo uso lo scarica): riprova tra poco",
+    "sttPreparing": "preparo il modello di trascrizione: riprova tra poco",
+    "sttDownloading": "scarico il modello di trascrizione: può volerci qualche minuto",
+    "modelToDownload": "il modello di trascrizione non è su questo computer: scaricalo da Impostazioni → Dettatura",
     "noCapture": "questa build non ha il microfono (feature voice-capture)",
     "noMic": "microfono non disponibile",
     "noStt": "trascrizione non disponibile: manca il modello whisper",

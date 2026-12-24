@@ -478,3 +478,36 @@ func TestBrokenHooks(t *testing.T) {
 		t.Errorf("healthy: %+v", h)
 	}
 }
+
+// AddClosedError's session is closed, takes nothing, and gives its reason
+// until it is read; the history keeps it (1.16).
+func TestMockClosedError(t *testing.T) {
+	m := New(time.Now(), 1)
+	m.AddClosedError()
+	find := func() api.SessionTree {
+		for _, s := range m.Tree().Sessions {
+			if s.Ended {
+				return s
+			}
+		}
+		t.Fatal("no closed session")
+		return api.SessionTree{}
+	}
+	s := find()
+	if n := s.Nodes[0]; n.Attention == nil || n.Attention.Kind != "error" || n.State != api.Completed || s.Capabilities.Send || s.Capabilities.SendBlock != api.BlockEnded {
+		t.Fatalf("%+v", s)
+	}
+	srv := httptest.NewServer(m.Handler())
+	defer srv.Close()
+	res, err := http.Post(srv.URL+"/desk/v1/nodes/"+s.Key+"/seen", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if res.StatusCode != http.StatusNoContent || find().Nodes[0].Attention != nil {
+		t.Errorf("%d: still unread", res.StatusCode)
+	}
+	if h := m.History(api.HistoryQuery{Session: s.Key}); len(h.Events) != 2 {
+		t.Errorf("%+v", h.Events)
+	}
+}

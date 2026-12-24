@@ -4,15 +4,18 @@
   import { DeskError } from '$lib/desk/transport';
   import { elapsedMs, formatDuration, recipientNode, sendHelp } from '$lib/desk/derive';
   import { recipientLabel } from '$lib/voice/recipient';
+  import { closedLine } from '$lib/desk/closed';
   import { hasOwnAnswers, shortName, stateLine } from '$lib/desk/panel';
-  import { folderLabel, nodeName } from '$lib/desk/pill';
+  import { folderLabel, nodeName, whereLabel } from '$lib/desk/pill';
   import { canQueue } from '$lib/desk/queued';
   import { features } from '$lib/voice/features';
   import { repeatLine } from '$lib/desk/repeat';
   import { attentionTitle } from '$lib/desk/titles';
   import { t } from '$lib/i18n';
+  import { flock, projectId } from '$lib/pixel/flock.svelte';
   import AnswerView from './AnswerView.svelte';
   import Avatar from './Avatar.svelte';
+  import BirdPicker from './BirdPicker.svelte';
   import HandoffMenu from './HandoffMenu.svelte';
   import HandoffOrigins from './HandoffOrigins.svelte';
   import PermissionActions from './PermissionActions.svelte';
@@ -31,6 +34,7 @@
   let detailsOpen = $state(false);
   let whyOpen = $state(false);
   let writing = $state(false);
+  let dressing = $state(false);
   let more = $state<HTMLElement>();
   let moreButton = $state<HTMLButtonElement>();
 
@@ -42,7 +46,7 @@
     focusNote = '';
     textNote = '';
     statusLine = '';
-    menuOpen = detailsOpen = whyOpen = writing = false;
+    menuOpen = detailsOpen = whyOpen = writing = dressing = false;
   });
 
   // The recipient, always visible next to the draft (docs/VOICE-PILOT.md).
@@ -71,6 +75,11 @@
 
   // A closed session (session_ended): dimmed, no focus, not a recipient.
   const ended = $derived(!!session.ended);
+  // The error it closed with. Reading it takes it out of the tree, not from under the person's eyes.
+  const failure = $derived(!ended ? null : node.attention?.kind === 'error' ? node.attention : store.readErrors[node.id]?.attention ?? null);
+  // Opening these details reads the error (store.select). One that comes while they are open is
+  // read when the person is here: the window may have been left open on it.
+  const here = () => store.readError(node);
   // What the send button does, from the daemon's capabilities: send for
   // real, or only copy (the draft stays). Unknown (a 1.0 daemon): "Invia".
   const sendMode = $derived(session.capabilities?.send === true ? 'send' : session.capabilities?.send === false ? 'copy' : 'unknown');
@@ -92,6 +101,12 @@
   function closeMenu(refocus = false) {
     menuOpen = false;
     if (refocus) moreButton?.focus();
+  }
+  // The bird is the project's: it is changed from the session, not from a subagent.
+  const canDress = $derived(flock.perProject && !node.parentId && !!projectId(session));
+  function dressed() {
+    dressing = false;
+    moreButton?.focus();
   }
   async function askStatus() {
     closeMenu(true);
@@ -148,14 +163,14 @@
   }
 </script>
 
-<svelte:window onpointerdown={(e) => { if (menuOpen && !more?.contains(e.target as HTMLElement)) closeMenu(); }} />
+<svelte:window onkeydown={here} onpointerdown={(e) => { if (menuOpen && !more?.contains(e.target as HTMLElement)) closeMenu(); }} />
 
-<aside class="inspector" aria-label={t('inspector.panel', { name: nodeName(session, node) })}>
+<aside class="inspector" onpointerenter={here} aria-label={t('inspector.panel', { name: nodeName(session, node) })}>
   <header>
-    <Avatar {node} harness={session.harness} now={store.serverNow} size={60} note={!!queued && node.id === recipient.id} speaking={!!store.speaking[node.id]} />
+    <Avatar {node} {session} now={store.serverNow} size={60} note={!!queued && node.id === recipient.id} speaking={!!store.speaking[node.id]} />
     <div class="head">
       <h2 title={node.title}>{nodeName(session, node)}</h2>
-      <p><span class="dot {node.state}"></span><span>{folderLabel(session)} · {stateLine(node, store.serverNow)}</span></p>
+      <p><span class="dot {ended ? 'idle' : node.state}"></span><span>{whereLabel(session)} · {ended ? closedLine(node, !!failure, store.serverNow) : stateLine(node, store.serverNow)}</span></p>
     </div>
     <!-- svelte-ignore a11y_no_static_element_interactions: Esc closes the menu, not the pill -->
     <div class="more" bind:this={more}
@@ -177,10 +192,12 @@
             </button>
           {/if}
           <button type="button" onclick={askStatus} title={features.reading && ttsOff ? t('voice.statusWritten') : undefined}>{t('inspector.statusAsk')}</button>
+          {#if canDress}<button type="button" onclick={() => { closeMenu(); dressing = true; }}>{t('birds.change')}</button>{/if}
         </div>
       {/if}
     </div>
   </header>
+  {#if dressing && canDress}<BirdPicker {session} ondone={dressed} />{/if}
 
   {#if node.state === 'needs_attention' && node.attention}
     <section class="attention" aria-label="{t('inspector.attention')} · {t(`attention.${node.attention.kind}`)}">
@@ -188,19 +205,26 @@
       {#if node.attention.kind === 'question' || node.attention.kind === 'input'}
         <Question {store} {node} {session} />
       {:else}
-        {#if node.attention.detail}<code>{node.attention.detail}</code>{/if}
+        {#if node.attention.detail}<code class:words={node.attention.kind === 'error'}>{node.attention.detail}</code>{/if}
         {#if store.replies[node.id]}<Question {store} {node} {session} />{/if}
       {/if}
       {#if node.attention.context && node.attention.kind !== 'question'}<p class="ctx">{node.attention.context}</p>{/if}
       <PermissionActions {store} {node} />
     </section>
   {:else}
+    {#if failure}
+      <section class="attention" aria-label={t('attention.error')}>
+        <h3>{attentionTitle(store.tree, { ...node, attention: failure })}</h3>
+        {#if failure.detail}<code class="words">{failure.detail}</code>{/if}
+        {#if failure.context}<p class="ctx">{failure.context}</p>{/if}
+      </section>
+    {/if}
     <!-- Words written for a question that is gone stay here until the person drops them. -->
     {#if store.replies[node.id]}<div><Question {store} {node} {session} /></div>{/if}
     <PermissionActions {store} {node} />
     {#if node.state === 'working' && node.activity}
       <p class="doing">{node.activity.tool}{node.activity.detail ? ` · ${node.activity.detail}` : ''}</p>
-    {:else if node.state !== 'working'}
+    {:else if node.state !== 'working' && (!failure || node.lastMessage)}
       <AnswerView {store} {node} {session} plain />
     {/if}
   {/if}
@@ -340,6 +364,7 @@
   .pop > :global(.menu > p), .pop > :global(.menu > .picker) { padding: 6px 10px; }
   h3 { margin: 0 0 8px; font: 600 15px/1.35 var(--f-ui); color: var(--ink); overflow-wrap: anywhere; }
   code { display: block; padding: 10px; border-radius: 6px; background: var(--term); color: var(--text); font: 12px/1.35 var(--f-mono); white-space: pre-wrap; word-break: break-all; }
+  code.words { word-break: normal; overflow-wrap: anywhere; } /* a sentence, not a command */
   .ctx { margin: 6px 0 10px; font: 11px/1.3 var(--f-mono); color: var(--soft); overflow-wrap: anywhere; }
   .doing { margin: 0; font: 12px/1.4 var(--f-mono); color: var(--soft); overflow-wrap: anywhere; }
   .say { margin: 0; font: 12px/1.4 var(--f-ui); color: var(--soft); overflow-wrap: anywhere; }

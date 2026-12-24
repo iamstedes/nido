@@ -14,7 +14,7 @@ import (
 
 // Version of the /desk/v1 contract. Bump the minor for additions, the major
 // for anything a client could trip on.
-const Version = "1.15"
+const Version = "1.16"
 
 // State of a node, as the app shows it.
 type State string
@@ -225,7 +225,7 @@ type Node struct {
 	State       State      `json:"state"`                 //
 	StateSince  time.Time  `json:"stateSince"`            //
 	Activity    *Activity  `json:"activity"`              // what it does now; null unless working
-	Attention   *Attention `json:"attention"`             // why it needs you; null unless needs_attention
+	Attention   *Attention `json:"attention"`             // why it needs you; null unless needs_attention, or (1.16) the unread error a closed session ended with (kind "error", on its parent)
 	Model       string     `json:"model,omitempty"`       // model id, when known
 	Tokens      Tokens     `json:"tokens"`                // its own usage (a parent's excludes its subagents)
 	CostUSD     float64    `json:"costUsd"`               // its own estimated cost

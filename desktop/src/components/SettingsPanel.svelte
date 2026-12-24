@@ -6,12 +6,14 @@
   import { features } from '$lib/voice/features';
   import { showAccelerator } from '$lib/voice/shortcut';
   import { centerPref, setCentered } from '$lib/desk/center.svelte';
+  import { flock, setPerProject } from '$lib/pixel/flock.svelte';
   import { setTheme, THEMES, themePref } from '$lib/theme.svelte';
   import { STEPS } from '$lib/desk/trial';
   import AgentsPanel from './AgentsPanel.svelte';
   import NoticeKinds from './NoticeKinds.svelte';
   import Section from './Section.svelte';
   import Diagnosis from './Diagnosis.svelte';
+  import TourStart from './TourStart.svelte';
   import TrialStart from './TrialStart.svelte';
   import VoiceSettings from './VoiceSettings.svelte';
 
@@ -76,7 +78,8 @@
   const voiceNow = $derived([showAccelerator(st?.ptt || store.ptt), t('settings.engineLine', { state: t(`settings.engine.${st?.stt ?? 'unknown'}`) })].filter(Boolean).join(' · '));
   const voiceWarn = $derived([
     ...(st?.pttError ? [t('settings.pttNotRegistered', { error: st.pttError })] : []),
-    ...(st && st.stt !== 'ready' && st.sttError ? [t('settings.sttWhy', { reason: st.sttError })] : []),
+    // A model nobody asked for yet is not something wrong: its button says it. A download that failed is.
+    ...(st && st.stt !== 'ready' && st.sttError && st.sttError !== t('core.modelToDownload') ? [t('settings.sttWhy', { reason: st.sttError })] : []),
   ]);
 
   // Each language is named in itself, so it can be found from the other one.
@@ -108,6 +111,8 @@
       </select></label>
     <label class="toggle"><span>{t('app.center')}</span><input type="checkbox" checked={centerPref.on}
       onchange={(e) => setCentered(e.currentTarget.checked)} /></label>
+    <label class="toggle"><span>{t('birds.perProject')}<small>{t(flock.perProject ? 'birds.perProjectOn' : 'birds.perProjectOff')}</small></span><input type="checkbox" checked={flock.perProject}
+      onchange={(e) => setPerProject(e.currentTarget.checked)} /></label>
     {#if store.settings}
       <label class="toggle" title={t('settings.notificationsHint')}><span>{t('settings.notifications')}<small>{t('settings.notificationsShort')}</small></span><input type="checkbox" checked={!!store.settings.notifications}
         onchange={(e) => saveNotifications(e.currentTarget)} /></label>
@@ -172,6 +177,7 @@
       {#if store.sidecar?.state === 'adopted'}<p class="note">{t('settings.sidecarAdoptedNote')}</p>{/if}
     </Section>
     <Diagnosis {store} />
+    <Section name="tour" title={t('tour.title')}><TourStart {store} /></Section>
     <Section name="trial" title={t('trial.title')} now={trialNow}><TrialStart {store} /></Section>
   </div>
 </section>

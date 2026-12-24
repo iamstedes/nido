@@ -7,9 +7,11 @@ import type { ChoiceResult, Decision, Harness, History, JournalEvent, Node, Perm
 import { FakeVoice } from '$lib/voice/fake-voice';
 import { recipientLabel } from '$lib/voice/recipient';
 import { markTwins } from './pill';
+import { meet } from '$lib/pixel/flock.svelte';
 import {
   DEFAULT_PTT, type ListeningEvent, type ReadbackEvent, type SentEvent, type SpeakingEvent, type VoiceApi, type VoiceDraft, type VoiceStatus,
 } from '$lib/voice/voice';
+import { keepRead, unreadError, type ReadErrors } from './closed';
 import { finishChanges, type Before } from './finish';
 import { clockOf, findNode, keepOrder, orderSessions, recipientNode, permissionFor, serverNow, waitingNodes, type ServerClock, silentRuns, firstRunStep, newSessionBlock, type FirstRunStep } from './derive';
 import type { ConnectionStatus, DeskTransport, HistoryFilter, HooksChange, Settings, SidecarStatus, ViewMode } from './transport';
@@ -20,6 +22,7 @@ import { QueuedMessages, type QueuedMessage, type QueueOutcome } from './queued'
 import { Handoffs } from './handoffs.svelte';
 import { ArrivalGuard } from './open-guard';
 import type { HandoffOrigin } from './handoff';
+import { Tour } from './tour.svelte';
 import { Trial } from './trial.svelte';
 
 const JOURNAL_KEEP = 50;
@@ -183,6 +186,8 @@ export class DeskStore {
   /** The main agents that have finished and that the person has not opened since. */
   unopened = $state<string[]>([]);
   #before: Before = new Map();
+  /** Errors the person has read here, until their session leaves (closed.ts). */
+  readErrors = $state.raw<ReadErrors>({});
   /**
    * The message being written, with the recipient it was written for. It
    * lives here, not in the inspector, so it survives the node disappearing
@@ -196,6 +201,8 @@ export class DeskStore {
   handoffs = new Handoffs(this);
   /** «Prova guidata»: it only watches (trial.svelte.ts). */
   trial = new Trial(this, async () => (this.transport.kind === 'tauri' ? (await import('@tauri-apps/api/app')).getVersion() : ''));
+  /** The short tour offered at the end of the first start (tour.svelte.ts). */
+  tour = new Tour(this);
 
   /** Messages kept until their session finishes its turn (queued.ts), and those that came back. Memory only. */
   queued = $state.raw<QueuedMessage[]>([]);
@@ -275,6 +282,8 @@ export class DeskStore {
   #switchDone = false;
   /** The step the person chose from. */
   #switchedFrom: FirstRunStep | null = null;
+  /** The person chose their agents on the card: if the new daemon needs nothing more, the first start ends there. */
+  #joining = false;
 
   /** What each tool's install did, kept so the card can say it after the hooks show as installed. */
   hooksResults = $state<Partial<Record<Harness, HooksChange>>>({});
@@ -340,6 +349,7 @@ export class DeskStore {
   dismissFirstRun(): void {
     // «Non ora» to an update, not closing the card after it was done.
     const updating = this.hooksToUpdate.some((h) => !this.hooksResults[h]);
+    const finished = !this.firstRunDone && (this.firstRun?.kind === 'demo' || Object.keys(this.hooksResults).length > 0);
     this.firstRunDone = true;
     this.#resultsClosed = true;
     if (updating) this.hooksUpdateDone = true;
@@ -350,6 +360,7 @@ export class DeskStore {
       /* no storage: it comes back at the next start */
     }
     this.#firstRunOpen = false;
+    if (finished) this.tour.offer();
   }
 
   /** The first start needs the person: the pill opens on the card. Only inside the app. */
@@ -529,6 +540,7 @@ export class DeskStore {
   async useDaemon(mode: 'serve' | 'mock'): Promise<void> {
     this.#switchDropped = this.#switchDone = false;
     this.#switchedFrom = this.welcome;
+    this.#joining = mode === 'serve' && !!this.welcome;
     await this.saveSettings({ daemonMode: mode });
     if (!this.#switchDone) this.#switchingSince = Date.now(); // its tree can come before this answer
   }
@@ -598,6 +610,24 @@ export class DeskStore {
   opened(nodeId: string): void {
     const root = findNode(this.tree, nodeId)?.session.rootId;
     if (root && this.unopened.includes(root)) this.unopened = this.unopened.filter((id) => id !== root);
+  }
+
+  /** The main agents of the closed sessions whose error nobody has read yet. */
+  get closedErrors(): Node[] {
+    return (this.tree?.sessions ?? []).flatMap((s) => s.nodes.filter((n) => unreadError(s, n, this.readErrors)));
+  }
+
+  /** The person read the error of a node, in its details or in the list: the daemon lets it go. */
+  readError(node: Node | undefined): void {
+    if (node?.attention?.kind !== 'error' || this.readErrors[node.id]) return;
+    const read = { attention: node.attention, endedAt: node.endedAt };
+    this.readErrors = { ...this.readErrors, [node.id]: read };
+    this.transport.seen(node.id).catch((e) => {
+      // 404: an older daemon, or a session of another computer. It is read here all the same.
+      if ((e instanceof DeskError && e.status === 404) || this.readErrors[node.id] !== read) return;
+      const { [node.id]: _, ...rest } = this.readErrors;
+      this.readErrors = rest;
+    });
   }
 
   private noteFinishes(tree: Tree): void {
@@ -1057,6 +1087,11 @@ export class DeskStore {
     if (this.settings) this.settings = { ...this.settings, announcements: s.announcements };
   }
 
+  /** The person asked for the transcription model: how it goes comes with voice://status. */
+  downloadModel(): Promise<void> {
+    return this.enqueue(() => this.voice.downloadModel());
+  }
+
   /** Whether reading this node's answer gives only a preview (no final answer from the daemon). */
   answerIsPreview(nodeId: string): boolean {
     const found = findNode(this.tree, nodeId);
@@ -1105,10 +1140,12 @@ export class DeskStore {
     await this.transport.start({
       tree: (t) => {
         markTwins(t.sessions);
+        meet(t.sessions, t.server.version === 'mock');
         this.clock = clockOf(t, Date.now());
         this.noteArrivals(t, !this.tree);
         this.noteFinishes(t);
         this.tree = t;
+        this.readErrors = keepRead(this.readErrors, t.sessions);
         this.pruneReplies(t);
         this.#later.onTree(t, Date.now());
         if (this.selected && !findNode(t, this.selected)) this.selected = null;
@@ -1117,6 +1154,8 @@ export class DeskStore {
         this.trial.look();
         if (this.#switchDropped) {
           this.#switchDone = true;
+          if (this.#joining && !this.welcome) this.tour.offer();
+          this.#joining = false;
           this.#switchingSince = 0;
         }
       },
@@ -1184,12 +1223,14 @@ export class DeskStore {
 
   select(id: string | null): void {
     this.selected = this.selected === id ? null : id;
+    this.readError(this.selectedNode?.node);
   }
 
   /** The pill opens on this agent (null: the list). The other panels would cover it. */
   show(id: string | null): void {
     this.settingsOpen = this.newSessionOpen = this.todayOpen = false;
     this.selected = id;
+    this.readError(this.selectedNode?.node);
   }
 
   setView(mode: ViewMode, tell = true): void {

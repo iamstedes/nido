@@ -37,7 +37,8 @@ recipient is missing or no longer in the `tree`.
   announcements: boolean, voiceApprovals: boolean,
   ptt: string,          // the shortcut registered now, "" if none
   pttError?: string,    // why it isn't registered (invalid, already taken)
-  sttError?: string }   // why stt isn't ready (model, SHA-256, microphone) or what it is doing (download)
+  sttError?: string,    // why stt isn't ready (model, SHA-256, microphone) or what it is doing (download)
+  sttDownload?: true }  // the model isn't on this computer and `voice_download_model` would fetch it
 ```
 
 `off`: the build doesn't have the audio feature (`voice-playback` for `tts`, `voice-capture` for `stt`).
@@ -57,6 +58,7 @@ Errors are `{ status, message }` as for the other commands (`status` 0 if local)
 |---|---|---|---|
 | `voice_snapshot` | — | `{ status: VoiceStatus, draft: VoiceDraft \| null, ptt: string }` | what arrived before the listeners |
 | `voice_settings` | `{ settings: { announcements, voiceApprovals, ptt } }` | — | saves (in `settings.rs`) and applies; `ptt` is the global shortcut (pressed/released), `""` for none. Error if invalid or taken. **Only** this command changes these three fields: `save_settings` ignores them |
+| `voice_download_model` | — | — | the person asked for the transcription model: rebuilds the engines, downloading it if it's missing. Nothing else downloads it. Progress and errors arrive with `voice://status` |
 | `voice_select` | `{ nodeId \| null }` | — | the node selected in the deck: dictation, "where are we" and "read" from the shortcut concern it |
 | `voice_ptt` | `{ down: bool }` | — | push-to-talk from a UI button, like the shortcut |
 | `voice_edit_draft` | `{ text, nodeId }` | — | text edited by hand. Without a draft it creates one for `nodeId`; with a draft for another recipient → `409` (changing it is only `voice_retarget_draft`). Empty `text` discards |
@@ -85,8 +87,8 @@ In `Settings` (`settings.rs`, editable with `save_settings`): `piperModel`, `pip
 `whisperModel`, `whisperProgram` (`""` = none / look in the `PATH`), `whisperSize` (`base`,
 `small`, `medium`, `base-q5_1`, `small-q5_1`; `""` = the quantized copy of the size chosen for
 the machine) and `whisperSha256` (the SHA-256 to require for the
-downloaded model). With `whisperModel` empty and the `voice-download` feature the model is downloaded at the
-first use into the app's data folder, and is kept only if the SHA-256 matches (pinned in the
+downloaded model). With `whisperModel` empty and the `voice-download` feature the model is downloaded into the app's data folder
+only by `voice_download_model` (the button in Settings → Dictation; until then the microphone isn't looked for either), and is kept only if the SHA-256 matches (pinned in the
 code for `base`, `small` and their `-q5_1` copies, or in `whisperSha256`); without a hash the download is refused. The language
 of speech recognition follows the app's language (`language` setting: English or Italian). Voice commands
 and spoken sentences are Italian only. Testing on

@@ -116,7 +116,7 @@ Inconsistencies found:
 - (Resolved on 18 December 2026: "Approve" was a fixed blue `#0063d8` and "Deny" a grey `#35353a`, outside
   the tokens. See "Decided" below.)
 - Orange also means Claude (`.harness.claude` in `SessionCard.svelte` and `SilentRun.svelte`)
-  besides "needs the person". PRODUCT.md says the orange owl identifies Claude.
+  besides "needs the person". The orange owl identifies Claude only when the person chooses one bird per tool.
 - The focus ring is a fixed `#a6d9ff` in two places (`Pill.svelte`, `PermissionActions.svelte`);
   the list uses `1px solid var(--edge)` instead (`AgentNode.svelte`).
 
@@ -220,6 +220,10 @@ say that the person is needed or that something is happening.
   finishes, the pill's whole border lights up once in `--finish` for 2 s, **without opening the pill**, and its
   mark stays lit until the person opens that session or it works again. Subagents and intermediate steps don't
   light it. With "Reduce motion" the border is lit for the same 2 s, without fading.
+- Closed after an error (since 24 December 2026, `PillStrip.svelte`, `lib/desk/closed.ts`): a triangle with an
+  exclamation mark and the number of sessions, named in words for screen readers and in the tooltip. It is there to be
+  read, not a request: no character, no motion, and the pill doesn't open for it. A click opens the list, where the
+  reason is written out. It leaves when the errors are read.
 - Present: the name under the pill, the state mark, the listening button, the chevron
   (which opens and closes). The row "Pin to top center" + "Collapse" was removed.
 
@@ -252,7 +256,8 @@ time; the rest is one click away.
   the text, and the options open with "Answer". The thin orange line on the left remains, with no background.
 - Subagents that aren't waiting for you are behind a row ("2 more subagents, working").
 - The row also says "may be going in circles" and "you have a draft"; the waiting message stays whole under its session.
-- Removed: the Claude/Codex label (the owl and the bird say it, and the tooltip), the boxes, the
+- Removed: the Claude/Codex label (the owl and the bird say it, and the tooltip; since 24 December 2026 it is back
+  before the folder while each project has its own bird, which no longer says it), the boxes, the
   role, the tool in use and the seconds, which are in the session's panel.
 - With no sessions: what to do and the "New session" button.
 

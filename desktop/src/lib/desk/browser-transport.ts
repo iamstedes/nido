@@ -83,6 +83,10 @@ export class BrowserTransport implements DeskTransport {
     return { target, outcome: 'notImplemented' };
   }
 
+  seen(nodeId: string): Promise<void> {
+    return post(this.base + nodePath(nodeId, 'seen'));
+  }
+
   sendText(nodeId: string, req: TextRequest): Promise<TextResult> {
     return post(this.base + nodePath(nodeId, 'text'), req);
   }
