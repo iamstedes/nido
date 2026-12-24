@@ -1,9 +1,6 @@
-import type { Harness, Node, Role } from '$contract/desk-api';
+import type { Node } from '$contract/desk-api';
 import { birdFrame } from './birds';
-const chick = { explore: 1, coder: 2, reviewer: 3, planner: 5, generic: 6 };
-export function birdFor(role: Role, harness: Harness) {
-  return role === 'main' ? (harness === 'codex' ? 4 : 0) : chick[role] ?? chick.generic;
-}
+import type { Bird } from './species';
 /** What the bird shows. Several tools share a pose: there is one drawing for «at work». */
 export type Pose = 'work' | 'think' | 'loop' | 'wait' | 'err' | 'cheer' | 'done' | 'idle';
 
@@ -45,29 +42,34 @@ export function motionFor(pose: Pose, speaking: boolean) {
 }
 // A frame always occupies the entire canvas. No sliding strip or fractional
 // offsets when the webview scales a bird on hover.
-const cache = new Map<number, ImageData[]>();
+const cache = new Map<string, ImageData[]>();
+/** Strips kept: 30 frames each, about 20 MB in all. The one used longest ago goes first. */
+export const STRIPS = 128;
 export const frameMs = 80;
 const frameCount = 30;
 // The jump of a bird that has just finished plays once; it stays in that pose
 // for as long again, so a look up a moment later still catches it.
 const CHEER_MS = 2 * frameCount * frameMs;
-export function birdFrames(bird: number, motion: number, note = false) {
-  const key = (bird * 16 + motion) * 2 + Number(note);
-  const cached = cache.get(key);
-  if (cached) return cached;
-  const frames = Array.from({ length: frameCount }, (_, f) => {
-    const t = f * frameMs / 1000;
-    const pixels = birdFrame(bird, motion, t, motion === 4 || motion === 6 ? t : 1, note);
-    const image = new ImageData(40, 34);
-    pixels.forEach((v, i) => {
-      const offset = 4 * i;
-      image.data[offset] = v >>> 16;
-      image.data[offset + 1] = (v >>> 8) & 255;
-      image.data[offset + 2] = v & 255;
-      image.data[offset + 3] = v ? 255 : 0;
-    });
-    return image;
+
+/** One frame, ready for a canvas. */
+export function birdImage(bird: Bird, motion: number, t = 0, note = false): ImageData {
+  const pixels = birdFrame(bird, motion, t, motion === 4 || motion === 6 ? t : 1, note);
+  const image = new ImageData(40, 34);
+  pixels.forEach((v, i) => {
+    const offset = 4 * i;
+    image.data[offset] = v >>> 16;
+    image.data[offset + 1] = (v >>> 8) & 255;
+    image.data[offset + 2] = v & 255;
+    image.data[offset + 3] = v ? 255 : 0;
   });
-  cache.set(key, frames);
+  return image;
+}
+
+export function birdFrames(bird: Bird, motion: number, note = false) {
+  const key = `${bird.key} ${motion} ${note}`;
+  const frames = cache.get(key) ?? Array.from({ length: frameCount }, (_, f) => birdImage(bird, motion, f * frameMs / 1000, note));
+  cache.delete(key);
+  cache.set(key, frames); // now the last one used
+  if (cache.size > STRIPS) cache.delete(cache.keys().next().value!);
   return frames;
 }

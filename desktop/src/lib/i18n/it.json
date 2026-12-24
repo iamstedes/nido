@@ -334,6 +334,40 @@
     "trialAt": "alla prova {i} di {n}",
     "trialDone": "finita, il rapporto è pronto"
   },
+  "birds": {
+    "tool": {
+      "claude": "Claude",
+      "codex": "Codex"
+    },
+    "perProject": "Un uccello per progetto",
+    "perProjectOn": "Per cambiarne uno, apri una sessione e scegli «Cambia uccello» dal suo menu",
+    "perProjectOff": "Il gufo è Claude, l'uccellino blu è Codex",
+    "change": "Cambia uccello",
+    "title": "L'uccello di {project}",
+    "kinds": "Uccello",
+    "tones": "Piumaggio",
+    "all": "Vale per tutte le sessioni di questo progetto; i subagenti ne prendono il colore.",
+    "done": "Fatto",
+    "kind": {
+      "owl": "Gufo",
+      "bluebird": "Uccellino",
+      "barnowl": "Barbagianni",
+      "penguin": "Pinguino",
+      "toucan": "Tucano",
+      "robin": "Pettirosso",
+      "parakeet": "Cocorita",
+      "mallard": "Germano"
+    },
+    "tone": {
+      "natural": "Naturale",
+      "forest": "Bosco",
+      "lagoon": "Laguna",
+      "wisteria": "Glicine",
+      "cherry": "Ciliegio",
+      "lemon": "Limone",
+      "frost": "Brina"
+    }
+  },
   "tray": {
     "panel": "Apri il pannello",
     "show": "Mostra",

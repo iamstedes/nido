@@ -3,7 +3,8 @@
   import { t } from '$lib/i18n';
   import { ArrivalGuard } from '$lib/desk/open-guard';
   import { answered, barNode, barView, type TouchBarAnswer } from '$lib/desk/touch-bar';
-  import { birdFor, motionFor, poseFor } from '$lib/pixel/avatar';
+  import { motionFor, poseFor } from '$lib/pixel/avatar';
+  import { birdFor } from '$lib/pixel/flock.svelte';
   import { birdStill } from '$lib/pixel/still';
   import { themePref } from '$lib/theme.svelte';
 
@@ -22,7 +23,7 @@
   const view = $derived.by(() => {
     if (!shown || !store.tree) return null;
     const { node, session } = shown;
-    const bird = birdStill(birdFor(node.role, session.harness), motionFor(poseFor(node, store.serverNow), false), store.carries(node.id));
+    const bird = birdStill(birdFor(node.role, session), motionFor(poseFor(node, store.serverNow), false), store.carries(node.id));
     return barView(store.tree, shown, { now: store.serverNow, theme: themePref.name, bird, sending: sending === shown.request?.id, note });
   });
   // The tree is a new object at every event and the clock ticks: only a real change is sent.
