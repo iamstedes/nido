@@ -130,6 +130,22 @@ describe('a new tree never changes the request on screen', () => {
       expect(currentEntry(s)!.item.requestId).toBeUndefined();
     }
   });
+  it('an expired permission keeps its title in every tree that follows', () => {
+    for (const requestId of ['p2', undefined]) {
+      const t = four();
+      t.permissions = t.permissions.filter((p) => p.id !== 'p2');
+      t.sessions[2] = session('c:2', [asks('c:2', { requestId, detail: 'cmd p2' }, 1)]);
+      let r = startRound(roundItems(four()))!;
+      const { title } = currentEntry(r)!.item;
+      for (let i = 0; i < 2; i++) {
+        r = syncRound(r, roundItems(t));
+        expect(currentEntry(r)!.item.title).toBe(title);
+      }
+      r = syncRound(r, []);
+      expect(overWhy(currentEntry(r)!)).toBe('gone');
+      expect(currentEntry(r)!.item.title).toBe(title);
+    }
+  });
   it('an answered question that is still in the tree does not come back', () => {
     let r = startRound(roundItems(four()))!;
     r = answered(next(next(r)), r.entries[2].id);

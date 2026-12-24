@@ -124,7 +124,8 @@ export function syncRound(r: Round, live: RoundItem[], closed: Record<string, Pi
       taken.add(same.key);
       if (e.status === 'answered') return e;
       const expired = e.expired || (!!e.item.requestId && !same.requestId);
-      return { id: e.id, item: same, status: 'open', ...(expired ? { expired } : {}) };
+      // Without its request the tree only has the tool's own words: the title on screen stays.
+      return expired ? { id: e.id, item: { ...same, title: e.item.title }, status: 'open', expired } : { id: e.id, item: same, status: 'open' };
     }
     if (e.status !== 'open') return e;
     // An expired request loses its id in the daemon: the tool's own dialog still waits for it.
