@@ -1342,7 +1342,7 @@ no longer takes the socket of one that answers.
 used and never stopped, as before. **Settings → Daemon and connection** now says so, and how to end it. Tried with the app of `b385012`
 killed and this one opened: the old service was used and left running.
 
-**Not tried:** macOS and Windows 11 (compiled only), real sleep, a real Claude Code session across the forced close.
+**Not tried:** macOS and Windows 11 (only `go vet` of the backend), real sleep, a real Claude Code session across the forced close.
 
 ## Windows 11: the white rectangle behind the pill (20 December 2026)
 
