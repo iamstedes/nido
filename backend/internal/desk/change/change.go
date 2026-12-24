@@ -65,7 +65,7 @@ func Of(tool string, raw json.RawMessage) *api.Change {
 // read; a network path isn't even looked at, since on Windows that alone
 // signs in to the other computer.
 func onDisk(path string) (kind, text string) {
-	if !filepath.IsAbs(path) || strings.HasPrefix(path, `\\`) || strings.HasPrefix(path, "//") {
+	if !filepath.IsAbs(path) || network(path) {
 		return api.ChangeWrite, ""
 	}
 	info, err := os.Stat(path)
@@ -85,6 +85,13 @@ func onDisk(path string) (kind, text string) {
 		return api.ChangeWrite, ""
 	}
 	return api.ChangeOverwrite, string(b)
+}
+
+// network says whether Windows could take path to another computer. It reads
+// both slashes alike, also mixed, and "\??\" can stand before such a path.
+func network(path string) bool {
+	path = strings.ReplaceAll(path, `\`, "/")
+	return strings.HasPrefix(path, "//") || strings.HasPrefix(path, "/??/")
 }
 
 // split is a text's lines as compared (the line's own end left out: a file
