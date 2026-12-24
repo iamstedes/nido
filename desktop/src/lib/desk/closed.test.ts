@@ -34,7 +34,7 @@ describe('a session closed on an error', () => {
     const { store, show } = await started();
     show(failed());
     const row = html(store, SessionCard);
-    for (const s of ['example', 'chiusa dopo un errore', 'Il turno non è riuscito', 'no such model', 'Segna come letto']) expect(row).toContain(s);
+    for (const s of ['example', 'chiusa poco fa', 'Il turno non è riuscito', 'no such model', 'Segna come letto']) expect(row).toContain(s);
     for (const s of ['needs_attention', 'Approva', 'Nega', 'ti aspetta']) expect(row).not.toContain(s);
     expect(store.waiting).toEqual([]);
     expect(pendingQuestion(store.tree)).toBeNull();
@@ -62,7 +62,7 @@ describe('a session closed on an error', () => {
     show(failed('c:1', null)); // the daemon let it go
     const panel = render(Inspector, { props: { store, node: store.tree!.sessions[0].nodes[0], session: store.tree!.sessions[0] } }).body;
     expect(panel).toContain('no such model');
-    expect(panel).toContain('chiusa dopo un errore');
+    expect(panel).toContain('chiusa poco fa');
     expect(panel).not.toContain('<textarea');
     expect(html(store, SessionCard)).not.toContain('no such model');
   });

@@ -111,7 +111,8 @@ the command to bring the agent's window to the front are still open.
   stays mounted; title and × stay in view while scrolling. The “waiting for you” counter becomes the
   button that returns to the list. If the voice recipient has to be chosen, the list stays visible.
 - **Tray.** Show/hide, collapse to pill, settings, quit. The icon signals waits.
-- **Avatars.** Claude is an orange owl and Codex a blue bird. The subagents' chicks
+- **Avatars.** Each project has its own bird, or, if the person prefers, Claude is an orange owl and Codex a blue bird
+  ([details](#a-bird-for-each-project-24-december-2026)). The subagents' chicks
   wear an explorer's hat, a programmer's helmet, the reviewer's glasses
   or the planner's beret and pencil. The generic chick has no accessories.
   The laptop means work, the tilted head thinking, the hop completion and the Zs a pause.
@@ -1369,6 +1370,29 @@ sent the tree. Only “Today” had it, as a code (`model_not_found`).
 
 **Not tried:** the native window, macOS, Windows 11, interactive and VS Code sessions, two computers really paired (only
 Go tests and vitest), this app with an older service (only vitest).
+
+## A bird for each project (24 December 2026)
+
+A project, that is a session's folder, gets a bird the first time it is seen and keeps it. The first is the tool's usual one, then
+those not on screen and least used; after eight projects the plumage changes too. The person changes it from a session's menu →
+"Change the bird", for every session of that project. "A bird for each project" in Settings goes back to the owl for Claude and the
+blue bird for Codex. While it is on, the list and the session's panel write "Claude" or "Codex" before the folder. The pill doesn't.
+
+- **Saved** in the webview's `localStorage` (`nido.birds`), with a fingerprint of the folder and not its path. At most 200 projects:
+  the oldest goes first, never one the person changed. The demo's projects aren't saved.
+- **A paired computer** sends no path: there the folder's name counts, so two folders with the same name share a bird.
+- **Memory:** at most 128 strips of frames are kept, about 20 MB, as many as the seven birds of before could take.
+- **The usual birds are the same:** 3,780 frames of the owl, the blue bird and the five chicks (every pose, with and without the
+  note) are identical to those of `5fd347f`.
+
+Tried on Linux in Chromium, with the mock (three themes, two languages, arrows, Esc, focus back on the menu button, reduced motion)
+and with a real `agentctl serve` and invented hook events: nine projects, nine different birds; one changed, kept after a reload;
+back to one bird per tool. In the native window (Ubuntu 24.04, debug build, Xvfb and xfwm4, real `agentctl serve`, invented events):
+four projects, four birds; with one of them changed in the saved value, closed and opened again, the changed one is
+there and the others are the same. `npm run test:linux` passes.
+
+**Not tried:** a real Claude Code or Codex session, macOS, Windows 11, the Touch Bar, a paired computer, a screen reader. The
+images in the main README still show the owl and the blue bird.
 
 ## Windows 11: the white rectangle behind the pill (20 December 2026)
 

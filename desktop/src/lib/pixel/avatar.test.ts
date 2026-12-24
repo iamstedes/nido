@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { birdFor, birdFrames, frameMs, motionFor, poseFor } from './avatar';
+import { birdFrames, frameMs, motionFor, poseFor, STRIPS } from './avatar';
 import { birdFrame } from './birds';
+import { chick, parent, SPECIES, TONES, type Look } from './species';
 import { at, node } from '../desk/fixtures';
+
+const natural = SPECIES.map((kind) => parent({ kind, tone: 'natural' }));
+const chicks = (['explore', 'coder', 'reviewer', 'planner', 'generic'] as const).map((role) => chick(role));
+const all = [...natural, ...chicks];
 
 describe('avatar', () => {
   const now = Date.parse(at(100));
@@ -24,7 +29,7 @@ describe('avatar', () => {
   });
 
   it('tells the circling pose apart in its first frame, the only one with reduced motion', () => {
-    for (let bird = 0; bird < 7; bird++) {
+    for (const bird of all) {
       const first = birdFrame(bird, 8, 0).map(c => (c ? 1 : 0)); // shape only, no colour
       for (let motion = 0; motion < 8; motion++) {
         const other = birdFrame(bird, motion, 0);
@@ -46,11 +51,37 @@ describe('avatar', () => {
     expect(poseFor(node('s', { state: 'idle' }), now)).toBe('idle');
   });
 
-  it('distinguishes the two leads and keeps every chick independent of its parent', () => {
-    const roles = ['explore', 'coder', 'reviewer', 'planner', 'generic'] as const;
-    const ids = roles.map(role => birdFor(role, 'claude'));
-    expect(ids).toEqual(roles.map(role => birdFor(role, 'codex')));
-    expect(new Set([...ids, birdFor('main', 'claude'), birdFor('main', 'codex')]).size).toBe(7);
+  it('tells every species and every role apart without colour', () => {
+    for (const motion of [0, 3, 5]) {
+      const drawn = natural.map((b) => birdFrame(b, motion, 0));
+      const shapes = drawn.map((f) => f.map((c) => (c ? 1 : 0)));
+      // The outline, or the face where two outlines are close (barn owl and penguin).
+      for (let i = 0; i < shapes.length; i++)
+        for (let j = 0; j < i; j++) {
+          const outline = shapes[i].filter((p, k) => p !== shapes[j][k]).length;
+          const grey = (c: number) => 0.3 * (c >> 16) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255);
+          const light = drawn[i].filter((c, k) => Math.abs(grey(c) - grey(drawn[j][k])) > 40).length;
+          expect(outline + light, `${SPECIES[i]} and ${SPECIES[j]}, motion ${motion}`).toBeGreaterThan(80);
+        }
+    }
+    expect(new Set(chicks.map((b) => birdFrame(b, 0, 0).join())).size).toBe(5);
+  });
+
+  it('dresses a bird, and its chicks with it, without changing its shape', () => {
+    for (const kind of SPECIES) {
+      const looks: Look[] = TONES.map((tone) => ({ kind, tone }));
+      for (const birds of [looks.map(parent), looks.map((l) => chick('coder', l))]) {
+        const frames = birds.map((b) => birdFrame(b, 1, 0));
+        expect(new Set(frames.map((f) => f.join())).size, kind).toBe(TONES.length);
+        expect(new Set(frames.map((f) => f.map((c) => (c ? 1 : 0)).join())).size, kind).toBe(1);
+      }
+    }
+  });
+
+  it('is the same object each time, so nothing restarts when the tree changes', () => {
+    expect(parent({ kind: 'toucan', tone: 'frost' })).toBe(parent({ kind: 'toucan', tone: 'frost' }));
+    expect(chick('coder', { kind: 'toucan', tone: 'frost' })).toBe(chick('coder', { kind: 'toucan', tone: 'frost' }));
+    expect(chick('coder')).not.toBe(chick('coder', { kind: 'owl', tone: 'natural' }));
   });
 
   it('keeps attention visible over speech', () => {
@@ -68,11 +99,12 @@ describe('avatar', () => {
       }
     });
     try {
-      const frames = birdFrames(2, 1);
+      const bird = chick('coder');
+      const frames = birdFrames(bird, 1);
       expect(frames).toHaveLength(30);
       frames.forEach((frame, i) => {
         expect([frame.width, frame.height]).toEqual([40, 34]);
-        const original = birdFrame(2, 1, i * frameMs / 1000, 1);
+        const original = birdFrame(bird, 1, i * frameMs / 1000, 1);
         expect(original.every((pixel, j) => frame.data[4 * j + 3] === (pixel ? 255 : 0))).toBe(true);
       });
     } finally {
@@ -89,7 +121,8 @@ describe('avatar', () => {
     });
     try {
       const drawn = [];
-      for (let bird = 0; bird < 7; bird++)
+      const seven = [natural[0], natural[1], ...chicks];
+      for (const bird of seven)
         for (let motion = 0; motion < 9; motion++)
           for (const note of [false, true]) drawn.push({ bird, motion, note, frames: birdFrames(bird, motion, note) });
       expect(new Set(drawn.map((d) => d.frames)).size).toBe(7 * 9 * 2);
@@ -101,7 +134,7 @@ describe('avatar', () => {
         expect(own.every((c, i) => ((got[4 * i] << 16) | (got[4 * i + 1] << 8) | got[4 * i + 2]) === (c & 0xffffff))).toBe(true);
       }
       // The slip shows in every pose, the circling one included.
-      for (let bird = 0; bird < 7; bird++)
+      for (const bird of all)
         for (let motion = 0; motion < 9; motion++)
           expect(birdFrame(bird, motion, 0, 1, true)).not.toEqual(birdFrame(bird, motion, 0, 1, false));
     } finally {
@@ -109,8 +142,25 @@ describe('avatar', () => {
     }
   });
 
+  it('forgets the strip used longest ago, and only that', () => {
+    vi.stubGlobal('ImageData', class {
+      data = new Uint8ClampedArray(0);
+    });
+    try {
+      const looks = SPECIES.flatMap((kind) => TONES.map((tone) => parent({ kind, tone })));
+      const wanted = looks.flatMap((bird) => [0, 1, 2].map((motion) => ({ bird, motion }))).slice(0, STRIPS + 1);
+      const first = wanted.slice(0, STRIPS).map(({ bird, motion }) => birdFrames(bird, motion));
+      expect(birdFrames(wanted[0].bird, wanted[0].motion)).toBe(first[0]); // used again
+      birdFrames(wanted[STRIPS].bird, wanted[STRIPS].motion);
+      expect(birdFrames(wanted[0].bird, wanted[0].motion)).toBe(first[0]);
+      expect(birdFrames(wanted[1].bird, wanted[1].motion)).not.toBe(first[1]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('renders all bird and motion combinations on the same grid', () => {
-    for (let bird=0;bird<7;bird++) {
+    for (const bird of all) {
       for (let motion=0;motion<9;motion++) {
         const pixels=birdFrame(bird,motion,0);
         expect(pixels.length).toBe(40*34);

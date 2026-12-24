@@ -50,8 +50,10 @@ the centre stays still and the freed areas become clickable again. No action cha
 recipient while the person is choosing it.
 
 **Chosen identity.** Dark glass, professional and minimal typography, original Pixel
-characters. An orange owl identifies Claude, a blue bird Codex, and the chicks'
-accessories tell the roles apart. Short springy motion, stable indicators, state readable
+characters. Each project has its own bird, one of eight species in seven plumages (24 December 2026): it gets one
+by itself and the person can change it. Tool and folder are written in the list and in the session's panel. The chicks'
+accessories tell the roles apart, and their colour is their family's. In Settings the person can go back to one bird
+per tool: an orange owl for Claude, a blue bird for Codex. Short springy motion, stable indicators, state readable
 even without colour or animation. Keep in the foreground who is waiting and what to do.
 Move technical capabilities into the details and show next to the action the relevant limit,
 for example "Direct send not available for this session".
@@ -99,6 +101,7 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | "Going in circles" hint (1.13) | Fake (Go tests, also with a Bash error recorded by a real Claude; mock in Chromium). A real loop never seen | — | — |
 | Panel opened from the icon (menu bar, tray) | Fake (vitest, Chromium); in the tray only from the menu item | — | — |
 | Diagnosis and repair of the hooks (Settings → "Something wrong?", 1.15) | Real `agentctl serve` on a temporary configuration folder, interface in Chromium; in the native window (Xvfb) only the checks with the service stopped. No real session after a repair | — | — |
+| A bird for each project (24 December) | Fake (vitest; Chromium with the mock, and with a real `agentctl serve` and invented hook events); the native window on XFCE/X11 under Xvfb ([test](../desktop/README.md#a-bird-for-each-project-24-december-2026)) | — | — |
 | Choice of theme (Essential, Paper, Sunset) | Fake (vitest, Chromium; 22 December also in the real window, XFCE/X11 under Xvfb) | — | — |
 | Touch Bar: state, Approve and Deny while Nidō has the focus ([details](touch-bar.md)) | — | Real 16" 2019 with the mock: state, Approve by touch (reported by the maintainer). Deny and real sessions not tried | — |
 | Interface in English and Italian | Fake (vitest, Chromium with the mock); native window and tray not tried | — | — |
@@ -152,7 +155,7 @@ the implementation work and may proceed in parallel.
   since 22 December 2026 ([details](../desktop/README.md)). For the **connection** the app only says what is wrong and which
   step to take: it already restarts its own service by itself.
   Consider an iPhone companion to see who is waiting away from the desk.
-- **P3.** Advanced avatar customisation.
+- **P3.** Advanced avatar customisation. Species and plumage of each project's bird: done on 24 December 2026.
 
 **Desired first run.** I install the app and a character welcomes me in the pill.
 Nidō detects Claude Code and Codex, explains permissions and proposes which to connect.

@@ -78,7 +78,7 @@
       onfocus={(e) => { if (e.currentTarget.matches(':focus-visible')) focused = node.id; }}
       onblur={() => { focused = ''; }}
       aria-label={label} onclick={(e)=>open(node.id, e.detail === 0)}>
-      <Avatar {node} harness={session.harness} size={32} now={store.serverNow} speaking={!!store.speaking[node.id]} bubble={false} note={store.carries(node.id)}/>
+      <Avatar {node} {session} size={32} now={store.serverNow} speaking={!!store.speaking[node.id]} bubble={false} note={store.carries(node.id)}/>
       <i class="{node.state} {pulseClass(node.id)}" class:lit onanimationend={(e) => {
         if (e.animationName.includes('mark-pulse')) pulseDone(node.id);
       }}></i>

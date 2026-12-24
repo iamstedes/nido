@@ -334,6 +334,40 @@
     "trialAt": "at test {i} of {n}",
     "trialDone": "finished, the report is ready"
   },
+  "birds": {
+    "tool": {
+      "claude": "Claude",
+      "codex": "Codex"
+    },
+    "perProject": "A bird for each project",
+    "perProjectOn": "To change one, open a session and choose “Change the bird” from its menu",
+    "perProjectOff": "The owl is Claude, the blue bird is Codex",
+    "change": "Change the bird",
+    "title": "The bird of {project}",
+    "kinds": "Bird",
+    "tones": "Plumage",
+    "all": "Every session of this project has it, and its subagents take its colour.",
+    "done": "Done",
+    "kind": {
+      "owl": "Owl",
+      "bluebird": "Blue bird",
+      "barnowl": "Barn owl",
+      "penguin": "Penguin",
+      "toucan": "Toucan",
+      "robin": "Robin",
+      "parakeet": "Parakeet",
+      "mallard": "Mallard"
+    },
+    "tone": {
+      "natural": "Natural",
+      "forest": "Forest",
+      "lagoon": "Lagoon",
+      "wisteria": "Wisteria",
+      "cherry": "Cherry",
+      "lemon": "Lemon",
+      "frost": "Frost"
+    }
+  },
   "tray": {
     "panel": "Open the panel",
     "show": "Show",
@@ -474,8 +508,8 @@
   },
   "session": {
     "ended": "closed",
-    "endedError": "closed after an error, {time} ago",
-    "endedErrorNow": "closed after an error, just now",
+    "endedError": "closed {time} ago",
+    "endedErrorNow": "closed just now",
     "markRead": "Mark as read",
     "errorsMark": "Closed after an error, still to read: {n}",
     "since": "{folder} · since {time}",

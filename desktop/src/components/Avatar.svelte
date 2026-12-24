@@ -1,11 +1,12 @@
 <script lang="ts">
-  import type { Harness, Node } from '$contract/desk-api';
-  import { birdFor, motionFor, birdFrames, frameMs, poseFor } from '$lib/pixel/avatar';
+  import type { Node, SessionTree } from '$contract/desk-api';
+  import { motionFor, birdFrames, frameMs, poseFor } from '$lib/pixel/avatar';
+  import { birdFor } from '$lib/pixel/flock.svelte';
   import { t } from '$lib/i18n';
 
   interface Props {
     node: Node;
-    harness: Harness;
+    session: Pick<SessionTree, 'cwd' | 'folder' | 'harness'>;
     now: number;
     size?: number;
     speaking?: boolean;
@@ -13,10 +14,10 @@
     /** A message waits here for the end of the turn: a slip of paper in the beak. */
     note?: boolean;
   }
-  let { node, harness, now, size = 40, speaking = false, bubble = true, note = false }: Props = $props();
+  let { node, session, now, size = 40, speaking = false, bubble = true, note = false }: Props = $props();
 
   const pose = $derived(poseFor(node, now));
-  const bird = $derived(birdFor(node.role, harness));
+  const bird = $derived(birdFor(node.role, session));
   const motion = $derived(motionFor(pose, speaking));
   let canvas: HTMLCanvasElement;
   $effect(() => {

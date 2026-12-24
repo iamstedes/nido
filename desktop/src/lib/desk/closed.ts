@@ -39,7 +39,7 @@ export function keepRead(read: ReadErrors, sessions: readonly SessionTree[]): Re
   return out;
 }
 
-/** «chiusa», «chiusa dopo un errore, 12 min fa». */
+/** «chiusa», «chiusa 12 min fa». */
 export function closedLine(node: Pick<Node, 'endedAt'>, failed: boolean, now: number): string {
   if (!failed) return t('session.ended');
   const minutes = minutesSince(node.endedAt ?? '', now);
