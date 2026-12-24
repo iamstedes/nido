@@ -7,7 +7,7 @@ computer. Note OS and version, whisper model, and for each step "ok", "no" or wh
 ## 1. Build with voice
 
 The audio features are off by default. The test needs `voice-audio` (speakers and
-microphone) and `voice-download` (downloads the model at first use).
+microphone) and `voice-download` (downloads the model from Settings → Dictation → "Download the model").
 
 ```sh
 cd desktop
@@ -31,7 +31,7 @@ the permission test is done on the packaged app.
 
 ## 2. The whisper model
 
-The model is downloaded at first use into `models/` inside the app's data folder, and is kept only
+The model is downloaded, when you press "Download the model" in Settings → Dictation, into `models/` inside the app's data folder, and is kept only
 if the SHA-256 matches the pinned one. For `base` and `small` the hashes are pinned in the code
 (`WHISPER_SHA256` in `desktop/crates/deck-voice/src/assets.rs`); you just choose the size:
 `"whisperSize": "small"` (or `"base"`). For `medium` the hash isn't pinned: the download is
@@ -72,7 +72,7 @@ words in long sentences.
 
 The quality of `small-q5_1` against `small` with a real voice hasn't been compared yet: the sentences read by espeak-ng came out similar, but you can't judge from that
 synthetic voice. To go back to the full model: `"whisperSize": "small"`. Whoever already has
-`ggml-small.bin` in the models folder downloads the quantized copy at first launch; the old
+`ggml-small.bin` in the models folder downloads the quantized copy from the same button; the old
 file stays on disk and can be deleted.
 
 Alternatively you can download the file by hand, check it with `shasum -a 256 ggml-small.bin`

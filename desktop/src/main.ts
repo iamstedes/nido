@@ -43,7 +43,7 @@ async function boot() {
     (window as unknown as { deskDebug: unknown }).deskDebug = {
       speak: (nodeId: string | null, ms?: number) => fake.speak(nodeId, ms),
       dictate: (d: Parameters<FakeVoice['dictate']>[0]) => fake.dictate(d),
-      engines: (e: Parameters<FakeVoice['setEngines']>[0]) => fake.setEngines(e),
+      engines: (...a: Parameters<FakeVoice['setEngines']>) => fake.setEngines(...a),
       choose: (ids: string[]) => fake.choose(ids),
       panel: (openOnly = false) => (store.panelClick = { openOnly }),
       sentAloud: (...a: Parameters<FakeVoice['sentAloud']>) => fake.sentAloud(...a),

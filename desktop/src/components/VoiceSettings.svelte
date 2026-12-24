@@ -23,6 +23,15 @@
   }
 
   const valid = $derived(validAccelerator(ptt));
+  // The model comes only from this button. It stays while the model arrives, and keeps the focus.
+  const toDownload = $derived(!!store.voiceStatus?.sttDownload);
+  let asked = $state(false);
+  async function download() {
+    if (!toDownload) return;
+    asked = true;
+    await store.downloadModel().catch((e) => (note = String(e.message ?? e)));
+  }
+
   const fake = $derived(store.voice.kind === 'fake');
 
   function record(e: KeyboardEvent) {
@@ -60,6 +69,10 @@
       <p class="note">{t('settings.announcementsHint')}</p>
     {/if}
 
+    {#if toDownload || (asked && store.voiceStatus?.stt === 'missing')}
+      <p class="note">{t('settings.modelDownloadHint')}</p>
+      <button type="button" aria-disabled={!toDownload} onclick={download}>{t('settings.modelDownload')}</button>
+    {/if}
     <label class="field" for="ptt">{t('settings.ptt')}</label>
     <div class="row">
       <input id="ptt" bind:this={input} bind:value={ptt} onkeydown={record} readonly={recording} aria-invalid={!valid}
@@ -85,7 +98,7 @@
   .row input.recording { border-color: var(--orange); }
   .row input[aria-invalid='true'] { border-color: var(--err); }
   button { align-self: flex-start; font: 600 12px/1 var(--f-ui); padding: 7px 12px; border: 1px solid var(--edge); border-radius: 6px; background: transparent; color: var(--ink); cursor: pointer; }
-  button:disabled { opacity: .5; cursor: default; }
+  button:disabled, button[aria-disabled='true'] { opacity: .5; cursor: default; }
   .note { margin: 0; font: 11px/1.4 var(--f-mono); color: var(--soft); overflow-wrap: anywhere; }
   .note.err { color: var(--err); }
 </style>

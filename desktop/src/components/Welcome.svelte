@@ -130,7 +130,7 @@
         {/if}
       </div>
     {/each}
-    {#if !bare}<p class="soft">{t('welcome.micOptional')}</p>{/if}
+    {#if !bare && store.tour.dictation}<p class="soft">{t('welcome.micOptional')}</p>{/if}
     {#if !oneRow || allDone}<div class="actions">{@render leave()}</div>{/if}
   {/if}
   {#if note}<p class="err" role="alert">{note}</p>{/if}

@@ -53,6 +53,8 @@ export interface VoiceStatus {
    * microphone…), or what the core is doing meanwhile (preparing the model).
    */
   sttError?: string;
+  /** The model is not on this computer: `downloadModel` would fetch it. */
+  sttDownload?: boolean;
 }
 
 /**
@@ -104,6 +106,8 @@ export interface VoiceApi {
   readonly kind: 'tauri' | 'fake';
   start(h: VoiceHandlers): Promise<VoiceSnapshot>;
   settings(s: VoiceSettings): Promise<void>;
+  /** Fetches the transcription model. Only when the person asks: nothing else downloads it. */
+  downloadModel(): Promise<void>;
   /** The node selected in the deck: the global shortcut dictates to it, reads it, says its state. */
   select(nodeId: string | null): Promise<void>;
   ptt(down: boolean): Promise<void>;

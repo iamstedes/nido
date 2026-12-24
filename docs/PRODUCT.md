@@ -95,6 +95,7 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Dictation | — | Real (real microphone) | — |
 | Reading aloud | Off | Off | Off |
 | Guided first run | Real (Xvfb), 23 December ([test](../desktop/README.md#linux-first-run-with-a-real-claude-code-23-december-2026)) | Only "Not now" seen | Real (VM) |
+| Short tour after the first run, dictation step | Fake (vitest, Chromium with the mock; the tour also in the real window under Xvfb, with the demo) | — | — |
 | "Today" and history | Real daemon, fake interface | Real | Real (VM) |
 | Cloud sessions (1.9) | — | Real (the end of the turn is missing) | — |
 | Claude Code version notice (1.11) | Fake (Go tests and vitest, mock) | — | — |
@@ -215,8 +216,14 @@ tells these tests apart from the native checks still open.
   at first run it says "You are looking at a demo" and offers "Use my agents". With a real daemon that finds
   Claude Code or Codex without global hooks, it proposes installing them: first "Show what changes" (dry
   run), then "Install the hooks", with a backup made by the daemon. If it finds neither,
-  it says so and offers the demo. There is no step for the microphone yet (a line says it is optional and
-  set up later) and no guided tour inside the window. From the first test on Windows 11: with the card closed
+  it says so and offers the demo. Since 24 December 2026, after "Stay in the demo" or once the hooks are in, it offers
+  a **short tour** of four steps on the real window (who is waiting, a permission, a message to the chosen session,
+  "Today" and Settings), and a fifth on **dictation** only in the builds that have it. The tour only points: it doesn't
+  approve, answer, send or choose a session. A real request comes first, and the tour goes on after the answer; in the
+  demo every step says that the sessions are made up. Skipped or finished, it comes back only from Settings → "Tour"; who had
+  finished the first run before doesn't see it. The transcription model is downloaded only from the button in
+  Settings → Dictation, no longer by itself at start. Tried in Chromium with the mock, and the tour also in the native
+  window on Linux (Xvfb) with the demo; **not** with a real session, microphone or download, nor on macOS and Windows ([details](../desktop/README.md#short-tour-and-dictation-step-24-december-2026)). From the first test on Windows 11: with the card closed
   the panel stayed open, with no visible return to the pill. Since 23 December 2026 the card is inside
   the pill, which closes by itself about 10 seconds after the installation. Tried in the native window on Linux
   (Xvfb, new profile, real daemon); **not** tried in this form: a physical clean machine, macOS, Windows, Codex

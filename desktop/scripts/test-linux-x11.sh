@@ -68,7 +68,8 @@ wait_height() {
 }
 centered() { ((Y == 0 && X == (1280-WIDTH)/2)); }
 # A new profile gets the welcome card in the pill's quick panel: wait for it, answer
-# “Stay in the demo” (34 px above the bottom edge), then wait for a pill that stays.
+# “Stay in the demo” (34 px above the bottom edge), then “No, thanks” to the tour, which comes
+# in the same place, then wait for a pill that stays.
 answered=0 calm=0
 for i in {1..160}; do
   geometry
