@@ -36,7 +36,7 @@ npm run sidecar
 npm run tauri build -- --debug --no-bundle --features voice-audio,voice-whisper-rs,voice-download
 ```
 
-`voice-download` downloads the whisper model on first use (about 490 MB for `small`) and keeps it only if
+`voice-download` downloads the whisper model from Settings → Dictation → "Download the model" (about 490 MB for `small`) and keeps it only if
 its hash is the one pinned in the code. The app is `src-tauri\target\debug\nido.exe`, with `agentctl.exe`
 next to it.
 

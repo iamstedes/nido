@@ -34,7 +34,7 @@ the same tests and build and leaves the installers in the run for 7 days, withou
 - **Dictation.** The recommended installer has none. To add `Nido_<v>_x64-dettatura-setup.exe`, set the
   repository variable `DESKTOP_DETTATURA` to `si` before tagging, or tick the box in **Run workflow**. If only
   that build fails, the release goes out without it. Voice models are not in the installer: the app
-  downloads them and keeps only a file whose hash is the one in the code.
+  downloads them when the person asks (Settings → Dictation) and keeps only a file whose hash is the one in the code.
 - **Signing** is optional, with the two secrets named in the workflow (`packaging/windows/sign.ps1`). Never run: there is no certificate.
 - **macOS.** Two disk images, each built and started on its own kind of Mac, without dictation. The app has only an
   ad-hoc signature and is not notarized, because there is no Apple certificate: at first start macOS blocks it until

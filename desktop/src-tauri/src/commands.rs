@@ -324,7 +324,7 @@ pub fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Setti
     let engines_changed = settings.engine_config() != current.engine_config();
     *state.settings.lock().unwrap() = settings.clone();
     if engines_changed {
-        crate::voice_engines(&app, &settings);
+        crate::voice_engines(&app, &settings, false);
     }
     if reconnects {
         restart(&app);
@@ -357,7 +357,7 @@ pub fn set_language(app: AppHandle, state: State<'_, AppState>, lang: String) ->
     }
     crate::i18n::set(lang);
     crate::tray::relabel(&app, state.conn.waiting());
-    crate::voice_engines(&app, &settings);
+    crate::voice_engines(&app, &settings, false);
     // Only the demo restarts: its sessions are made up. A real daemon keeps
     // its history and takes the language at its next start.
     if settings.daemon_mode == DaemonMode::Mock {

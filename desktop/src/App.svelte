@@ -16,6 +16,7 @@
   import { StillPointer } from '$lib/desk/still-pointer';
   import { IGNORED_SIGN_MS } from '$lib/desk/open-guard';
   import Trial from './components/Trial.svelte';
+  import Tour from './components/Tour.svelte';
   import TouchBar from './components/TouchBar.svelte';
 
   let { store, select = '' }: { store: DeskStore; select?: string } = $props();
@@ -138,9 +139,9 @@
       {@const count = t(waiting === 1 ? 'app.waitingCount' : 'app.waitingCountPlural', { n: waiting })}
       {#if covered}
         <!-- The panel hides the list: this is the way back to who is waiting. -->
-        <button class="badge back" title={t('app.showWaiting')} onclick={showList}>{count}</button>
+        <button class="badge back" data-tour-at="waiting" title={t('app.showWaiting')} onclick={showList}>{count}</button>
       {:else}
-        <span class="badge" data-tauri-drag-region={pill ? undefined : true}>{count}</span>
+        <span class="badge" data-tour-at="waiting" data-tauri-drag-region={pill ? undefined : true}>{count}</span>
       {/if}
     {/if}
     <span class="conn {conn.state}" title="{connTitle}{conn.error ? ` · ${conn.error}` : ''}" data-tauri-drag-region={pill ? undefined : true}>
@@ -155,9 +156,9 @@
       onclick={() => store.setView('pill')}
     >▴</button>
     {/if}
-    <button title={t('app.today')} aria-label={t('app.today')} aria-pressed={store.todayOpen} onclick={() => { store.todayOpen = !store.todayOpen; if (store.todayOpen) { store.settingsOpen = false; store.newSessionOpen = false; } }}>◷</button>
+    <button data-tour-at="today" title={t('app.today')} aria-label={t('app.today')} aria-pressed={store.todayOpen} onclick={() => { store.todayOpen = !store.todayOpen; if (store.todayOpen) { store.settingsOpen = false; store.newSessionOpen = false; } }}>◷</button>
     <button title={t('app.newSession')} aria-label={t('app.newSession')} class="plus" onclick={() => { store.newSessionOpen = !store.newSessionOpen; if (store.newSessionOpen) { store.settingsOpen = false; store.todayOpen = false; } }}>+</button>
-    <button title={t('app.settings')} aria-label={t('app.settings')} onclick={() => { store.settingsOpen = !store.settingsOpen; if (store.settingsOpen) { store.newSessionOpen = false; store.todayOpen = false; } }}>⚙</button>
+    <button data-tour-at="settings" title={t('app.settings')} aria-label={t('app.settings')} onclick={() => { store.settingsOpen = !store.settingsOpen; if (store.settingsOpen) { store.newSessionOpen = false; store.todayOpen = false; } }}>⚙</button>
     {#if store.transport.kind === 'tauri'}
       <button title={t('app.hide')} aria-label={t('app.hide')} onclick={() => store.transport.hide()}>×</button>
     {/if}
@@ -191,6 +192,7 @@
     <div class="returned"><QueuedNote {store} {msg} /></div>
   {/each}
   {#if store.trial.open}<Trial {store} small={covered} onback={showList} />{/if}
+  {#if store.tour.showing}<Tour {store} />{/if}
   <div class="body" class:covered>
   <main
     class="list"

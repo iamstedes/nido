@@ -61,6 +61,8 @@ pub struct Engines {
     pub stt_state: EngineState,
     /// Why `stt` is not ready, for `voice://status` (`sttError`).
     pub stt_error: Option<String>,
+    /// The model is not on this computer and this build can download it, when the person asks.
+    pub stt_download: bool,
 }
 
 impl Engines {
@@ -74,12 +76,14 @@ impl Engines {
             recorder: None,
             stt_state: state,
             stt_error: None,
+            stt_download: false,
         }
     }
 
-    pub fn build(cfg: &EngineConfig) -> Engines {
+    /// `download`: the person asked for the transcription model. Without it nothing is fetched.
+    pub fn build(cfg: &EngineConfig, download: bool) -> Engines {
         let (tts, sink, tts_state) = output(cfg);
-        let (stt, recorder, stt_state, stt_error) = input(cfg);
+        let (stt, recorder, stt_state, stt_error, stt_download) = input(cfg, download);
         log::info!("voice: tts {tts_state:?}, stt {stt_state:?} {stt_error:?}");
         Engines {
             tts,
@@ -89,12 +93,13 @@ impl Engines {
             recorder,
             stt_state,
             stt_error,
+            stt_download,
         }
     }
 }
 
 /// The whisper model to use: the one named in the settings, else the one in
-/// `models_dir`, downloaded on first use when a `fetcher` is given. The
+/// `models_dir`, downloaded when it isn't there and a `fetcher` is given. The
 /// download is accepted only with a pinned SHA-256 (built in, or
 /// `whisper_sha256`), checked before the file is kept; a file already there
 /// is checked again. Audio never leaves the computer: only the model is
@@ -113,25 +118,9 @@ pub fn whisper_model_path(
             Err(t("core.modelNotFound", &[("path", named.into())]))
         };
     }
-    let dir = cfg
-        .models_dir
-        .as_ref()
-        .ok_or_else(|| t("core.noModel", &[]))?;
-    let size = match cfg.whisper_size.trim() {
-        "" => default_size(deck_voice::stt::ModelSize::for_this_machine().as_str()),
-        s @ ("base" | "small" | "medium" | "base-q5_1" | "small-q5_1") => s.to_string(),
-        other => return Err(t("core.badSize", &[("size", other.into())])),
-    };
-    let mut asset = assets::whisper_model(&size);
-    let pin = cfg.whisper_sha256.trim().to_lowercase();
-    if !pin.is_empty() {
-        if pin.len() != 64 || !pin.chars().all(|c| c.is_ascii_hexdigit()) {
-            return Err(t("core.badSha", &[]));
-        }
-        asset.sha256 = Some(pin);
-    }
+    let (asset, dir) = model_asset(cfg)?;
     let path = dir.join(&asset.file_name);
-    let file = format!("ggml-{size}.bin");
+    let file = asset.file_name.clone();
     let msg = |e: deck_voice::VoiceError| match e {
         deck_voice::VoiceError::Unpinned { .. } => t("core.noSha", &[("file", file.clone())]),
         deck_voice::VoiceError::Checksum { .. } => t("core.shaMismatch", &[("file", file.clone())]),
@@ -144,6 +133,35 @@ pub fn whisper_model_path(
             false => Err(t("core.noDownload", &[("file", file.clone()), ("dir", dir.display().to_string())])),
         },
     }
+}
+
+/// The model in `models_dir` when the settings name no file, and that folder.
+fn model_asset(cfg: &EngineConfig) -> Result<(deck_voice::assets::Asset, &std::path::Path), String> {
+    let dir = cfg
+        .models_dir
+        .as_deref()
+        .ok_or_else(|| t("core.noModel", &[]))?;
+    let size = match cfg.whisper_size.trim() {
+        "" => default_size(deck_voice::stt::ModelSize::for_this_machine().as_str()),
+        s @ ("base" | "small" | "medium" | "base-q5_1" | "small-q5_1") => s.to_string(),
+        other => return Err(t("core.badSize", &[("size", other.into())])),
+    };
+    let mut asset = deck_voice::assets::whisper_model(&size);
+    let pin = cfg.whisper_sha256.trim().to_lowercase();
+    if !pin.is_empty() {
+        if pin.len() != 64 || !pin.chars().all(|c| c.is_ascii_hexdigit()) {
+            return Err(t("core.badSha", &[]));
+        }
+        asset.sha256 = Some(pin);
+    }
+    Ok((asset, dir))
+}
+
+/// The settings name no model and the one to use is not on this computer: it would have to be downloaded.
+#[allow(dead_code)] // unused without the audio features
+fn model_absent(cfg: &EngineConfig) -> bool {
+    cfg.whisper_model.trim().is_empty()
+        && model_asset(cfg).is_ok_and(|(asset, dir)| !dir.join(&asset.file_name).exists())
 }
 
 /// The model picked when the settings name none: the quantized copy of
@@ -226,10 +244,16 @@ type Input = (
     Option<Box<dyn Recorder>>,
     EngineState,
     Option<String>,
+    bool,
 );
 
 #[cfg(feature = "voice-capture")]
-fn input(cfg: &EngineConfig) -> Input {
+fn input(cfg: &EngineConfig, download: bool) -> Input {
+    let to_download = || cfg!(feature = "voice-download") && model_absent(cfg);
+    // Until the person asks, nothing is fetched and the microphone is not even looked for.
+    if !download && to_download() {
+        return (None, None, EngineState::Missing, Some(t("core.modelToDownload", &[])), true);
+    }
     let mut errors = Vec::new();
     let recorder: Option<Box<dyn Recorder>> = match mic::MicRecorder::spawn() {
         Ok(r) => Some(Box::new(r)),
@@ -242,7 +266,7 @@ fn input(cfg: &EngineConfig) -> Input {
     #[cfg(feature = "voice-download")]
     let fetcher = deck_voice::assets::HttpFetcher::default();
     #[cfg(feature = "voice-download")]
-    let fetcher: Option<&dyn deck_voice::assets::Fetcher> = Some(&fetcher);
+    let fetcher = download.then_some(&fetcher as &dyn deck_voice::assets::Fetcher);
     #[cfg(not(feature = "voice-download"))]
     let fetcher: Option<&dyn deck_voice::assets::Fetcher> = None;
     let stt = match whisper_model_path(cfg, fetcher).and_then(|m| stt_engine(cfg, &m)) {
@@ -259,12 +283,12 @@ fn input(cfg: &EngineConfig) -> Input {
         EngineState::Missing
     };
     let error = (!errors.is_empty()).then(|| errors.join("; "));
-    (stt, recorder, state, error)
+    (stt, recorder, state, error, to_download())
 }
 
 #[cfg(not(feature = "voice-capture"))]
-fn input(_cfg: &EngineConfig) -> Input {
-    (None, None, EngineState::Off, None)
+fn input(_cfg: &EngineConfig, _download: bool) -> Input {
+    (None, None, EngineState::Off, None, false)
 }
 
 /// whisper.cpp on `model`: in the process with `voice-whisper-rs`, else the
@@ -464,6 +488,27 @@ mod tests {
         assert!(whisper_model_path(&pinned, None).unwrap_err().contains("voice-download"));
         let nowhere = EngineConfig { models_dir: None, ..EngineConfig::default() };
         assert!(whisper_model_path(&nowhere, None).is_err());
+    }
+
+    #[test]
+    fn a_missing_model_is_only_offered_until_the_person_asks() {
+        let dir = tempfile::tempdir().unwrap();
+        let c = cfg(dir.path());
+        assert!(model_absent(&c));
+        // A file named in the settings is never replaced by a download.
+        assert!(!model_absent(&EngineConfig { whisper_model: "/mio.bin".into(), ..c.clone() }));
+        assert!(!model_absent(&EngineConfig { whisper_size: "huge".into(), ..c.clone() }));
+
+        let e = Engines::build(&c, false);
+        assert_eq!(e.stt_download, cfg!(all(feature = "voice-capture", feature = "voice-download")));
+        if e.stt_download {
+            assert!(e.recorder.is_none(), "the microphone is not looked for");
+            assert_eq!(e.stt_state, EngineState::Missing);
+        }
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0, "nothing downloaded");
+
+        std::fs::write(dir.path().join("ggml-medium.bin"), b"x").unwrap();
+        assert!(!model_absent(&c));
     }
 
     #[test]

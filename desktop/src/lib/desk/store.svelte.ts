@@ -20,6 +20,7 @@ import { QueuedMessages, type QueuedMessage, type QueueOutcome } from './queued'
 import { Handoffs } from './handoffs.svelte';
 import { ArrivalGuard } from './open-guard';
 import type { HandoffOrigin } from './handoff';
+import { Tour } from './tour.svelte';
 import { Trial } from './trial.svelte';
 
 const JOURNAL_KEEP = 50;
@@ -194,6 +195,8 @@ export class DeskStore {
   handoffs = new Handoffs(this);
   /** «Prova guidata»: it only watches (trial.svelte.ts). */
   trial = new Trial(this, async () => (this.transport.kind === 'tauri' ? (await import('@tauri-apps/api/app')).getVersion() : ''));
+  /** The short tour offered at the end of the first start (tour.svelte.ts). */
+  tour = new Tour(this);
 
   /** Messages kept until their session finishes its turn (queued.ts), and those that came back. Memory only. */
   queued = $state.raw<QueuedMessage[]>([]);
@@ -273,6 +276,8 @@ export class DeskStore {
   #switchDone = false;
   /** The step the person chose from. */
   #switchedFrom: FirstRunStep | null = null;
+  /** The person chose their agents on the card: if the new daemon needs nothing more, the first start ends there. */
+  #joining = false;
 
   /** What each tool's install did, kept so the card can say it after the hooks show as installed. */
   hooksResults = $state<Partial<Record<Harness, HooksChange>>>({});
@@ -338,6 +343,7 @@ export class DeskStore {
   dismissFirstRun(): void {
     // «Non ora» to an update, not closing the card after it was done.
     const updating = this.hooksToUpdate.some((h) => !this.hooksResults[h]);
+    const finished = !this.firstRunDone && (this.firstRun?.kind === 'demo' || Object.keys(this.hooksResults).length > 0);
     this.firstRunDone = true;
     this.#resultsClosed = true;
     if (updating) this.hooksUpdateDone = true;
@@ -348,6 +354,7 @@ export class DeskStore {
       /* no storage: it comes back at the next start */
     }
     this.#firstRunOpen = false;
+    if (finished) this.tour.offer();
   }
 
   /** The first start needs the person: the pill opens on the card. Only inside the app. */
@@ -514,6 +521,7 @@ export class DeskStore {
   async useDaemon(mode: 'serve' | 'mock'): Promise<void> {
     this.#switchDropped = this.#switchDone = false;
     this.#switchedFrom = this.welcome;
+    this.#joining = mode === 'serve' && !!this.welcome;
     await this.saveSettings({ daemonMode: mode });
     if (!this.#switchDone) this.#switchingSince = Date.now(); // its tree can come before this answer
   }
@@ -1042,6 +1050,11 @@ export class DeskStore {
     if (this.settings) this.settings = { ...this.settings, announcements: s.announcements };
   }
 
+  /** The person asked for the transcription model: how it goes comes with voice://status. */
+  downloadModel(): Promise<void> {
+    return this.enqueue(() => this.voice.downloadModel());
+  }
+
   /** Whether reading this node's answer gives only a preview (no final answer from the daemon). */
   answerIsPreview(nodeId: string): boolean {
     const found = findNode(this.tree, nodeId);
@@ -1102,6 +1115,8 @@ export class DeskStore {
         this.trial.look();
         if (this.#switchDropped) {
           this.#switchDone = true;
+          if (this.#joining && !this.welcome) this.tour.offer();
+          this.#joining = false;
           this.#switchingSince = 0;
         }
       },

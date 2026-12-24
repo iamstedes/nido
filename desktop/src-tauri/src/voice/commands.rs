@@ -44,6 +44,14 @@ pub fn voice_settings(
     registered.map_err(CmdError::local)
 }
 
+/// The person asked for the transcription model: the only way to download it.
+/// How it goes arrives with `voice://status`.
+#[tauri::command]
+pub fn voice_download_model(app: AppHandle, state: State<'_, AppState>) {
+    let settings = state.settings.lock().unwrap().clone();
+    crate::voice_engines(&app, &settings, true);
+}
+
 /// The node selected on the deck: dictation, "a che punto siamo" and
 /// "leggi" are about it.
 #[tauri::command]

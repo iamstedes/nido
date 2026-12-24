@@ -782,9 +782,39 @@ Tested:
 
 Not verified: the native Tauri window (`install_hooks` command, opening the expanded view, saving
 `serve` from the button); moving from the demo to the real daemon inside the app; clean machine (step 5); macOS and
-Windows 11; Codex (hooks and trust); the microphone (only a line saying it is optional). From the browser
+Windows 11; Codex (hooks and trust). From the browser
 (`npm run dev`) with a real daemon `/hooks/v1` is only on the unix socket, not on loopback: installing doesn't work from there
 (the error it gives wasn't tried); test it with `desk-mock`.
+
+#### Short tour and dictation step (24 December 2026)
+
+`Tour.svelte` and `lib/desk/tour.svelte.ts`. The offer takes the place of the first-run card, in the pill's quick panel or
+at the top of the full one, after “Stay in the demo”, once the hooks are in, or when the real daemon needs nothing more after
+“Use my agents”. “Not now” to the hooks doesn't offer it. Steps: who is waiting, a permission, a message, “Today” and
+Settings, and dictation when `stt` isn't `off` (`off`: the build has no microphone, like the published 0.1.0).
+
+- Each step rings the real thing with a dashed outline (`data-tour` on `<html>`), when it is on screen. The tour never calls
+  the transport or the voice and never selects a session: for the message the person opens one.
+- A real open permission or question leaves one line, “An agent is waiting for you”, and the step is back after the answer.
+  The demo's requests don't count, and each step says they are made up. Behind the guided test the tour is hidden.
+- Esc or “Skip the tour” ends it from any step; the focus goes to ⚙ (to the arrow, from the quick panel). `nido.tour.done` in
+  `localStorage` keeps it away; Settings → “Tour” starts it again. Who has `nido.firstRun.done` already isn't offered it.
+- “Set it up now” only opens Settings → Dictation. There “Download the model” is the only way the model is fetched: before,
+  a build with `voice-download` fetched it by itself at start. Until then the core doesn't look for the microphone either. A
+  model already in the `models/` folder is used as before.
+
+Tested:
+- vitest: offer, refusal, skip at every step, finish, no return, restart, earlier users, real request and question, build
+  without dictation, no microphone and no download before the click;
+- Chromium with `agentctl desk-mock` and a page that passes itself off as the app: demo and hooks paths, English and Italian,
+  the three themes, keyboard only, Esc, reduced motion. The “real” requests there were the mock's, relabelled;
+- the debug Tauri build in its own window on Linux (Xvfb, xfwm4, new profile, demo, no dictation): offer, four steps by keyboard,
+  Esc, focus back on ⚙; `npm run test:linux` passes;
+- `cargo test --workspace`, and the app core also with `voice-audio,voice-download`: with no model the build fetches nothing and
+  doesn't look for the microphone.
+
+Not tried: the native window with a person or with the real agents, macOS, Windows 11, a real Claude Code session during the tour, a real microphone, a
+real download of the model, a screen reader.
 
 #### “Something wrong?”: diagnosis and repair (P2, 22 December 2026)
 
