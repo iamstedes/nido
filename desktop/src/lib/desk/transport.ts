@@ -138,6 +138,8 @@ export interface DeskTransport {
   choose(nodeId: string, req: ChoiceRequest): Promise<ChoiceResult>;
   /** Opens a new terminal window in `cwd` running `agentctl run <program>`. Resolves when the system was asked for the window, not when the tool started. App only. */
   openSession(program: Harness, cwd: string): Promise<void>;
+  /** The system's own folder window, starting from `from` when it exists. Null: the person cancelled. Only in the app. */
+  chooseFolder?(from: string): Promise<string | null>;
   setView(mode: ViewMode): Promise<void>;
   /** The pill's window follows its content. */
   fit(height: number, width?: number, centered?: boolean): Promise<void>;

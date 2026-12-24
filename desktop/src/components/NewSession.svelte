@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { tick, untrack } from 'svelte';
   import type { Harness } from '$contract/desk-api';
   import type { DeskStore } from '$lib/desk/store.svelte';
   import { newSessionAgents, newSessionBlock, recentFolders } from '$lib/desk/derive';
+  import { ProjectFolder } from '$lib/desk/project-folder.svelte';
   import { t } from '$lib/i18n';
 
   let { store }: { store: DeskStore } = $props();
@@ -11,7 +13,8 @@
   const folders = $derived(recentFolders(store.tree));
 
   let program = $state<Harness>('claude');
-  let cwd = $state('');
+  const folder = untrack(() => new ProjectFolder(store));
+  let chooser = $state<HTMLButtonElement>();
   let busy = $state(false);
   let asked = $state('');
   let error = $state('');
@@ -24,7 +27,7 @@
     }
   });
 
-  const ready = $derived(!block && !busy && cwd.trim() !== '' && !!agents.find((a) => a.harness === program)?.enabled);
+  const ready = $derived(!block && !busy && folder.cwd !== '' && !!agents.find((a) => a.harness === program)?.enabled);
 
   async function open(e: SubmitEvent) {
     e.preventDefault();
@@ -33,13 +36,25 @@
     asked = '';
     error = '';
     try {
-      await store.openSession(program, cwd.trim());
+      await store.openSession(program, folder.cwd);
       asked = t('newSession.asked', { tool: t(`agents.${program}`) });
     } catch (err) {
       error = t('newSession.error', { error: String((err as Error).message ?? err) });
     } finally {
       busy = false;
     }
+  }
+
+  async function choose() {
+    error = '';
+    try {
+      await folder.choose();
+    } catch (err) {
+      error = t('newSession.chooseError', { error: String((err as Error).message ?? err) });
+    }
+    // The pill is inert until the page has been updated.
+    await tick();
+    chooser?.focus();
   }
 </script>
 
@@ -68,11 +83,16 @@
       {#if folders.length}
         <div class="recent" role="group" aria-label={t('newSession.recent')}>
           {#each folders as f (f.cwd)}
-            <button type="button" class:on={cwd === f.cwd} title={f.cwd} onclick={() => (cwd = f.cwd)}>{f.folder}</button>
+            <button type="button" class:on={folder.path === f.cwd} title={f.cwd} onclick={() => (folder.path = f.cwd)}>{f.folder}</button>
           {/each}
         </div>
       {/if}
-      <label class="field">{t('newSession.path')}<input bind:value={cwd} spellcheck="false" autocomplete="off" /></label>
+      <div class="row">
+        <label class="field">{t('newSession.path')}<input bind:value={folder.path} spellcheck="false" autocomplete="off" /></label>
+        {#if store.transport.chooseFolder}
+          <button type="button" class="choose" bind:this={chooser} aria-haspopup="dialog" onclick={choose}>{t('newSession.choose')}</button>
+        {/if}
+      </div>
       <p class="soft">{t('newSession.pathHint')}</p>
     </fieldset>
     <button type="submit" class="go" disabled={!ready}>{busy ? t('newSession.opening') : t('newSession.open')}</button>
@@ -90,8 +110,11 @@
   fieldset { border: 1px solid var(--rule); margin: 0; padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 6px; }
   legend { font: 700 11px/1 var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--soft); padding: 0 4px; }
   label { font: 12px/1.4 var(--f-ui); color: var(--ink); }
-  .field { display: flex; flex-direction: column; gap: 4px; }
+  .row { display: flex; align-items: flex-end; gap: 6px; }
+  .field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .field input { font: 12px/1 var(--f-mono); padding: 6px 8px; background: var(--term); border: 1px solid var(--rule); color: var(--ink); border-radius: 4px; }
+  .choose { flex: none; font: 600 12px/1 var(--f-ui); padding: 7px 10px; border: 1px solid var(--edge); border-radius: 4px; background: var(--raised); color: var(--ink); cursor: pointer; }
+  .choose:disabled { opacity: .5; cursor: default; }
   .recent { display: flex; flex-wrap: wrap; gap: 6px; }
   .recent button { font: 600 11px/1 var(--f-ui); padding: 5px 8px; border: 1px solid var(--edge); border-radius: 4px; background: var(--raised); color: var(--ink); cursor: pointer; }
   .recent button.on { border-color: var(--orange); }

@@ -861,8 +861,23 @@ new folder Claude may first ask for theme and trust (step 1's silent-session car
 Rules in the code (`newSessionBlock`, `newSessionAgents`, with tests):
 - in the demo and in the browser the panel opens but does nothing, and says why (the core refuses anyway: 409);
 - a tool the daemon didn't find is off with “not found”; Codex is on but marked “to be verified”;
-- the folder must be an absolute path of an existing folder (checked by the core); no native folder
-  picker: it needs one more plugin that isn't here.
+- the folder must be an absolute path of an existing folder (checked by the core).
+
+**Choose folder…** (24 December 2026). The core's `choose_folder` command (`src-tauri/src/folder.rs`) opens the system's folder
+window with the official `tauri-plugin-dialog` (MIT or Apache-2.0): `IFileOpenDialog` on Windows, `NSOpenPanel` on
+macOS, GTK 3's on Linux, already used by Tauri. It brings in `rfd` (MIT), `tauri-plugin-fs` (never started) and
+`objc2-uniform-type-identifiers`. The page has none of the plugin's permissions, only this command.
+- The window belongs to the pill's, so it stays above it. It starts from the folder in the field, if it exists.
+- While it is open (`store.choosingFolder`) the pill doesn't close and takes no clicks or Esc. The focus that comes
+  back isn't taken for a click on a notification. In a browser the button isn't there.
+- The path arrives as the system gave it, blanks at the ends included; a name that isn't Unicode is an error.
+- The plugin gives the same answer for "cancelled" and for a window that Windows could not open: Nidō can't tell them apart.
+
+Tried on Linux in the native window (debug build, Xvfb, xfwm4, `agentctl desk-mock` as external daemon): start folder with
+spaces and accents, cancel, choose, focus back on the button (Space opens the window again), tool and path kept, clicks and Esc
+on the pill ignored meanwhile, a click on another app closes the pill afterwards. "Open a terminal" with fake terminal
+and `claude` programs: the fake `claude` starts in the chosen folder. Not tried: Windows 11 (drive root and network paths
+included), macOS, Wayland, a desktop portal, a real session opened this way, a screen reader.
 
 Tested, **on Linux, with real Claude Code** (real `agentctl serve`, Xvfb with xterm as terminal, folder already trusted
 so as not to press keys): hooks installed with step 4's endpoint (`outdated` → `installed`);
@@ -870,7 +885,7 @@ so as not to press keys): hooks installed with step 4's endpoint (`outdated` →
 `send: true`, empty `pendingRuns`; a direct send (`{"text": …, "submit": true}`) answers `sent` and Claude answers
 “ok”. `cargo check` of the core; vitest tests of the panel; UI in Chromium (panel blocked in the browser).
 
-Not verified: the button inside the native Tauri window (`open_session` command and `agentctl` sidecar included);
+Not verified: a real session from the button in the native window (only with fake programs, see above);
 the untrusted folder (theme and trust question) opened from here; macOS (Terminal.app) and Windows 11 (Windows
 Terminal / console: the command exists since PR 23, never tried there); **“the message reaches only the chosen session,
 with two candidates”**: tried with a single session, not two; real Codex; a path with spaces or unusual

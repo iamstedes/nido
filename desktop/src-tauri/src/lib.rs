@@ -7,6 +7,7 @@ mod commands;
 mod connection;
 mod events;
 pub mod focus;
+mod folder;
 mod i18n;
 pub mod settings;
 mod sidecar;
@@ -151,6 +152,8 @@ pub fn run() {
         // (set_copy above), the UI's own copy (old send_text path) through
         // writeText. Registered once: twice breaks the start.
         .plugin(tauri_plugin_clipboard_manager::init())
+        // The folder window of the + button, opened only by the core (folder.rs).
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         // System notifications for needs_you and task_done (off by default,
         // Settings.notifications); the UI sends them.
@@ -200,6 +203,7 @@ pub fn run() {
             commands::choose_option,
             commands::mark_seen,
             commands::open_session,
+            folder::choose_folder,
             commands::set_view_mode,
             commands::fit_window,
             commands::get_settings,
