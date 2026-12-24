@@ -89,13 +89,13 @@ click the pill first. [More about the Touch Bar](docs/touch-bar.md).
 
 ## Download
 
-**0.1.0 "Hatchling"**, a test version, without dictation:
+**0.1.1 "Fledgling"**, a test version, without dictation:
 
 | Your computer | File |
 |---|---|
-| Windows 11 (x64) | [Installer](https://github.com/iamstedes/nido/releases/download/desktop-v0.1.0-hatchling/Nido_0.1.0-hatchling_x64-setup.exe) |
-| Mac with Apple Silicon (M1 or later) | [Disk image](https://github.com/iamstedes/nido/releases/download/desktop-v0.1.0-hatchling/Nido_0.1.0-hatchling_macos-apple-silicon.dmg) |
-| Mac with Intel | [Disk image](https://github.com/iamstedes/nido/releases/download/desktop-v0.1.0-hatchling/Nido_0.1.0-hatchling_macos-intel.dmg) |
+| Windows 11 (x64) | [Installer](https://github.com/iamstedes/nido/releases/download/desktop-v0.1.1-fledgling/Nido_0.1.1-fledgling_x64-setup.exe) |
+| Mac with Apple Silicon (M1 or later) | [Disk image](https://github.com/iamstedes/nido/releases/download/desktop-v0.1.1-fledgling/Nido_0.1.1-fledgling_macos-apple-silicon.dmg) |
+| Mac with Intel | [Disk image](https://github.com/iamstedes/nido/releases/download/desktop-v0.1.1-fledgling/Nido_0.1.1-fledgling_macos-intel.dmg) |
 | Linux | [Build it yourself](#build-it-yourself) |
 
 The app isn't signed yet, so your system warns you the first time:
@@ -105,7 +105,7 @@ The app isn't signed yet, so your system warns you the first time:
   **System Settings → Privacy & Security → Open Anyway**.
 
 To check a file before opening it, compare it with `SHA256SUMS` on the
-[release page](https://github.com/iamstedes/nido/releases/tag/desktop-v0.1.0-hatchling), which also lists what hasn't been tested.
+[release page](https://github.com/iamstedes/nido/releases/tag/desktop-v0.1.1-fledgling), which also lists what hasn't been tested.
 
 Nidō starts with a demo, so you can look around without connecting anything. When you're ready,
 choose **Use my agents**. Nidō shows you the hooks it wants to add to your
