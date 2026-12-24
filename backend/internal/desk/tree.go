@@ -163,7 +163,10 @@ type session struct {
 	entryTries int
 	endedAt    time.Time
 	lastEvent  time.Time
-	pidAsked   bool
+	// readError is the error the person already saw, while the session was
+	// open; closedError the one it closed with before they did (closederror.go).
+	readError, closedError *api.Attention
+	pidAsked               bool
 	// chainTries: command hooks that tried to name the session's process.
 	chainTries int
 
@@ -558,9 +561,13 @@ func (d *Desk) applyEvent(ev Event, now time.Time) *Wait {
 			// windows on one conversation), its end overtook its resume, or the
 			// process on record looked gone and was not its own.
 			s.Ended, s.turnOver, s.root().EndedAt = false, false, nil
+			s.closedError = nil
 			// Either way that process is not this one: name it again.
 			s.PID, s.chainTries, s.pidAsked = 0, 0, false
 			setState(s.root(), api.Working, now)
+		case "StopFailure":
+			d.lateFailure(s, ev, now)
+			return nil
 		default:
 			return nil // a hook that was on its way when the session ended
 		}
@@ -587,7 +594,7 @@ func (d *Desk) applyEvent(ev Event, now time.Time) *Wait {
 		if root.State == api.Working || root.State == api.NeedsAttention {
 			setState(root, api.Idle, now)
 		}
-		s.Ended = false
+		s.Ended, s.closedError = false, nil
 	case "UserPromptSubmit":
 		d.closeNodePerm(root, api.PermAnsweredElsewhere, "app", now)
 		if ev.TaskNotification() {
@@ -701,8 +708,7 @@ func (d *Desk) applyEvent(ev Event, now time.Time) *Wait {
 		d.closeSessionPerms(s, api.PermAnsweredElsewhere, "app", now)
 		s.turnOver = true
 		root.fails = failRun{}
-		d.attention(s, root, api.Attention{Kind: "error", Title: "the turn failed",
-			Detail: wording.Clip(secrets.String(ev.ErrorText()), 1000), Context: contextOf(ev.Harness, s.Cwd)}, now)
+		d.attention(s, root, failedTurn(s, ev), now)
 	case "PreCompact":
 		if !n.compacting {
 			n.compacting, n.preCompact = true, n.State
@@ -718,6 +724,9 @@ func (d *Desk) applyEvent(ev Event, now time.Time) *Wait {
 	case "PostCompact":
 		d.endCompact(n, now)
 	case "SessionEnd":
+		if ev.closedByHand() && root.Attention != nil {
+			s.readError = root.Attention // it was in front of whoever closed it
+		}
 		d.endSession(s, now)
 	case "Interrupt": // Codex: you stopped the turn
 		d.closeSessionPerms(s, api.PermAnsweredElsewhere, "app", now)
@@ -1075,6 +1084,7 @@ func (d *Desk) emit(s *session, n *node, ev api.JournalEvent, now time.Time) {
 // with d.mu held.
 func (d *Desk) endSession(s *session, now time.Time) {
 	d.closeSessionPerms(s, api.PermAnsweredElsewhere, "app", now)
+	s.closedError = s.unreadError()
 	for _, c := range s.nodes {
 		if c.State == api.Working || c.State == api.NeedsAttention {
 			setState(c, api.Completed, now)
@@ -1083,6 +1093,16 @@ func (d *Desk) endSession(s *session, now time.Time) {
 	}
 	s.Ended, s.endedAt = true, now
 	d.emit(s, s.root(), api.JournalEvent{Kind: api.JournalSessionEnded}, now)
+	d.capClosedErrors()
+}
+
+// drop forgets a session. Call with mu held.
+func (d *Desk) drop(s *session) {
+	for _, n := range s.nodes {
+		delete(d.usage, n.ID)
+	}
+	delete(d.sessions, s.Key)
+	d.dirty = true
 }
 
 // ---- timers ---------------------------------------------------------------
@@ -1094,14 +1114,10 @@ func (d *Desk) sweep(now time.Time) {
 	d.exec(func() {
 		d.mu.Lock()
 		defer d.mu.Unlock()
-		for key, s := range d.sessions {
-			if s.Ended && now.Sub(s.endedAt) > d.cfg.endedKeep() || now.Sub(s.lastEvent) > d.cfg.quietDrop() {
+		for _, s := range d.sessions {
+			if s.Ended && s.closedError == nil && now.Sub(s.endedAt) > d.cfg.endedKeep() || now.Sub(s.lastEvent) > d.cfg.quietDrop() {
 				d.closeSessionPerms(s, api.PermAnsweredElsewhere, "app", now)
-				for _, n := range s.nodes {
-					delete(d.usage, n.ID)
-				}
-				delete(d.sessions, key)
-				d.dirty = true
+				d.drop(s)
 				continue
 			}
 			// A Claude killed, or a terminal that died, runs no SessionEnd hook.
@@ -1166,13 +1182,20 @@ const cloudLost = 30 * time.Minute
 // documented). Only the commands run here reach the hooks.
 func cloudSession(id string) bool { return strings.HasPrefix(id, "served:") }
 
-// Seen marks a node as looked at: a completed parent turns idle.
+// Seen marks a node as looked at: a completed parent turns idle, and an
+// error is no news any more.
 func (d *Desk) Seen(nodeID string) {
 	d.exec(func() {
 		d.mu.Lock()
 		defer d.mu.Unlock()
 		s, n := d.find(nodeID)
-		if s == nil || n.State != api.Completed {
+		if s == nil {
+			return
+		}
+		if n == s.root() {
+			d.errorSeen(s)
+		}
+		if n.State != api.Completed {
 			return
 		}
 		setState(n, api.Idle, d.now())
@@ -1241,6 +1264,10 @@ func (d *Desk) localTree() api.Tree {
 			st.Tracking = api.TrackingSeen
 		}
 		st.Nodes = s.ordered()
+		if s.closedError != nil {
+			a := *s.closedError
+			st.Nodes[0].Attention = &a
+		}
 		t.Sessions = append(t.Sessions, st)
 	}
 	for _, p := range d.perms {

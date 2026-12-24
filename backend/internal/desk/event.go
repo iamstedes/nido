@@ -171,6 +171,26 @@ func (ev Event) ErrorText() string {
 	return string(raw)
 }
 
+// failure says why a StopFailure's turn failed: the sentence Claude Code
+// showed, or the error's own text, often only a code ("model_not_found").
+func (ev Event) failure() string {
+	if t := strings.TrimSpace(ev.LastMessage); t != "" {
+		return t
+	}
+	return ev.ErrorText()
+}
+
+// closedByHand reports whether a SessionEnd comes from somebody at the
+// session's own prompt (/exit, /clear, /logout, Ctrl+C), not from a script
+// that ended or a window that closed ("other").
+func (ev Event) closedByHand() bool {
+	switch ev.Reason {
+	case "prompt_input_exit", "clear", "logout":
+		return true
+	}
+	return false
+}
+
 // spawnedAgentID is the subagent id a PostToolUse of the Agent (Task) tool
 // reports: an async launch answers at once with it (fixture, F8).
 func (ev Event) spawnedAgentID() string {

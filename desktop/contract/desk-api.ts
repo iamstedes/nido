@@ -3,7 +3,7 @@
 // docs/desk-protocol.md describes it. Change all three together, in the
 // integration branch only.
 
-export const DESK_API_VERSION = "1.15";
+export const DESK_API_VERSION = "1.16";
 
 /** Times are RFC 3339 strings (UTC). For live timers use Server.time, not the local clock. */
 export type Time = string;
@@ -147,7 +147,9 @@ export interface Node {
   state: State;
   stateSince: Time;
   activity: Activity | null; // only while working
-  attention: Attention | null; // only while needs_attention
+  // Only while needs_attention; since 1.16 also the unread error (kind "error") a closed session
+  // ended with, on its parent. POST /desk/v1/nodes/{nodeId}/seen → 204 marks it read.
+  attention: Attention | null;
   model?: string;
   tokens: Tokens; // its own (a parent's excludes its subagents)
   costUsd: number;

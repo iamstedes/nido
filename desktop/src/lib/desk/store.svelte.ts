@@ -10,6 +10,7 @@ import { markTwins } from './pill';
 import {
   DEFAULT_PTT, type ListeningEvent, type ReadbackEvent, type SentEvent, type SpeakingEvent, type VoiceApi, type VoiceDraft, type VoiceStatus,
 } from '$lib/voice/voice';
+import { keepRead, unreadError, type ReadErrors } from './closed';
 import { finishChanges, type Before } from './finish';
 import { clockOf, findNode, keepOrder, orderSessions, recipientNode, permissionFor, serverNow, waitingNodes, type ServerClock, silentRuns, firstRunStep, newSessionBlock, type FirstRunStep } from './derive';
 import type { ConnectionStatus, DeskTransport, HistoryFilter, HooksChange, Settings, SidecarStatus, ViewMode } from './transport';
@@ -181,6 +182,8 @@ export class DeskStore {
   /** The main agents that have finished and that the person has not opened since. */
   unopened = $state<string[]>([]);
   #before: Before = new Map();
+  /** Errors the person has read here, until their session leaves (closed.ts). */
+  readErrors = $state.raw<ReadErrors>({});
   /**
    * The message being written, with the recipient it was written for. It
    * lives here, not in the inspector, so it survives the node disappearing
@@ -583,6 +586,24 @@ export class DeskStore {
   opened(nodeId: string): void {
     const root = findNode(this.tree, nodeId)?.session.rootId;
     if (root && this.unopened.includes(root)) this.unopened = this.unopened.filter((id) => id !== root);
+  }
+
+  /** The main agents of the closed sessions whose error nobody has read yet. */
+  get closedErrors(): Node[] {
+    return (this.tree?.sessions ?? []).flatMap((s) => s.nodes.filter((n) => unreadError(s, n, this.readErrors)));
+  }
+
+  /** The person read the error of a node, in its details or in the list: the daemon lets it go. */
+  readError(node: Node | undefined): void {
+    if (node?.attention?.kind !== 'error' || this.readErrors[node.id]) return;
+    const read = { attention: node.attention, endedAt: node.endedAt };
+    this.readErrors = { ...this.readErrors, [node.id]: read };
+    this.transport.seen(node.id).catch((e) => {
+      // 404: an older daemon, or a session of another computer. It is read here all the same.
+      if ((e instanceof DeskError && e.status === 404) || this.readErrors[node.id] !== read) return;
+      const { [node.id]: _, ...rest } = this.readErrors;
+      this.readErrors = rest;
+    });
   }
 
   private noteFinishes(tree: Tree): void {
@@ -1094,6 +1115,7 @@ export class DeskStore {
         this.noteArrivals(t, !this.tree);
         this.noteFinishes(t);
         this.tree = t;
+        this.readErrors = keepRead(this.readErrors, t.sessions);
         this.pruneReplies(t);
         this.#later.onTree(t, Date.now());
         if (this.selected && !findNode(t, this.selected)) this.selected = null;
@@ -1169,12 +1191,14 @@ export class DeskStore {
 
   select(id: string | null): void {
     this.selected = this.selected === id ? null : id;
+    this.readError(this.selectedNode?.node);
   }
 
   /** The pill opens on this agent (null: the list). The other panels would cover it. */
   show(id: string | null): void {
     this.settingsOpen = this.newSessionOpen = this.todayOpen = false;
     this.selected = id;
+    this.readError(this.selectedNode?.node);
   }
 
   setView(mode: ViewMode, tell = true): void {

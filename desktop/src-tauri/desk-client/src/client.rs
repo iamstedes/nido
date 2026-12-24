@@ -194,6 +194,14 @@ impl DeskClient {
         serde_json::from_value(v).map_err(|e| Error::Decode(e.to_string()))
     }
 
+    /// POST /desk/v1/nodes/{nodeId}/seen (contract 1.16): the person read its error. 404 from an
+    /// older daemon, and for a session of another computer.
+    pub async fn seen(&self, node_id: &str) -> Result<(), Error> {
+        self.request(Method::POST, &node_path(node_id, "seen"), None)
+            .await?;
+        Ok(())
+    }
+
     /// GET /desk/v1/nodes/{nodeId}/answer (contract 1.1): the node's last
     /// final answer (`Answer`: `plain` to read, `complete`, `source`). 404
     /// for an unknown node; a 1.0 daemon answers 404 or 405 too.

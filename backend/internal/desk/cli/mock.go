@@ -36,12 +36,13 @@ func deskMock(args []string) int {
 	question := fs.Bool("question", false, "add a terminal session with a question that stays open")
 	loop := fs.Bool("loop", false, "add a terminal session that goes in circles: the same command keeps failing (Node.repeat)")
 	edit := fs.Bool("edit", false, "add a terminal session that asks to edit a file, with its change (PermissionRequest.change)")
+	closedError := fs.Bool("closed-error", false, "add a session that closed on an error nobody has read yet")
 	noHooks := fs.Bool("no-hooks", false, "start with no hooks installed; POST /hooks/v1/install flips it (writes nothing)")
 	brokenHooks := fs.String("broken-hooks", "", "start with Claude's hooks broken, for the app's diagnosis: "+strings.Join(mock.BrokenHooksKinds, ", ")+" (writes nothing)")
 	focusPID := fs.Int("focus-pid", mock.FocusPIDFromEnv(), "a real process to put at the head of the terminal sessions' focus target (also "+mock.FocusPIDEnv+")")
 	withStdin := fs.Bool(StopFlag, false, "stop when something arrives on the standard input, or it closes (the app's demo ends with the app)")
 	fs.Usage = func() {
-		fmt.Fprint(os.Stderr, "agentctl desk-mock [--socket PATH] [--addr 127.0.0.1:7351] [--speed 1] [--focus-pid PID] [--silent-run] [--no-codex] [--claude-version V] [--no-hooks] [--broken-hooks KIND] [--question] [--edit] [--loop] [--"+StopFlag+"]\n"+
+		fmt.Fprint(os.Stderr, "agentctl desk-mock [--socket PATH] [--addr 127.0.0.1:7351] [--speed 1] [--focus-pid PID] [--silent-run] [--no-codex] [--claude-version V] [--no-hooks] [--broken-hooks KIND] [--question] [--edit] [--loop] [--closed-error] [--"+StopFlag+"]\n"+
 			"  a fake Nidō daemon: a looping scenario on the /desk/v1 API\n")
 		fs.PrintDefaults()
 	}
@@ -57,14 +58,14 @@ func deskMock(args []string) int {
 	if *withStdin {
 		ctx = UntilStdin(ctx)
 	}
-	if err := runDeskMock(ctx, *sock, *addr, *speed, *focusPID, *silentRun, *noCodex, *noHooks, *question, *edit, *loop, *claudeVersion, *brokenHooks); err != nil {
+	if err := runDeskMock(ctx, *sock, *addr, *speed, *focusPID, *silentRun, *noCodex, *noHooks, *question, *edit, *loop, *closedError, *claudeVersion, *brokenHooks); err != nil {
 		fmt.Fprintln(os.Stderr, "agentctl desk-mock:", err)
 		return 1
 	}
 	return 0
 }
 
-func runDeskMock(ctx context.Context, sock, addr string, speed float64, focusPID int, silentRun, noCodex, noHooks, question, edit, loop bool, claudeVersion, brokenHooks string) error {
+func runDeskMock(ctx context.Context, sock, addr string, speed float64, focusPID int, silentRun, noCodex, noHooks, question, edit, loop, closedError bool, claudeVersion, brokenHooks string) error {
 	if sock == "" && addr == "" {
 		return errors.New("give --socket, --addr or both")
 	}
@@ -83,6 +84,9 @@ func runDeskMock(ctx context.Context, sock, addr string, speed float64, focusPID
 	}
 	if loop {
 		m.AddLoop()
+	}
+	if closedError {
+		m.AddClosedError()
 	}
 	stop := make(chan struct{})
 	go m.Run(stop)

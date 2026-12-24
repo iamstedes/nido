@@ -474,6 +474,10 @@
   },
   "session": {
     "ended": "closed",
+    "endedError": "closed after an error, {time} ago",
+    "endedErrorNow": "closed after an error, just now",
+    "markRead": "Mark as read",
+    "errorsMark": "Closed after an error, still to read: {n}",
     "since": "{folder} · since {time}",
     "cloudUntitled": "cloud session",
     "endedHint": "The session is over: it stays here for a few minutes, with no actions.",

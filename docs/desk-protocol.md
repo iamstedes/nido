@@ -1,7 +1,7 @@
 # Nidō — the `/desk/v1` protocol
 
 The contract between the daemon (`agentctl`) and the desktop app: what it serves and what it accepts. It is versioned
-(`apiVersion` **1.15**) and lives in three places that must change together, **in a single PR to
+(`apiVersion` **1.16**) and lives in three places that must change together, **in a single PR to
 `main`, with a single owner**:
 
 - `backend/internal/desk/api/api.go`: the Go types;
@@ -38,7 +38,9 @@ in 1.12: `surface: "editor"`, the Claude Code plugin in VS Code or a derived edi
 plugin"). New in 1.13: `Node.repeat`, optional, a hint that an agent keeps repeating the same command
 that keeps failing (§4, "Spinning its wheels"). New in 1.14: `PermissionRequest.change`, optional, the lines a file
 tool would add and remove (§4, "What a permission would change"). New in 1.15: `GET /desk/v1/diagnosis`, what is
-wrong with the tools and the hooks (§5, "Diagnosis in the app").
+wrong with the tools and the hooks (§5, "Diagnosis in the app"). New in 1.16: a closed session keeps the error it
+ended with, in its parent's `attention`, until `POST /desk/v1/nodes/{nodeId}/seen` says it was read (§4, "Closed
+after an error").
 
 For development there's a mock daemon that follows this contract: `agentctl desk-mock` (§6).
 
@@ -84,6 +86,7 @@ Errors are `{"error": "message"}` with a 4xx/5xx status, as in `/v1`.
 | POST | `/desk/v1/permissions/{id}` | `Decision` | `204`; `400` invalid decision; `404` unknown; `409` no longer open (already decided, expired or answered in the app) |
 | POST | `/desk/v1/runs` | `RunAnnounce` | `204`; `400` invalid id, folder or program. Unix socket only: `agentctl run` sends it when it starts, never the app. Since 1.3 |
 | POST | `/desk/v1/nodes/{nodeId}/focus-target` | — | `200` `FocusTarget`: the app does the focusing (§5) |
+| POST | `/desk/v1/nodes/{nodeId}/seen` | — | `204`: the person read the node's error; `404` unknown node. Unix socket only. Since 1.16 |
 | POST | `/desk/v1/nodes/{nodeId}/text` | `TextRequest` | `200` `TextResult`; `400` empty text or over 4000 bytes |
 | POST | `/desk/v1/nodes/{nodeId}/choice` | `ChoiceRequest` | `200` `ChoiceResult` (`sent`, or `not_sent` with the reason); `400` neither an option from 1 to 9 nor a text of 1–4000 bytes, or both; `404` unknown node. Unix socket only. Since 1.6 |
 | GET | `/desk/v1/nodes/{nodeId}/answer` | — | `200` `Answer` (§5); `404` unknown node. Since 1.1 |
@@ -120,7 +123,7 @@ for voice, notifications and animations. State is not rebuilt from events.
 <!-- example: Tree -->
 ```json
 {
-  "server": { "version": "0.3.0", "apiVersion": "1.15", "claudeTested": "2.1.346, 2.1.352, 2.1.353", "time": "2026-12-10T14:34:36Z", "agentctl": "/usr/local/bin/agentctl",
+  "server": { "version": "0.3.0", "apiVersion": "1.16", "claudeTested": "2.1.346, 2.1.352, 2.1.353", "time": "2026-12-10T14:34:36Z", "agentctl": "/usr/local/bin/agentctl",
               "hooksClaude": "installed", "hooksCodex": "untrusted",
               "agents": [ { "harness": "claude", "found": true, "version": "2.1.353", "versionTested": "yes" }, { "harness": "codex", "found": false } ] },
   "sessions": [
@@ -254,6 +257,22 @@ Rules:
   show it as closed, then disappears from the tree. Its nodes are no longer `working` nor
   `needs_attention`; `capabilities.status` and `capabilities.focus` are `false`. The app must not
   offer it as a recipient for text.
+- **Closed after an error** (1.16). When a session closes on an error nobody has seen, the `attention` of its parent
+  stays, with `kind: "error"`. This is the only case of `attention` without `needs_attention`: the session is `ended`,
+  its nodes are `completed` or `idle`, nothing can be answered or sent, and the app must not count it among those
+  waiting. The error is read when the app sends `seen`, or `focus-target`; from then the session stays
+  `endedKeepSeconds` more, like one that has just ended.
+  - Nothing stays if the turn after the error went on, if the error was read while the session was open, or if the
+    session was closed from its own prompt (`SessionEnd` with reason `prompt_input_exit`, `clear` or `logout`): the
+    error was on that screen. A process that just disappears is closed with no reason, unless an error came before.
+  - At most **5** unread ones: a newer one drops the oldest from the tree. Each stays at most `quietDropHours` (default
+    24 h) after the session's last event. They are in memory only and don't survive a restart of the daemon.
+  - Claude Code runs `SessionEnd` without waiting for the `StopFailure` hook: an error that arrives up to 5 s after
+    the end still counts. If Claude Code kills the hook on its way out, the daemon never learns of the error.
+  - The journal has the error as before (`needs_you`, `reason: "error"`), read or not.
+  - A paired computer sees the reason but has no `seen` (`404`): there the app remembers what was read until it
+    restarts. An older app shows the session as closed, without the reason and without a way to read it: the row stays
+    until the limits above.
 - **Hook status** (`hooksClaude`, `hooksCodex`): describes **only the global hooks**
   (`~/.claude/settings.json`, `~/.codex/hooks.json`); project hooks are not read, so
   with only project hooks the status is `missing` or `partial`. Values: `installed`; `missing`; `partial` (only
@@ -476,7 +495,8 @@ An **error** (`reason: "error"`) comes only from `StopFailure`: the turn itself 
 `model_not_found`). A tool that fails (`PostToolUseFailure`: a missing file, a command
 that exits with 1) is part of a normal turn, because the agent reads the error and carries on: the node stays
 `working` and there is no `attention` nor `needs_you`. Tested with a real `StopFailure` and pinned by
-`TestToolFailureIsNotAnError`.
+`TestToolFailureIsNotAnError`. The `detail` is the sentence Claude Code shows (`last_assistant_message`), or the error's
+code when there is none; redacted, 1000 characters at most.
 
 <!-- example: JournalEvent -->
 ```json
@@ -846,6 +866,7 @@ cd backend && go build -o agentctl ./cmd/nido/agentctl
 ./agentctl desk-mock --question           # in addition, a terminal session with a question that stays open
 ./agentctl desk-mock --silent-run         # in addition, a run started 20 s ago that hasn't spoken yet (`pendingRuns`)
 ./agentctl desk-mock --loop               # in addition, a session that repeats a failing command (`repeat`): 3 to 8 times, then an edit and start over
+./agentctl desk-mock --closed-error       # in addition, a session closed on an error nobody has read yet
 curl --unix-socket /tmp/nido-mock.sock http://x/desk/v1/tree
 ```
 

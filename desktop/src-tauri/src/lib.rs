@@ -197,6 +197,7 @@ pub fn run() {
             commands::desk_history,
             commands::desk_answer,
             commands::choose_option,
+            commands::mark_seen,
             commands::open_session,
             commands::set_view_mode,
             commands::fit_window,

@@ -1344,6 +1344,32 @@ killed and this one opened: the old service was used and left running.
 
 **Not tried:** macOS and Windows 11 (only `go vet` of the backend), real sleep, a real Claude Code session across the forced close.
 
+## Closed after an error: the reason stays until it is read (24 December 2026)
+
+A session that closes on an error nobody has read stays in the list, closed, with the reason in words. Opening it or
+**Mark as read** (“Segna come letto”) dismisses it; then it leaves like any closed session, 10 minutes later. The pill
+shows a triangle and the number of such sessions. The limits are 5 sessions and 24 hours; “Today” keeps the reason. The
+rules are in [desk-protocol.md](../docs/desk-protocol.md) (§4, “Closed after an error”). In the demo:
+`agentctl desk-mock --closed-error`.
+
+Before, with a real `claude -p`, the error was never on screen at all: the session closed about 20 ms after it, before the service had
+sent the tree. Only “Today” had it, as a code (`model_not_found`).
+
+| Case | How (Linux, Ubuntu 24.04 in a container) | Outcome |
+| --- | --- | --- |
+| `claude -p` with a model that doesn't exist | Claude Code 2.1.358, real `agentctl serve`, hooks only in a test project | closed, with Claude's sentence; `seen` takes it away |
+| `claude -p` that ends well | as above | closed, no reason |
+| Claude killed while working | as above, `kill -9` | closed, no reason |
+| 8 failures in a row | as above | the last 5 in the list, all 8 in the history |
+| Text sent to the closed session | as above | refused: the session has ended |
+| Service restarted | as above | no session, nothing about the error in its folder |
+| Hook order | the same Claude Code, without the service: test hooks that only write the time, `StopFailure` slowed down | Claude Code doesn't wait for it and kills it on its way out. An end that overtakes the error is covered by a Go test; a killed hook leaves a plain closed session |
+| List, details, pill, “Today”, keyboard, reload | Chromium with the mock, English and Italian, three themes | reason shown and dismissed, never counted as waiting, the pill stays closed |
+| App before this change, new service | Chromium with the mock | closed row, no reason and no way to dismiss it |
+
+**Not tried:** the native window, macOS, Windows 11, interactive and VS Code sessions, two computers really paired (only
+Go tests and vitest), this app with an older service (only vitest).
+
 ## Windows 11: the white rectangle behind the pill (20 December 2026)
 
 In the virtual machine, when Nidō lost focus, a white rectangle could appear behind the pill and the panel.
