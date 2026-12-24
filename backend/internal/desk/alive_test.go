@@ -3,6 +3,7 @@ package desk
 import (
 	"os"
 	"os/exec"
+	"sync/atomic"
 	"testing"
 )
 
@@ -24,7 +25,8 @@ func TestProcessGone(t *testing.T) {
 func TestSessionEndsWithItsProcess(t *testing.T) {
 	const sid = "5e551011-0000-4000-8000-000000000020"
 	defer func(f func() ([]procInfo, error)) { processTable = f }(processTable)
-	processTable = func() ([]procInfo, error) { return nil, nil }
+	var looks atomic.Int32
+	processTable = func() ([]procInfo, error) { looks.Add(1); return nil, nil }
 
 	d := New(Options{})
 	gone := map[int]bool{}
@@ -38,7 +40,13 @@ func TestSessionEndsWithItsProcess(t *testing.T) {
 		if pid > 0 {
 			ev.HookChain = []procInfo{{PID: pid, Name: "claude"}}
 		}
+		before := looks.Load()
 		d.Apply(ev)
+		if pid > 0 {
+			// The surface is looked up in the background: wait for it
+			// before processTable goes back (no race).
+			waitFor(t, func() bool { return looks.Load() > before })
+		}
 	}
 	session := func() (ended bool, pid int) {
 		s := d.Tree().Sessions[0]
