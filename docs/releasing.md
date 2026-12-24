@@ -6,7 +6,7 @@ This is the current app (`desktop/`). Its releases have their own tags, `desktop
 `.github/workflows/desktop-release.yml`. It is the only release workflow.
 
 1. For a new version, write the same `X.Y.Z` in the app's files and merge that to `main`. For another trial of
-   the same version, skip this step: only the tag changes (`-prova.2`).
+   the same version, skip this step: only the tag changes (`-fledgling.2`).
 
    ```bash
    cd desktop
@@ -19,14 +19,17 @@ This is the current app (`desktop/`). Its releases have their own tags, `desktop
 
    Write what changes for the person in `docs/releases/X.Y.Z.md`: it opens the release's notes.
 
-2. Tag the commit on `main` and push the tag:
-   `git tag desktop-v0.2.0-prova.1 && git push origin desktop-v0.2.0-prova.1`.
+2. Tag the commit on `main` and push the tag. Every tag has a name after the version, in lower case and to do with
+   birds: 0.1.0 is Hatchling, 0.1.1 Fledgling. The release's title is `Nidō 0.1.1 “Fledgling”`.
+   `git tag desktop-v0.1.1-fledgling && git push origin desktop-v0.1.1-fledgling`, or on GitHub: **Releases → Draft a new
+   release**, the new tag on `main`, the title, no text, **Set as a pre-release**, **Publish release**. The workflow
+   fills in the text and the files.
 3. When the run is done, download `Nido_<v>_x64-setup.exe` from the release and go through
    [windows-prove.md](windows-prove.md). On a Mac take `Nido_<v>_macos-apple-silicon.dmg` or
    `Nido_<v>_macos-intel.dmg`. The release has `SHA256SUMS` and notes with the commit and what was not
    tried.
 4. Every release starts as a pre-release. Once it has been tried, take the mark off:
-   `gh release edit desktop-v0.2.0 --prerelease=false --latest=false`.
+   `gh release edit desktop-v0.1.1-fledgling --prerelease=false --latest=false`.
 5. Point the README's download links at the new files.
 
 If the versions disagree, a test fails, the installer doesn't install on the runner or the Mac app doesn't stay
