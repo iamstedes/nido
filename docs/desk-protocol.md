@@ -59,6 +59,8 @@ listener opens only if `config.json` contains `deviceAddr` or there is already a
 device or computer (a USB board that isn't approved doesn't count). Without that, only the unix socket and the loopback remain, and on Windows
 the firewall asks nothing about the daemon. To pair the first device: write
 `"deviceAddr": ":7352"` in `config.json` and restart the app. `agentctl serve` started by hand doesn't change.
+The app also passes `--stop-with-stdin`, to `desk-mock` too: the service stops when its standard input closes, that is
+when the app ends, however it ends.
 `agentctl doctor` and the web dashboard's "Network" switch read only `config.json`: without
 `deviceAddr` they can show the network as on even though this daemon isn't listening.
 

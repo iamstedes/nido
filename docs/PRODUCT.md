@@ -103,6 +103,7 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Touch Bar: state, Approve and Deny while Nidō has the focus ([details](touch-bar.md)) | — | Real 16" 2019 with the mock: state, Approve by touch (reported by the maintainer). Deny and real sessions not tried | — |
 | Interface in English and Italian | Fake (vitest, Chromium with the mock); native window and tray not tried | — | — |
 | Killed session shown as closed | Real (Xvfb), 23 December, idle and working ([test](../desktop/README.md#linux-first-run-with-a-real-claude-code-23-december-2026)) | Fake (Go tests) | — |
+| App closed by force and reopened: new service, current data | Real (Xvfb), 24 December, demo and `agentctl serve` ([test](../desktop/README.md#closed-by-force-the-service-ends-with-the-app-24-december-2026)) | — | — |
 | **Claude plugin for VS Code** | — | — | — in VS Code. In RSCode (VM): state and permissions yes, send no |
 | Codex | Detection only | — | — |
 
@@ -226,8 +227,10 @@ tells these tests apart from the native checks still open.
 - **Error after the session closes** (milestone 0.4). If the session closes at once (for
   example `claude -p`), the error notice disappears with it. To be decided with the event
   history ([plan 0.4](PLAN.md)).
-- **Orphan sidecar.** If the app is killed, its mock stays alive and the restart connects to old
-  data. It mostly concerns developers. Postponed.
+- **App closed by force** (done on Linux, 24 December 2026). The service the app starts, demo or real, now ends
+  with it, so reopening Nidō shows current data. A service started by hand, or by another copy of the app, is used and never
+  stopped. One left by an earlier Nidō can't be told apart from it: the settings say so and how to end it. macOS and Windows 11 not
+  tried ([details](../desktop/README.md#closed-by-force-the-service-ends-with-the-app-24-december-2026)).
 - **Go tests on Linux.** `go vet ./... && go test ./...` passes on Linux (Debian, util-linux `script`),
   without `zsh` installed. The two tests that use `script`
   (`TestLiveSessionsFindsAHandStartedClaude`, `TestWatchedHandStartedSession`) already use the

@@ -53,6 +53,15 @@ npm run sidecar && npx tauri build --debug --no-bundle
 npm run test:single-instance
 ```
 
+### Closed by force
+
+`npm run test:forced-close` kills the built app and opens it again, with the demo and with `agentctl serve`, and checks that
+the service it started ends with it while the others stay. Linux and macOS, in an empty profile; without a desktop:
+
+```sh
+xvfb-run -a dbus-run-session -- npm run test:forced-close
+```
+
 ### Linux Debian 13 and XFCE
 
 The test build includes the UI, the Tauri core and `agentctl`. It uses the mock at first start
@@ -1300,6 +1309,41 @@ Terminal and the plugin in **RSCode, not VS Code** (debug build without voice, s
 
 **Not tested on Windows:** “Approve” (the maintainer presses it), the plugin with Nidō open and the new hooks, VS Code, a physical PC.
 
+## Closed by force: the service ends with the app (24 December 2026)
+
+The app starts its service with `--stop-with-stdin`: it stops, cleanly, at the first byte on its standard input or when that
+closes. The app holds the other end of that pipe and gives it to nobody, so when the app is gone, however it went, the system
+closes it. No process is looked for by id or name. A window reload, a pause of the app or sleep don't close the pipe. When the app
+closes or restarts its service it writes that byte, waits up to 3 seconds and only then kills its own child.
+
+Before the fix (`b385012`) and after, on Ubuntu 24.04 in a container, debug build of the native app under Xvfb with a private D-Bus
+session and an empty profile, app killed with `kill -9` and opened again (`npm run test:forced-close`):
+
+| Case | Before | After |
+| --- | --- | --- |
+| Demo | the old service answers: the old demo goes on | new service, new demo |
+| `agentctl serve` | the old service is used | new service |
+| `agentctl serve`, then the app from another folder, as after an update | the old folder's service is used | the new folder's service |
+| Demo, then another socket in the settings | no service at all: the old one keeps port 7351 | new service on the new socket |
+| App ended with SIGTERM | the service stays | it ends |
+| Service killed | started again | same |
+| App paused for 8 s (SIGSTOP) | the service stays | same |
+| Normal close (window) | service killed, its socket left behind | clean stop, no socket left |
+| Normal close, service frozen | — | killed after 3 s |
+| “Use my agents” from the demo | — | the demo ends, `agentctl serve` starts |
+| Service started by hand, demo and real | used, left running | same |
+| Second copy of the app, on another D-Bus session, killed | — | the first copy's service stays; if the first is killed, the second starts its own |
+
+Go tests with the real `agentctl` cover the rest: a permission waiting when the service ends goes back to Claude with no decision,
+and an `agentctl run` session (with a stand-in for Claude) goes on and can be sent to from the next service. A second `desk-mock`
+no longer takes the socket of one that answers.
+
+**Left by an earlier Nidō.** A service started by a version without this fix can't be told apart from one started by hand, so it is
+used and never stopped, as before. **Settings → Daemon and connection** now says so, and how to end it. Tried with the app of `b385012`
+killed and this one opened: the old service was used and left running.
+
+**Not tried:** macOS and Windows 11 (compiled only), real sleep, a real Claude Code session across the forced close.
+
 ## Windows 11: the white rectangle behind the pill (20 December 2026)
 
 In the virtual machine, when Nidō lost focus, a white rectangle could appear behind the pill and the panel.
@@ -1347,8 +1391,8 @@ Not tested: the instant of closing after “Deny” and “Approve”, dragging 
   Windows; the Linux container has no clipboard server to check.
 - **Real sessions on macOS still to try**: Codex; two sessions in the same terminal; two
   conversations in the Claude app; global hooks instead of project ones; native bring to front (Phase 3).
-- **Orphan sidecar**: if the app is killed (not closed) the daemon stays alive; on restart the app
-  adopts it. Normal closing (tray “Quit”, end of process) stops it.
+- **Closed by force on macOS and Windows**: the service now ends with the app
+  ([how and where it was tried](#closed-by-force-the-service-ends-with-the-app-24-december-2026)), but only Linux was tried.
 
 ## Contract 1.1
 
