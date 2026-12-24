@@ -79,7 +79,7 @@ func List() []string {
 	probe := strings.Repeat("0", idLen)
 	dir, prefix := Dir(), ""
 	if filepath.Dir(SocketPath(probe)) != Dir() { // a deep data folder
-		dir, prefix = os.TempDir(), "nido-run-"
+		dir, prefix = filepath.Dir(home.ShortSocket("x")), "nido-run-"
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -102,12 +102,12 @@ func List() []string {
 func Dir() string { return filepath.Join(home.Data(), "runs") }
 
 // SocketPath is run id's socket. Socket paths are capped near 104 bytes
-// (macOS): a deep data folder falls back to the per-user temp folder, as
-// the daemon's own socket does.
+// (macOS): a deep data folder falls back to the same short private folder as
+// the daemon's own socket.
 func SocketPath(id string) string {
 	p := filepath.Join(Dir(), id+".sock")
 	if len(p) < 100 {
 		return p
 	}
-	return filepath.Join(os.TempDir(), "nido-run-"+id+".sock")
+	return home.ShortSocket("nido-run-" + id + ".sock")
 }
