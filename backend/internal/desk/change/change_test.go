@@ -80,6 +80,19 @@ func TestWrite(t *testing.T) {
 	}
 }
 
+// Only this computer's files are looked at, however the path is written.
+func TestNetwork(t *testing.T) {
+	for path, want := range map[string]bool{
+		`\\server\share\a`: true, `//server/share/a`: true, `/\server\share\a`: true, `\/server/share/a`: true,
+		`\\?\UNC\server\share\a`: true, `\??\UNC\server\share\a`: true, `/??/UNC/server/share/a`: true,
+		`C:\work\a`: false, `C:/work/a`: false, `/home/me/a`: false, `/home/me//a`: false,
+	} {
+		if got := network(path); got != want {
+			t.Errorf("%s: %v", path, got)
+		}
+	}
+}
+
 // What isn't shown is counted: nobody should think they read it all.
 func TestHidden(t *testing.T) {
 	got := of(t, "Edit", map[string]any{"old_string": "", "new_string": strings.Repeat("x\n", 5000)})
