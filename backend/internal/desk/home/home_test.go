@@ -3,6 +3,7 @@ package home
 import (
 	"errors"
 	"os"
+	"os/user"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -56,5 +57,20 @@ func TestSocketFits(t *testing.T) {
 	a, b := socketIn("/"+strings.Repeat("a", 120), "/tmp"), socketIn("/"+strings.Repeat("b", 120), "/tmp")
 	if a == b || len(a) > maxSocketPath || filepath.Dir(a) != filepath.Clean("/tmp") {
 		t.Errorf("long: %q %q", a, b)
+	}
+}
+
+func TestDataWithoutHOME(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows doesn't use HOME")
+	}
+	me, err := user.Current()
+	if err != nil || me.HomeDir == "" {
+		t.Skip("the system doesn't know this user's home folder")
+	}
+	t.Setenv(Env, "")
+	t.Setenv("HOME", "")
+	if got, want := Data(), filepath.Join(me.HomeDir, ".local", "share", "nido"); got != want {
+		t.Errorf("%q, want %q", got, want)
 	}
 }

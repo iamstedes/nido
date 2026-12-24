@@ -64,8 +64,9 @@ the firewall asks nothing about the daemon. To pair the first device: write
 
 **Where the socket is.** `agentctl serve` listens on `<data dir>/agentd.sock`: on macOS and
 Linux `~/.local/share/nido`, on Windows `%LOCALAPPDATA%\nido`,
-or `$AGENTSTERM_HOME` if set. If the path is longer than 100 bytes, the socket goes in the
-user's temporary folder. On macOS and Linux the app, `agentctl` and the hooks connect only to a socket
+or `$AGENTSTERM_HOME` if set. If the path is longer than 100 bytes, the socket goes in a
+shorter folder of the user's own: on Linux `/run/user/<uid>`, where the system makes one, otherwise the
+temporary folder. The sockets of `agentctl run` follow the same rule. On macOS and Linux the app, `agentctl` and the hooks connect only to a socket
 that belongs to the same user. The app doesn't rebuild the path by itself: it asks `agentctl desk-socket`,
 which prints the exact path with the same rules (and the same `AGENTSTERM_HOME`) that
 `serve` will use.

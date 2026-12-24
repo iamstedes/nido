@@ -11,7 +11,9 @@ package home
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"os"
+	"os/user"
 	"path/filepath"
 	"runtime"
 )
@@ -31,7 +33,23 @@ func Data() string {
 	if dir := os.Getenv(Env); dir != "" {
 		return dir
 	}
-	return defaultData(runtime.GOOS, os.Getenv, os.UserHomeDir)
+	return defaultData(runtime.GOOS, os.Getenv, userHome)
+}
+
+// userHome is the person's home folder. A hook or a service may run without
+// $HOME: the system knows the folder too.
+func userHome() (string, error) {
+	if dir, err := os.UserHomeDir(); err == nil {
+		return dir, nil
+	}
+	me, err := user.Current()
+	if err != nil {
+		return "", err
+	}
+	if me.HomeDir == "" {
+		return "", errors.New("this user has no home folder")
+	}
+	return me.HomeDir, nil
 }
 
 func defaultData(goos string, env func(string) string, userHome func() (string, error)) string {
@@ -44,14 +62,14 @@ func defaultData(goos string, env func(string) string, userHome func() (string, 
 			return filepath.Join(profile, "AppData", "Local", "nido")
 		}
 	}
-	user, err := userHome()
+	own, err := userHome()
 	if err != nil {
-		user = os.TempDir() // never the root of the disk or the current folder
+		own = os.TempDir() // never the root of the disk or the current folder
 	}
 	if goos == "windows" {
-		return filepath.Join(user, "AppData", "Local", "nido")
+		return filepath.Join(own, "AppData", "Local", "nido")
 	}
-	return filepath.Join(user, ".local", "share", "nido")
+	return filepath.Join(own, ".local", "share", "nido")
 }
 
 // Ensure makes the data folder, readable by its owner only.
@@ -69,10 +87,14 @@ func Ensure() error {
 func Config() string { return filepath.Join(Data(), "config.json") }
 
 // Socket is where the service listens and everything local connects.
-func Socket() string { return socketIn(Data(), os.TempDir()) }
+func Socket() string { return socketIn(Data(), privateTemp()) }
+
+// ShortSocket is a socket called name outside the data folder, for one whose
+// path there is too long.
+func ShortSocket(name string) string { return filepath.Join(privateTemp(), name) }
 
 // socketIn is the socket of data folder dir. A path too long for a socket
-// moves to the user's temporary folder, under a name made from the folder's.
+// moves to the user's private folder tmp, under a name made from the folder's.
 func socketIn(dir, tmp string) string {
 	path := filepath.Join(dir, "agentd.sock")
 	if len(path) <= maxSocketPath {
