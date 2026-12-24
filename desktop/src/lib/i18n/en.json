@@ -291,6 +291,7 @@
     "sidecarRestarting": "restarting in {s} s",
     "sidecarExternal": "not managed by the app",
     "sidecarAdopted": "already running, not started by the app",
+    "sidecarAdoptedNote": "Nidō uses this daemon but did not start it, so it never stops it. If you did not start it either, it may be left from an earlier version of Nidō that was closed by force: end the “agentctl” process, or restart the computer, and Nidō starts its own.",
     "announcements": "Automatic voice announcements",
     "announcementsHint": "Off by default: the voice speaks only when you ask.",
     "voice": "Voice",

@@ -4,6 +4,7 @@ package cli
 // and the voice layer (internal/desk/mock, docs/desk-protocol.md).
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/iamstedes/nido/backend/internal/desk/home"
 	"github.com/iamstedes/nido/backend/internal/desk/mock"
 )
 
@@ -37,8 +39,9 @@ func deskMock(args []string) int {
 	noHooks := fs.Bool("no-hooks", false, "start with no hooks installed; POST /hooks/v1/install flips it (writes nothing)")
 	brokenHooks := fs.String("broken-hooks", "", "start with Claude's hooks broken, for the app's diagnosis: "+strings.Join(mock.BrokenHooksKinds, ", ")+" (writes nothing)")
 	focusPID := fs.Int("focus-pid", mock.FocusPIDFromEnv(), "a real process to put at the head of the terminal sessions' focus target (also "+mock.FocusPIDEnv+")")
+	withStdin := fs.Bool(StopFlag, false, "stop when something arrives on the standard input, or it closes (the app's demo ends with the app)")
 	fs.Usage = func() {
-		fmt.Fprint(os.Stderr, "agentctl desk-mock [--socket PATH] [--addr 127.0.0.1:7351] [--speed 1] [--focus-pid PID] [--silent-run] [--no-codex] [--claude-version V] [--no-hooks] [--broken-hooks KIND] [--question] [--edit] [--loop]\n"+
+		fmt.Fprint(os.Stderr, "agentctl desk-mock [--socket PATH] [--addr 127.0.0.1:7351] [--speed 1] [--focus-pid PID] [--silent-run] [--no-codex] [--claude-version V] [--no-hooks] [--broken-hooks KIND] [--question] [--edit] [--loop] [--"+StopFlag+"]\n"+
 			"  a fake Nidō daemon: a looping scenario on the /desk/v1 API\n")
 		fs.PrintDefaults()
 	}
@@ -49,14 +52,19 @@ func deskMock(args []string) int {
 		fs.Usage()
 		return 2
 	}
-	if err := runDeskMock(*sock, *addr, *speed, *focusPID, *silentRun, *noCodex, *noHooks, *question, *edit, *loop, *claudeVersion, *brokenHooks); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	if *withStdin {
+		ctx = UntilStdin(ctx)
+	}
+	if err := runDeskMock(ctx, *sock, *addr, *speed, *focusPID, *silentRun, *noCodex, *noHooks, *question, *edit, *loop, *claudeVersion, *brokenHooks); err != nil {
 		fmt.Fprintln(os.Stderr, "agentctl desk-mock:", err)
 		return 1
 	}
 	return 0
 }
 
-func runDeskMock(sock, addr string, speed float64, focusPID int, silentRun, noCodex, noHooks, question, edit, loop bool, claudeVersion, brokenHooks string) error {
+func runDeskMock(ctx context.Context, sock, addr string, speed float64, focusPID int, silentRun, noCodex, noHooks, question, edit, loop bool, claudeVersion, brokenHooks string) error {
 	if sock == "" && addr == "" {
 		return errors.New("give --socket, --addr or both")
 	}
@@ -81,12 +89,16 @@ func runDeskMock(sock, addr string, speed float64, focusPID int, silentRun, noCo
 	srv := &http.Server{Handler: m.Handler(), ReadHeaderTimeout: 5 * time.Second}
 	errc := make(chan error, 2)
 	if sock != "" {
+		if c, err := home.Dial(ctx, sock, time.Second); err == nil {
+			c.Close()
+			return fmt.Errorf("something already answers on %s", sock)
+		}
 		_ = os.Remove(sock) // a socket left by an earlier run
 		ln, err := net.Listen("unix", sock)
 		if err != nil {
 			return err
 		}
-		defer os.Remove(sock)
+		defer ln.Close() // removes the socket, once: never the one of a later run
 		fmt.Printf("desk-mock on unix socket %s\n", sock)
 		go func() { errc <- srv.Serve(ln) }()
 	}
@@ -102,10 +114,8 @@ func runDeskMock(sock, addr string, speed float64, focusPID int, silentRun, noCo
 		fmt.Printf("desk-mock on http://%s/desk/v1/tree\n", addr)
 		go func() { errc <- srv.Serve(ln) }()
 	}
-	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, os.Interrupt)
 	select {
-	case <-sig:
+	case <-ctx.Done():
 	case err := <-errc:
 		close(stop)
 		return err

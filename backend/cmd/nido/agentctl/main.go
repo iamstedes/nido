@@ -73,6 +73,7 @@ func serve(args []string) int {
 	// stays in the foreground.
 	flags.Bool("network-opt-in", true, "")
 	flags.Bool("foreground", true, "")
+	withStdin := flags.Bool(cli.StopFlag, false, "")
 	if err := flags.Parse(args); err != nil || flags.NArg() > 0 {
 		fmt.Fprintln(os.Stderr, "agentctl serve: it takes no arguments")
 		return 2
@@ -84,6 +85,9 @@ func serve(args []string) int {
 	if err == nil {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()
+		if *withStdin {
+			ctx = cli.UntilStdin(ctx)
+		}
 		err = service.Serve(ctx, version, self)
 	}
 	if err != nil {

@@ -169,6 +169,7 @@
         </form>
       {/if}
       <p class="note">{[sidecarLine, store.connection.endpoint].filter(Boolean).join(' · ')}</p>
+      {#if store.sidecar?.state === 'adopted'}<p class="note">{t('settings.sidecarAdoptedNote')}</p>{/if}
     </Section>
     <Diagnosis {store} />
     <Section name="trial" title={t('trial.title')} now={trialNow}><TrialStart {store} /></Section>

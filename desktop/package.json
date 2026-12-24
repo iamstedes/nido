@@ -9,6 +9,7 @@
     "build": "vite build",
     "build:linux": "npm run sidecar && tauri build --debug --bundles deb",
     "test:linux": "bash scripts/test-linux-x11.sh",
+    "test:forced-close": "node scripts/test-forced-close.mjs",
     "test:single-instance": "node scripts/test-single-instance.mjs",
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",

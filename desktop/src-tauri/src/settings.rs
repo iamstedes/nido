@@ -267,6 +267,7 @@ impl Settings {
                 };
                 Some(vec![
                     "desk-mock".into(),
+                    STOP_WITH_STDIN.into(),
                     "--socket".into(),
                     self.socket().to_string_lossy().into_owned(),
                     "--addr".into(),
@@ -277,14 +278,21 @@ impl Settings {
     }
 }
 
+/// The daemon ends with the app that started it, however the app ends (sidecar.rs).
+const STOP_WITH_STDIN: &str = "--stop-with-stdin";
+
 /// The app talks to its daemon on this computer only: `serve` is told to open no network
-/// port unless config.json or an already paired device asks for one. Added here, not to the
-/// default `serve_args`, so settings saved earlier get it too.
+/// port unless config.json or an already paired device asks for one. It is also told to end
+/// with the app. Added here, not to the default `serve_args`, so settings saved earlier get
+/// both too.
 fn local_serve_args(args: &[String]) -> Vec<String> {
-    const FLAG: &str = "--network-opt-in";
     let mut args = args.to_vec();
-    if args.first().map(String::as_str) == Some("serve") && !args.iter().any(|a| a == FLAG) {
-        args.insert(1, FLAG.into());
+    if args.first().map(String::as_str) == Some("serve") {
+        for flag in [STOP_WITH_STDIN, "--network-opt-in"] {
+            if !args.iter().any(|a| a == flag) {
+                args.insert(1, flag.into());
+            }
+        }
     }
     args
 }
@@ -299,8 +307,9 @@ mod tests {
         assert_eq!(s.endpoint().unwrap(), Endpoint::Unix(mock_socket()));
         let args = s.sidecar_args().unwrap();
         assert_eq!(args[0], "desk-mock");
-        assert_eq!(args[2], mock_socket().to_string_lossy());
-        assert_eq!(args[4], "127.0.0.1:7351");
+        assert_eq!(args[1], "--stop-with-stdin");
+        assert_eq!(args[3], mock_socket().to_string_lossy());
+        assert_eq!(args[5], "127.0.0.1:7351");
     }
 
     #[test]
@@ -314,7 +323,7 @@ mod tests {
         };
         assert_eq!(
             s.sidecar_args().unwrap(),
-            vec!["serve", "--network-opt-in", "--foreground"]
+            vec!["serve", "--network-opt-in", "--stop-with-stdin", "--foreground"]
         );
         assert_eq!(s.endpoint().unwrap().to_string(), "http://127.0.0.1:7350");
         assert_eq!(s.socket(), serve_socket());
