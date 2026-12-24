@@ -122,6 +122,25 @@ describe('DeskStore', () => {
     }
     const settle = () => new Promise((r) => setTimeout(r, FOCUS_PRESS_MS + 50));
 
+    it('the focus coming back from the folder window is no click on a notification: the + panel stays', async () => {
+      const { store, handlers } = await notified(false);
+      try {
+        store.newSessionOpen = true;
+        let answer!: (path: string | null) => void;
+        store.transport.chooseFolder = () => new Promise((res) => { answer = res; });
+        const choosing = store.chooseFolder('');
+        handlers().windowFocused?.();
+        await settle();
+        answer(null);
+        await choosing;
+        handlers().windowFocused?.();
+        await settle();
+        expect([store.newSessionOpen, store.selected]).toEqual([true, null]);
+      } finally {
+        store.stop();
+      }
+    });
+
     it.each(['before', 'after'])('a press inside Nidō just %s the focus opens nothing, then or later', async (order) => {
       const { store, handlers } = await notified(false);
       try {

@@ -117,6 +117,8 @@ export class DeskStore {
   settingsOpen = $state(false);
   /** The + panel: choose a folder and a tool, open a terminal. */
   newSessionOpen = $state(false);
+  /** The system's folder window is open for the + panel: the pill stays as it is until it closes. */
+  choosingFolder = $state(false);
   /** The "Oggi" panel: what happened since the daemon started (its memory; nothing on disk). */
   todayOpen = $state(false);
   /** The last answer of GET /desk/v1/history: null until the first one. */
@@ -368,6 +370,19 @@ export class DeskStore {
     const block = newSessionBlock(this.settings, this.transport.kind);
     if (block) throw new Error(t(`newSession.blocked.${block}`));
     await this.transport.openSession(program, cwd);
+  }
+
+  /** Asks for a folder in the system's own window and opens nothing. Null: cancelled. Throws the app's reason. */
+  async chooseFolder(from: string): Promise<string | null> {
+    if (this.choosingFolder || !this.transport.chooseFolder) return null;
+    this.choosingFolder = true;
+    try {
+      return await this.transport.chooseFolder(from);
+    } finally {
+      // The focus comes back from the folder window, not from a click on a notification.
+      this.noticeFor = null;
+      this.choosingFolder = false;
+    }
   }
 
   /**
@@ -750,7 +765,7 @@ export class DeskStore {
    * pill, say), it was no click on a notification: nothing opens.
    */
   private focused(): void {
-    if (!this.noticeFor) return;
+    if (!this.noticeFor || this.choosingFolder) return;
     const at = Date.now();
     clearTimeout(this.#focusTimer);
     this.#focusTimer = setTimeout(() => {

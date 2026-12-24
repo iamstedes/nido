@@ -131,6 +131,10 @@ export class TauriTransport implements DeskTransport {
     return call('open_session', { program, cwd });
   }
 
+  chooseFolder(from: string): Promise<string | null> {
+    return call('choose_folder', { from });
+  }
+
   setView(mode: ViewMode): Promise<void> {
     return call('set_view_mode', { mode });
   }

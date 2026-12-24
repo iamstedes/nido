@@ -221,9 +221,12 @@ tells these tests apart from the native checks still open.
 - **"+" button** (milestone 0.3, step 2: partly done). Expanded view: tool and folder, then
   `agentctl open-terminal`. Tried on Linux with a real Claude Code (xterm in Xvfb): the session
   appears after 1 s and a direct send arrives. Not tried: the native Tauri window, macOS, Windows 11,
-  Codex, the untrusted folder, and the message with **two** candidate sessions. No native folder
-  picker. In the demo it opens nothing
+  Codex, the untrusted folder, and the message with **two** candidate sessions. In the demo it opens nothing
   ([details](../desktop/README.md)).
+  Since 24 December 2026 "Choose folder…" opens the system's own folder window and fills the field; nothing starts
+  until "Open a terminal". While it is open the pill stays as it is and takes no clicks; then the focus goes
+  back to the button. Tried in the native window on Linux (X11, Xvfb with xfwm4, fake daemon); **not** on
+  Windows 11, macOS or Wayland.
 - **Error after the session closes** (milestone 0.4). If the session closes at once (for
   example `claude -p`), the error notice disappears with it. To be decided with the event
   history ([plan 0.4](PLAN.md)).

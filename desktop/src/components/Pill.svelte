@@ -82,7 +82,7 @@
   // The countdown of the request in front of the user, drawn on the island's edge.
   const expiry = $derived(!rounding && pending && secondsLeft(pending.request, store.serverNow) > 0
     ? expiryFraction(pending.request, store.serverNow) : null);
-  const pinned = $derived(!!store.draft || store.settingsOpen || store.choose.length > 0);
+  const pinned = $derived(!!store.draft || store.settingsOpen || store.choosingFolder || store.choose.length > 0);
   const notice = $derived(store.pillNoticeUntil > store.localNow);
   const full = $derived(!dismissed && !rounding && (opened || pinned || (notice && !greeting) || (!!request && !pending && !demoCard)));
   const visible = $derived(!dismissed && (rounding || full || !!pending || !!asking || !!greeting || !!dictationError));
@@ -203,6 +203,11 @@
     return () => clearTimeout(timer);
   });
 
+  // The folder window took the keyboard and gives it back to its button: the panel stays, as if opened with it.
+  $effect(() => {
+    if (store.choosingFolder) return () => { keyboard = true; };
+  });
+
   const width = $derived(Math.min(720, Math.max(108, natural)));
   const frameWidth = $derived(wide ? Math.max(420, width) : width);
   $effect(() => {
@@ -224,6 +229,7 @@
   });
 
   function close() {
+    if (store.choosingFolder) return;
     dismissed = true;
     // The panel's controls go away: the focus goes back to the pill, not to nowhere.
     if (details?.contains(document.activeElement)) {
@@ -258,7 +264,7 @@
 }} />
 <div class="shell" class:wide class:near={inside && !ignoreHover} class:waiting={store.waiting.length > 0}
   style:--width={width + 'px'} style:--frame={frameWidth + 'px'} style:--height={frameHeight + 'px'}
-  role="region" aria-label={t('app.pill')}
+  role="region" aria-label={t('app.pill')} inert={store.choosingFolder}
   onpointerleave={() => { inside = false; ignoreHover = false; store.pillNoticeUntil = 0; }}
   onpointerenter={() => { inside = true; }}
   onfocusout={(e) => {
