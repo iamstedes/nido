@@ -236,8 +236,8 @@ tells these tests apart from the native checks still open.
   ([details](../desktop/README.md)).
   Since 24 December 2026 "Choose folder…" opens the system's own folder window and fills the field; nothing starts
   until "Open a terminal". While it is open the pill stays as it is and takes no clicks; then the focus goes
-  back to the button. Tried in the native window on Linux (X11, Xvfb with xfwm4, fake daemon); **not** on
-  Windows 11, macOS or Wayland.
+  back to the button. Tried in the native window on Linux (X11, Xvfb with xfwm4, fake daemon) and by a person on
+  a Mac with Intel; **not** on Windows 11 or Wayland.
 - **Error after the session closes** (done on Linux, 24 December 2026). A session that closed on an error nobody has
   read stays in the list, closed, with the reason, until the person opens it or presses "Mark as read"; the pill shows
   a triangle and how many. It is not a request: it isn't counted among those waiting and the pill doesn't open for it.
