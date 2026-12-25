@@ -29,7 +29,7 @@ are needed only for dictation. Windows 11 already has WebView2. Close and reopen
 ## 1. Build
 
 ```powershell
-git clone https://github.com/iamstedes/nido.git
+git clone https://github.com/tinyoddthings/nido.git
 cd nido\desktop
 npm ci
 npm run sidecar

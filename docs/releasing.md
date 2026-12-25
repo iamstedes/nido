@@ -30,7 +30,8 @@ This is the current app (`desktop/`). Its releases have their own tags, `desktop
    tried.
 4. Every release starts as a pre-release. Once it has been tried, take the mark off:
    `gh release edit desktop-v0.1.1-fledgling --prerelease=false --latest=false`.
-5. Point the README's download links at the new files.
+5. Point the README's download links at the new files. The public page takes its links and its version from there and
+   is published again by itself, but "Where it has been tried" in `site/index.html` is changed by hand.
 
 If the versions disagree, a test fails, the installer doesn't install on the runner or the Mac app doesn't stay
 open, nothing is published. A

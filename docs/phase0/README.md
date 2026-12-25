@@ -14,7 +14,7 @@ The state of the checks is in [report.md](report.md).
 
 ```powershell
 winget install --id GoLang.Go -e          # Go 1.27.5 or newer; then reopen PowerShell
-git clone https://github.com/iamstedes/nido
+git clone https://github.com/tinyoddthings/nido
 cd nido\backend
 go build -o "$HOME\nido-probe\agentctl.exe" .\cmd\agentctl
 $A = "$HOME\nido-probe\agentctl.exe"
@@ -24,7 +24,7 @@ $A = "$HOME\nido-probe\agentctl.exe"
 
 ```sh
 brew install go                            # or the package from go.dev
-git clone https://github.com/iamstedes/nido
+git clone https://github.com/tinyoddthings/nido
 cd nido/backend
 go build -o ~/nido-probe/agentctl ./cmd/nido/agentctl
 A=~/nido-probe/agentctl
@@ -200,7 +200,7 @@ hooks in the settings of a new project folder.
 winget install --id GoLang.Go -e            # or the .msi installer from https://go.dev/dl/; then reopen PowerShell
 winget install --id Git.Git -e              # if git is missing
 go version                                  # 1.27.5 or newer
-git clone https://github.com/iamstedes/nido "$HOME\nido-desk\nido"
+git clone https://github.com/tinyoddthings/nido "$HOME\nido-desk\nido"
 cd "$HOME\nido-desk\nido\backend"
 go build -o "$HOME\nido-desk\agentctl.exe" .\cmd\agentctl
 $A = "$HOME\nido-desk\agentctl.exe"
