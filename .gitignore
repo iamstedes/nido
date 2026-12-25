@@ -2,6 +2,7 @@
 /backend/agentctl
 /backend/agentctl.exe
 *.test
+/_site/
 
 # Written by npm run screenshots; the README images are in readme/
 /desktop/docs/screenshots/*.png
