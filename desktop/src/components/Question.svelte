@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Node, SessionTree } from '$contract/desk-api';
   import type { DeskStore } from '$lib/desk/store.svelte';
   import { questionView } from '$lib/desk/derive';
@@ -43,8 +44,14 @@
     guarded(guard ?? store.arrivalOf(node.id), e ? sourceOf(e) : 'keyboard', () => ignored(row), () => {
       if (!view || locked) return;
       const report = onanswer;
+      const from = document.activeElement as HTMLElement | null;
       report?.('sending');
-      void store.answerQuestion(node.id, view.question, detail, a).then((sent) => report?.(sent ? 'sent' : 'failed'));
+      void store.answerQuestion(node.id, view.question, detail, a).then(async (sent) => {
+        report?.(sent ? 'sent' : 'failed');
+        // Off while it was sending, the row let the focus go.
+        await tick();
+        if (!sent && document.activeElement === document.body) from?.focus();
+      });
     });
   }
 

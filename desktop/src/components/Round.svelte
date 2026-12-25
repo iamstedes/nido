@@ -8,6 +8,7 @@
   import { t } from '$lib/i18n';
   import PermissionActions from './PermissionActions.svelte';
   import Question from './Question.svelte';
+  import RequestDetail from './RequestDetail.svelte';
 
   /** `onexit(true)`: the person asked for something the full view shows (a draft, a session). */
   let { store, onexit }: { store: DeskStore; onexit: (showFull: boolean) => void } = $props();
@@ -147,7 +148,7 @@
         <h2 bind:this={heading} tabindex="-1">{entry.item.folder} · {entry.item.kind === 'question' ? t('attention.question') : entry.item.title}</h2>
         {#if entry.item.who !== entry.item.folder}<p class="who">{entry.item.who}</p>{/if}
         {#if entry.item.kind === 'question'}<p class="ask">{entry.item.title}</p>
-        {:else if entry.item.detail}<code>{entry.item.detail}</code>{/if}
+        {:else if entry.item.detail}<RequestDetail text={entry.item.detail} />{/if}
         {#if over}<p class="over">{t(`round.over.${over}`)}</p>{/if}
         {#if kept}<p class="why">{t('round.kept')}</p><q>{kept}</q>{/if}
         {#if why}<p class="why">{t(`round.why.${why}`)}</p>{/if}
@@ -184,9 +185,8 @@
   button:disabled { opacity: .5; cursor: default; }
   /* Room for the focus ring, which is drawn inside: the text stays aligned with the rest. */
   h2 { margin: 0 -7px; padding: 4px 7px; font: 600 13px/1.4 var(--f-ui); color: var(--ink); }
-  .who { margin: 2px 0 0; font: 12px/1.35 var(--f-ui); color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who { margin: 2px 0 0; font: 12px/1.35 var(--f-ui); color: var(--soft); overflow-wrap: anywhere; }
   .ask { margin: 6px 0 4px; color: var(--ink); }
-  code { display: block; margin: 6px 0 10px; white-space: pre-wrap; user-select: text; max-height: 180px; overflow: auto; font: 13px/1.4 var(--f-mono); color: var(--text); }
   .over { margin: 6px 0; padding: 6px 8px; border: 1px solid var(--orange); border-radius: 6px; font: 12px/1.4 var(--f-ui); color: var(--ink); }
   .why { margin: 6px 0; font: 12px/1.4 var(--f-ui); color: var(--soft); }
   q { display: block; font: 12px/1.4 var(--f-ui); color: var(--ink); white-space: pre-wrap; user-select: text; -webkit-user-select: text; }

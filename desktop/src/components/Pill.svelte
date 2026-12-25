@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { folderLabel } from '$lib/desk/pill';
-  import { untrack, type Snippet } from 'svelte';
+  import { folderLabel, whoAsks } from '$lib/desk/pill';
+  import { tick, untrack, type Snippet } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import type { DeskStore } from '$lib/desk/store.svelte';
   import { t } from '$lib/i18n';
@@ -10,6 +10,7 @@
   import { permissionTitle } from '$lib/desk/titles';
   import PermissionActions from './PermissionActions.svelte';
   import Question from './Question.svelte';
+  import RequestDetail from './RequestDetail.svelte';
   import Welcome from './Welcome.svelte';
   import Tour from './Tour.svelte';
   import { OpenGuard } from '$lib/desk/open-guard';
@@ -122,6 +123,38 @@
   const guard = $derived.by(() => {
     guardKey;
     return autoOpen ? new OpenGuard() : null;
+  });
+  // A derived value is made when it is first read, and only the handlers read this one: without this its
+  // clock would start at the first click, which would always be ignored.
+  $effect.pre(() => { void guard; });
+  type Asker = NonNullable<ReturnType<typeof findNode>>;
+  const heading = (a: Asker & { request?: { tool: string } }) =>
+    `${folderLabel(a.session)} · ${a.request ? permissionTitle(a.request.tool) : t('attention.question')}`;
+  // What just opened by itself, for a screen reader: who asks and what for. A string, so a new tree
+  // doesn't say it again.
+  const asks = $derived.by(() => {
+    const a = autoOpen ? pending ?? asking : null;
+    if (!a) return '';
+    const ask = a.node.attention;
+    return [heading(a), whoAsks(a.session, a.node), !pending && ask?.kind === 'question' ? ask.title : ''].filter(Boolean).join('. ');
+  });
+  // An answered request goes away with the button that had the focus. The focus then goes to the title of
+  // the next one, never to a button (a held key finds nothing to press), or back to the pill.
+  let title = $state<HTMLElement>();
+  let focusInside = false;
+  const stage = $derived(`${visible} ${full} ${rounding} ${guardKey}`);
+  $effect(() => {
+    void stage;
+    untrack(() => {
+      if (!focusInside || rounding || (visible && full)) return;
+      const shown = visible;
+      void tick().then(() => {
+        const now = document.activeElement;
+        if (!document.hasFocus() || (now && now !== document.body && (shown || !details?.contains(now)))) return;
+        focusInside = false;
+        (shown ? title : strip?.querySelector<HTMLElement>('.all'))?.focus();
+      });
+    });
   });
   $effect(() => { if (store.draft) dismissed = false; });
   $effect(() => { if (store.settingsOpen) dismissed = false; });
@@ -273,10 +306,12 @@
   role="region" aria-label={t('app.pill')} inert={store.choosingFolder}
   onpointerleave={() => { inside = false; ignoreHover = false; store.pillNoticeUntil = 0; }}
   onpointerenter={() => { inside = true; }}
+  onfocusin={(e) => { focusInside = !!details?.contains(e.target as Node); }}
   onfocusout={(e) => {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) keyboard = false;
   }}
 >
+  <p class="sr" role="status" aria-live="polite">{asks}</p>
   <div class="island" style:--progress={wide && !reduce ? progress : Number(visible)}>
     <div class="rail" class:fixed={centered} data-tauri-drag-region={centered ? undefined : true}>
       <span bind:this={strip}><PillStrip bind:hint {ignoreHover} {store} {open} {close} expanded={full || (rounding && visible)} /></span>
@@ -292,14 +327,16 @@
                 <Round {store} onexit={leaveRound} />
               {:else if pending}
                 {#key pending.request.id}
-                  <strong>{folderLabel(pending.session)} · {permissionTitle(pending.request.tool)}</strong>
-                  <code>{pending.request.detail || pending.node.attention?.detail || pending.request.title}</code>
+                  <h2 bind:this={title} tabindex="-1">{heading(pending)}</h2>
+                  {#if whoAsks(pending.session, pending.node)}<p class="who">{whoAsks(pending.session, pending.node)}</p>{/if}
+                  <RequestDetail text={pending.request.detail || pending.node.attention?.detail || pending.request.title} />
                   <PermissionActions {store} node={pending.node} hideBar {guard} />
                 {/key}
               {/if}
               {#if asking && !rounding}
                 {#key askingKey}
-                  <strong>{folderLabel(asking.session)} · {t('attention.question')}</strong>
+                  <h2 bind:this={title} tabindex="-1">{heading(asking)}</h2>
+                  {#if whoAsks(asking.session, asking.node)}<p class="who">{whoAsks(asking.session, asking.node)}</p>{/if}
                   {#if asking.node.attention?.kind === 'question'}<p class="ask">{asking.node.attention.title}</p>{/if}
                   <Question {store} node={asking.node} session={asking.session} {guard} />
                 {/key}
@@ -404,7 +441,7 @@
     .shell .island { background: var(--island-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
   .panel.quick { overflow-y: auto; flex: 0 1 auto; }
-  section { flex: none; padding: 14px 18px; font: 13px/1.4 var(--f-ui); overflow-wrap: anywhere; }
+  section { flex: none; padding: 10px 18px 14px; font: 13px/1.4 var(--f-ui); overflow-wrap: anywhere; }
   .error { margin: 0; color: var(--err); }
   .start {
     flex: none; align-self: stretch; box-sizing: border-box; width: 100%; margin-top: 12px; padding: 9px 10px; border: 1px solid var(--rule); border-radius: 6px;
@@ -413,7 +450,10 @@
   .start:hover { background: var(--raised); }
   .ask { margin: 6px 0 4px; color: var(--ink); }
   .error:not(:first-child) { margin-top: 10px; }
-  code { display: block; margin: 6px 0 10px; white-space: pre-wrap; user-select: text; max-height: 180px; overflow: auto; font: 13px/1.4 var(--f-mono); color: var(--text); }
+  /* Room for the focus ring, which is drawn inside: the text stays aligned with the rest. */
+  h2 { margin: 0 -7px; padding: 4px 7px; font: 600 13px/1.4 var(--f-ui); color: var(--ink); }
+  .who { margin: 2px 0 0; font: 12px/1.35 var(--f-ui); color: var(--soft); }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .shell { position:relative; width:min(100%, var(--frame)); margin: auto; padding: 2px 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; }
 
   .rail {

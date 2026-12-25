@@ -215,6 +215,8 @@
   },
   "permission": {
     "approve": "Approve",
+    "detail": "What it wants to do",
+    "more": "This doesn't all fit here: scroll to read the rest before you decide",
     "deny": "Deny",
     "expiresIn": "Expires in {s} s",
     "expired": "Time is up: answer in the app",

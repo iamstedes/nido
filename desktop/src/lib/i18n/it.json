@@ -215,6 +215,8 @@
   },
   "permission": {
     "approve": "Approva",
+    "detail": "Cosa vuole fare",
+    "more": "Qui non ci sta tutto: scorri per leggere il resto prima di decidere",
     "deny": "Nega",
     "expiresIn": "Scade tra {s} s",
     "expired": "Tempo scaduto: rispondi nell'app",
