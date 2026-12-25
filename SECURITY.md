@@ -6,7 +6,7 @@ approval on. A flaw here can matter, so thank you for looking.
 ## Reporting a problem
 
 Please **don't open a public issue**. Report it privately on GitHub:
-[Security → Report a vulnerability](https://github.com/iamstedes/nido/security/advisories/new).
+[Security → Report a vulnerability](https://github.com/tinyoddthings/nido/security/advisories/new).
 
 Say which version or commit, which system, and how to reproduce it. Leave out real tokens, transcripts
 and work data: made-up ones are enough. This is a personal project, so there is no guaranteed response

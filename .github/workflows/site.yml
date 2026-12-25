@@ -1,4 +1,4 @@
-# The public page, https://iamstedes.github.io/nido/, from site/ (site/build.mjs puts it together).
+# The public page, https://tinyoddthings.github.io/nido/, from site/ (site/build.mjs puts it together).
 # It is published when something it shows changes on main, or by hand. On a pull request it is only built.
 # It needs Settings → Pages → Source: GitHub Actions.
 name: site

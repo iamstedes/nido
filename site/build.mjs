@@ -17,7 +17,7 @@ function link(name, pattern) {
   if (found.length !== 1) throw new Error(`README.md: ${found.length} links for ${name}, expected one`);
   return found[0];
 }
-const base = String.raw`https://github\.com/iamstedes/nido/releases/`;
+const base = String.raw`https://github\.com/tinyoddthings/nido/releases/`;
 const values = {
   windows: link('Windows', new RegExp(base + String.raw`download/[^)\s]+_x64-setup\.exe`, 'g')),
   macArm: link('Apple Silicon', new RegExp(base + String.raw`download/[^)\s]+_macos-apple-silicon\.dmg`, 'g')),
