@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Node, PermissionRequest } from '$contract/desk-api';
   import type { DeskStore } from '$lib/desk/store.svelte';
   import { secondsLeft } from '$lib/desk/derive';
@@ -47,11 +48,14 @@
     sending = decision;
     error = '';
     const report = onanswer;
+    const button = e.currentTarget as HTMLElement;
     report?.('sending');
     const r = await store.decide(shown, decision);
     sending = '';
     report?.(r.ok ? 'sent' : 'failed');
     if (!r.ok) error = r.status === 409 ? t('permission.notOpen') : t('permission.failed', { error: r.error });
+    // Off while it was sending, the button let the focus go.
+    if (!r.ok) void tick().then(() => { if (document.activeElement === document.body) button.focus(); });
   }
 </script>
 
@@ -72,13 +76,14 @@
         </svg>
         {sending === 'deny' ? t('permission.sending') : t('permission.deny')}
       </button>
-      <span class="left" aria-live="polite">{t('permission.expiresIn', { s: left })}</span>
+      <!-- A timer is not read out at every second. -->
+      <span class="left" role="timer">{t('permission.expiresIn', { s: left })}</span>
     </div>
     {#if !hideBar}
       <div class="bar" aria-hidden="true"><i style:width="{fraction * 100}%"></i></div>
     {/if}
     <p class="sr" role="status" aria-live="polite">{ignoredBtn ? t('permission.ignored') : ''}</p>
-    {#if error}<p class="err">{error}</p>{/if}
+    {#if error}<p class="err" role="alert">{error}</p>{/if}
   </div>
   {/each}
 {:else if request}
@@ -86,7 +91,7 @@
 {:else if closed}
   <p class="note {closed.state}">{t(`permission.closed.${closed.state}`)}</p>
 {:else if error}
-  <p class="note err">{error}</p>
+  <p class="note err" role="alert">{error}</p>
 {:else if node.state === 'needs_attention' && node.attention?.requestId}
   <p class="note expired">{t('permission.notOpen')}</p>
 {/if}

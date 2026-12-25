@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { node, session } from './fixtures';
-import { pillBirds, birdLabel, birdName, nodeName, markTwins, folderLabel } from './pill';
+import { pillBirds, birdLabel, birdName, whoAsks, nodeName, markTwins, folderLabel } from './pill';
 
 describe('pill', () => {
   it('keeps waiting and speaking birds visible without rearranging the rest', () => {
@@ -24,6 +24,11 @@ describe('pill', () => {
     expect(birdLabel(s, node('a'))).toBe('Fix auth');
     expect(birdLabel(s, node('a/b'))).toBe('Fix auth · task a/b');
     expect(birdLabel(session('a', []), node('a/b', {title:''}))).toBe('example · general-purpose');
+  });
+  it('says who asks only when the folder is not enough', () => {
+    expect(whoAsks(session('a', []), node('a'))).toBe('');
+    expect(whoAsks(session('a', []), node('a/b'))).toBe('example · task a/b');
+    expect(whoAsks(session('a', [], { title: 'Fix auth' }), node('a'))).toBe('Fix auth');
   });
   it('keeps the session and the subagent apart, so a long session name can be cut alone', () => {
     const s = session('a', [], { title: 'Fix auth' });

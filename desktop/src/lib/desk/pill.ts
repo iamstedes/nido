@@ -59,6 +59,12 @@ export function birdLabel(session: SessionTree, node: Node) {
   return name.own ? `${name.session} · ${name.own}` : name.session;
 }
 
+/** Under a title with the folder: the session and, for a subagent, its task. '' when the folder already says it all. */
+export function whoAsks(session: SessionTree, node: Node): string {
+  const who = birdLabel(session, node);
+  return who === folderLabel(session) ? '' : who;
+}
+
 /**
  * A node's name: its own title, else its agent type. A cloud session's parent has no title on this
  * computer (contract 1.9: its hooks carry none) and is named as such instead of "main".
