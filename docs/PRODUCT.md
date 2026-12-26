@@ -84,7 +84,7 @@ work PC ([tests](../desktop/README.md)). Details are in the table that follows a
 | Send: session opened from + | Real | Real | Real (VM) |
 | Send: `claude` typed by hand (`install-shell`) | — | Real | Real (VM) with the profile written by hand; with Windows' default policy the profile doesn't load (`agentctl run claude` does) |
 | Send: already open session, desktop app too (inbox, 1.8) | — | Real | Fake (Go tests on Linux with a socket in place of the pipe; compiled for Windows). Not tried with the real pipe: see test 19 of [windows-prove.md](windows-prove.md) |
-| Message held in Nidō: goes at the end of the turn | Fake (vitest, Chromium with the mock) | — | — |
+| Message held in Nidō: goes at the end of the turn | Real (Xvfb), 26 December; text left unsent in the terminal goes with it ([test](../desktop/README.md#linux-a-message-held-until-the-end-of-the-turn-with-a-real-claude-code-26-december-2026)) | — | — |
 | Handoff: a session's answer as a draft for another | Fake (vitest, Chromium with the mock) | — | — |
 | Simplified panel (one thing at a time, "…", "Details") | Fake (vitest, Chromium with the mock) | — | — |
 | Simplified list (one row per session, subagents behind a click) | Fake (vitest, Chromium with the mock) | — | — |
