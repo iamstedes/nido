@@ -41,6 +41,11 @@ describe('one thing to do at a time', () => {
 });
 
 describe('nothing is lost out of sight', () => {
+  it('Discard never takes the place of “Send when it finishes”, which goes away with the turn', () => {
+    const out = panel(one(), { draft: {} });
+    expect(out.indexOf('Scarta')).toBeGreaterThan(-1);
+    expect(out.indexOf('Scarta')).toBeLessThan(out.indexOf('Invia quando finisce'));
+  });
   it('a draft put away by a question leaves a line to open it', () => {
     const out = panel(one(ask('question')), { draft: {} });
     expect(out).toContain('Hai una bozza');

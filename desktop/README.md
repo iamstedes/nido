@@ -1182,6 +1182,37 @@ end of the turn in the session's log, about 30 seconds later.
 
 Not tried here: a real screen, a screen reader, reduced motion, a failed send, sessions not opened with `agentctl run`, Wayland, Codex.
 
+#### Linux: a message held until the end of the turn, with a real Claude Code (26 December 2026)
+
+Commit `b811358`, same container and method as the round of answers above: native debug build under Xvfb with Xfwm4, real `agentctl serve`,
+Claude Code 2.1.358 (Haiku, manual permission mode), three sessions opened with `agentctl run claude` in tmux, clicks and keys from
+`xdotool`. The long turns are `sleep` commands. Where a message arrived was counted in the logs of all three sessions.
+
+| What | Result |
+|---|---|
+| “Send when it finishes”, panel closed, another window in front | arrives once at the chosen session at the end of its turn; nothing when another session finishes first |
+| Double click on the button (90 and 280 ms) | one message held; the second click doesn't press Cancel, which appears there |
+| The turn asks for a permission | the message waits; after **Approve** it goes at the end, once |
+| The turn leaves a command in the background | the message waits for the command and for Claude's last answer, then goes once |
+| Two messages held for two sessions | each keeps its own recipient |
+| Esc in the terminal | a draft again after about 38 seconds, with the reason; **Edit**, then **Send**, delivers it once |
+| Claude process ended | a draft again: “the session was closed”; nothing goes to the others |
+| `agentctl serve` restarted | a draft again: “Nidō's service restarted”; nothing goes when that turn ends |
+| **Cancel** | the message never goes |
+| Text left unsent in that session's terminal | **it goes with the message**, joined in one prompt: “half a thoughtHELD-10 …” |
+
+The interface was in English up to the restart, then in Italian.
+
+Found and fixed: when the turn ended while the pointer was on its way to “Send when it finishes”, that button went away and Discard took
+its place, so the click threw the draft away. Discard now comes first and doesn't move. Repeated in the window with the fix: the same
+click does nothing and the text stays. With a vitest test on the order.
+
+Seen, not changed: the text left in the terminal. The service types the message into the field and can't see what is already there.
+Clearing the field first, as the written answers to questions do, would delete the person's words: it is a choice for the maintainer.
+
+Not tried here: a turn that ends with an error, a prompt queued in the terminal, a dictated message, a send that fails, sessions not opened
+with `agentctl run`, a real screen, Wayland, Codex.
+
 #### Events that notify (22 December 2026)
 
 Ubuntu 24.04 container, debug build of the native app under Xvfb with Xfwm4 and a private D-Bus session. The

@@ -292,8 +292,9 @@
             </button>
             {#if text.trim()}
               <div class="btns">
-                {#if later}<button type="button" onclick={sendLater} disabled={store.sending} title={t('queued.buttonTitle', { target })}>{t('queued.button')}</button>{/if}
+                <!-- First, so it stays put: the other one goes away when the turn ends, and a click on its way there must not discard. -->
                 <button type="button" class="ghost" onclick={discard} disabled={store.sending}>{t('inspector.discard')}</button>
+                {#if later}<button type="button" onclick={sendLater} disabled={store.sending} title={t('queued.buttonTitle', { target })}>{t('queued.button')}</button>{/if}
               </div>
             {/if}
           </form>
